@@ -1,14 +1,14 @@
 # Team Alarm analytics
 
-Snapshot taken 2026-11-28 15:27 CST. App: https://sicilyrose4.github.io/team-alarm-tasks/
+Snapshot taken 2026-11-29 15:30 CST. App: https://sicilyrose4.github.io/team-alarm-tasks/
 
 | Metric | Count |
 |---|---|
 | Unique users (devices that opened the app) | 9 |
-| App opens | 45 |
-| Signed up as a player | 1 |
+| App opens | 46 |
+| Signed up as a player | 2 |
 | Signed up as a coach | 2 |
-| Teams created | 6 |
+| Teams created | 7 |
 | Players who joined a team | 2 |
 | Alarms created | 3 |
 | Alarms that rang on a phone | 1 |
@@ -22,6 +22,7 @@ Snapshot taken 2026-11-28 15:27 CST. App: https://sicilyrose4.github.io/team-ala
 
 | Day | Users |
 |---|---|
+| 2026-11-29 | 1 |
 | 2026-11-28 | 0 |
 | 2026-11-27 | 1 |
 | 2026-11-26 | 0 |
@@ -35,4 +36,3 @@ Snapshot taken 2026-11-28 15:27 CST. App: https://sicilyrose4.github.io/team-ala
 | 2026-11-18 | 0 |
 | 2026-11-17 | 0 |
 | 2026-11-16 | 0 |
-| 2026-11-15 | 0 |
