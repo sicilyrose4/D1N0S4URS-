@@ -1,12 +1,13 @@
 # D1N0S4URS
 
-> Rewrite this file every time the project changes. Last updated: 2026-11-24
+> Rewrite this file every time the project changes. Last updated: 2026-11-30
 
 Most up-to-date live prototype: https://sicilyrose4.github.io/team-alarm-tasks/ 
 
 - **Live analytics dashboard:** https://sicilyrose4.github.io/team-alarm-tasks/stats.html
 - **Latest analytics snapshot:** [`analytics/latest.md`](analytics/latest.md)
 - **Newest user test (Instagram reel, posted 2026-11-24):** https://www.instagram.com/p/DgI4vuIh5hR/
+- **Newest test notes (2026-11-29 – 11-30):** [`Round 3 testing/`](Round%203%20testing): a live group test with 18 AI testers, and a usability eval of the code
 
 ## What we're designing
 A shared alarm clock focused on team practices/games
@@ -21,6 +22,7 @@ Teens/young adult athletes who are part of a team, and the coaches that lead the
 - The live prototype is a web app that runs on any phone. Players and coaches sign up, make or join a team, set alarms, and see each other wake up in real time.
 - It counts anonymous usage (unique users, sign-ups, teams, alarms, wake-ups, excuses). This is our main way of measuring the test.
 - On 2026-11-24 we started a public test: Quin posted a reel on Instagram pointing people to the live prototype. The numbers just before the reel went up (2026-11-24, 2:53 pm CST) were 3 unique users, 36 app opens, 5 teams, 3 alarms created, and 1 alarm that rang. Anything above these came after the reel.
+- As of 2026-11-30, 5:57 pm CST: 53 unique users, 123 app opens, 12 sign-ups (6 players, 6 coaches), 12 teams, 6 joins, 6 alarms created, 5 that rang, 5 "I'm up" taps, 3 snoozes, and 1 excuse request (denied). Most of the growth came on 11-29 (28 users) and 11-30 (21 users). These counts include our own testing over break, so not all of them are outside users. Full numbers: [`analytics/latest.md`](analytics/latest.md).
 
 ## How we got here
 
@@ -39,6 +41,8 @@ Teens/young adult athletes who are part of a team, and the coaches that lead the
 | 11-22 | Usage analytics: live dashboard, snapshot script, daily update ([`analytics/`](analytics)) | Sicily |
 | 11-23 | Live prototype updates: close buttons on every pop-up, no Coach/Player labels, simpler start screen | Sicily |
 | 11-24 | Public test: Instagram reel linking to the live prototype | Quin |
+| 11-29 | Round 3 testing: live group test with 18 AI testers in 3 rounds, with recordings of every phone ([`Round 3 testing/Report.md`](Round%203%20testing/Report.md)) | Saj |
+| 11-30 | Usability eval of the live prototype's code, 18 personas ([`Round 3 testing/Usability eval.md`](Round%203%20testing/Usability%20eval.md)); analytics snapshot refreshed | Saj |
 
 ## What we've learned
 
@@ -69,6 +73,14 @@ Multiplayer feels real when a design gives people an identity (avatars, names, c
 - **Live multiplayer didn't work in the Apple developer build,** so we moved the test to the web prototype.
 - *"I would hate this but it would work lol."*
 
+### Round 3 testing (11-29 – 11-30)
+- **Sync is the blocker.** Phones that fall back to the second sync server can't see the others, so players got "Couldn't find a team" for a correct code. Teams, cancellations, and approved excuses also vanish whenever the coach's page is closed.
+- **The alarm only rings with the page open,** and closing the tab signs you out. Only the profile screen says so.
+- **"Ringing" doesn't clear after you're up** (10 of 18 AI testers hit it), and results and rankings only appear after the 10-minute ring window.
+- **The excuse flow was the standout,** and watching avatars flip to "Up" live is what testers liked most.
+- **Privacy and pressure:** excuse notes reach every teammate's browser, snoozes last only 30 s, and rankings can't be hidden.
+- AI tester ratings (1–5): easy to start 3.6, clear what's happening 2.9, would use it 3.6.
+
 ### Risks and guardrails (11-11)
 Our core rule means one person can keep the whole team's alarm ringing, and most of our users are minors. [`team-alarm-risks.md`](team-alarm-risks.md) lists the risks (dead phones, griefing, shaming the last one up, privacy of wake times and rosters) and eight guardrails: a ring cap, an "out tomorrow" excuse, limits on coaches, safe joining, sensors that stay on the phone, minimal data, celebrating instead of shaming, and wake events the server can trust.
 
@@ -97,7 +109,7 @@ Our core rule means one person can keep the whole team's alarm ringing, and most
 - `team/`: one page per team member (role, to-dos, notes)
 - `3 multiplayer notes/`: each person's notes on 3 multiplayer apps
 - `interviews/`: one file per interview
-- `Round 1 testing/`, `Round 2 testing/`: prototype test notes and takeaways
+- `Round 1 testing/`, `Round 2 testing/`, `Round 3 testing/`: prototype test notes and takeaways
 - `Crit notes/`: feedback from class critique
 - `Alarm Prototype for 11-11/`: the live link and QR code
 - `team-alarm-risks.md`: risks and guardrails

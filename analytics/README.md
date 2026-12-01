@@ -25,6 +25,6 @@ Tracks how many people use the Team Alarm prototype: https://sicilyrose4.github.
 ## How it works
 
 - The app sends anonymous "+1" pings to a free counter service ([abacus](https://abacus.jasoncameron.dev), namespace `d1n0s4urs-team-alarm`). No names, teams, or personal info are sent.
-- Only the real site counts. Local copies and test rooms (`?team=...`) are skipped, so testing doesn't inflate the numbers.
+- Local copies and test-room links (`?team=...`) don't send counts, but our own testing still shows up in the numbers. The counts include our testing over break, so not all of them are outside users.
 - [`snapshot.sh`](snapshot.sh) pulls the counts into `latest.md`. Run it with `bash analytics/snapshot.sh` from the repo root.
 - [`.github/workflows/analytics.yml`](../.github/workflows/analytics.yml) runs that script and commits `latest.md` on every push to this branch, from the Actions tab, and every day once it's merged into `main`.
