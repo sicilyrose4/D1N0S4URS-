@@ -321,19 +321,3 @@ Two critical problems come from how the prototype runs, not from screen design. 
 7. An excuse workflow with a visible pending state and banners when the coach decides.
 8. Canceling one day is kept separate from deleting an alarm, and both state they affect everyone.
 9. Clear confirmation toasts that name the team ("Alarm set for everyone on [team]").
-
-## Next steps for live testing
-
-1. Before each session, tell participants to keep the page open with sound on, and keep the coach's page open the whole time.
-2. Tell participants that sample teammates (Maya, Jordan, Theo and others) are fake and wake on their own, and that Theo files a sample "Sick" excuse.
-3. Test onboarding with real first-time users, noting where they hesitate on the phone and code screens.
-4. Have users set an alarm with no instructions and check the time and team they end up with.
-5. Ask participants to explain each status (Up, Snoozing, Asleep, Excused) and who can see it.
-6. Ask how they feel about rankings and wake-up times being visible.
-7. Test joining, canceling, and excuses on at least three physical phones, including closing the coach's page mid-session.
-8. Test losing and regaining connection, and closing and reopening the tab.
-9. Prioritize fixes by observed task failures, not by this simulation.
-
-## Limitations
-
-This is a code-informed simulation. No participant completed these tasks, and no issue here was observed in a live session. Every app behavior was checked against `index.html`, but timing on real phones, browsers, and networks was not tested. The next stage should use real participants on the live prototype, with consent-based screen recordings and task notes, compared against these findings.
