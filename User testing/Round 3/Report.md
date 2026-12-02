@@ -1,6 +1,6 @@
 # Clique Clock: live group test with 18 AI testers
 
-**What ran:** 3 rounds of 6 testers on the live site (sicilyrose4.github.io/team-alarm-tasks). Each tester had its own recorded phone (390×844). In each round, one tester was the coach and five were players. They signed up, joined one shared team with the coach's code, got a real shared alarm, and reacted to it the way their persona would. They coordinated through a group chat, which is saved next to each round's videos.
+**What ran:** 3 rounds of 6 testers on the live site (sicilyrose4.github.io/team-alarm-tasks). Each tester had its own recorded phone (390×844). In each round, one tester was the coach and five were players. They signed up, joined one shared team with the coach's code, got a real shared alarm, and reacted to it the way their persona would. They coordinated through a group chat, which is saved in [`group chats/`](group%20chats).
 
 - Each round used its own private test room (`?team=qa-r…`), so no real users saw the testers. The testing still shows up in the site's visitor stats, so those numbers include test traffic.
 - Sign-up used fictional 555-01xx numbers. The site's test mode shows the code on screen and sends no texts.
@@ -48,7 +48,7 @@ After "I'm up", and even after "Everyone's up", the home card still says "Ringin
 
 ### 3. Two alarms close together: the older one wins
 - In round 1, the coach made a second alarm 6 minutes after the first.
-- Leo's and Ava's phones stayed on the old alarm's ring screen, so the new one never rang for them (visible in the round 1 side-by-side video).
+- Leo's and Ava's phones stayed on the old alarm's ring screen, so the new one never rang for them.
 - Ava's results then said "Didn't tap I'm up".
 
 ### 4. There's no results screen, and no ranking
@@ -118,6 +118,8 @@ After "I'm up", and even after "Everyone's up", the home card still says "Ringin
 - **The testers are AI personas, not real students.** Use this to find bugs and confusing spots before a real playtest, not as user research.
 
 ## Files in this folder
-- **Round N - all phones (real time / 4x speed).mp4:** all 6 phones side by side on one clock.
-- **Round N phones/:** each tester's own screen recording, plus the round's group chat.
+- **group chats/:** each round's group chat.
 - **Feedback/:** each tester's full written feedback.
+- **Usability eval.md:** a code-checked usability eval of the same app, with 18 personas.
+
+Screen recordings of every phone were made but aren't stored in the repo.

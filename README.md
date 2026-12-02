@@ -30,17 +30,17 @@ Teens/young adult athletes who are part of a team, and the coaches that lead the
 | 11-02 – 11-03 | Set up the repo, team pages, interview template, and numbers tracker | Sicily, Saj |
 | 11-03 – 11-09 | Each of us used 3 multiplayer apps and wrote down what made other people feel present ([`3 multiplayer notes/`](3%20multiplayer%20notes)) | Everyone |
 | 11-04 | 7 interviews with college students about their days, their groups, and what gets in the way of connecting ([`interviews/`](interviews)) | Sicily (3), Quin (2), Saj (2) |
-| 11-08 – 11-09 | Round 1 testing: a Figma question-and-answer app, and the first team alarm prototype ([`Round 1 testing/`](Round%201%20testing)) | Quin, Sicily |
+| 11-08 – 11-09 | Round 1 testing: a Figma question-and-answer app, and the first team alarm prototype ([`User testing/Round 1/`](User%20testing/Round%201)) | Quin, Sicily |
 | 11-09 | *Who's the Bot?*, a live phone party game we explored as a multiplayer prototype ([`app/`](app)) | Nathan |
 | 11-11 | Multiplayer team alarm prototype goes live with a QR code ([`Alarm Prototype for 11-11/`](Alarm%20Prototype%20for%2011-11)); crit notes; risks and guardrails | Sicily, Nathan |
 | 11-12 | Settled on our focus: a shared alarm for team athletes and coaches | Team |
-| 11-16 | Round 2 testing of the alarm ([`Round 2 testing/`](Round%202%20testing)) | Quin, Sicily |
+| 11-16 | Round 2 testing of the alarm ([`User testing/Round 2/`](User%20testing/Round%202)) | Quin, Sicily |
 | 11-17 | *Clique Clock* iPhone app (SwiftUI, TestFlight build 5) ([`clique-clock/`](clique-clock)) | Nathan |
 | 11-17 – 11-23 | Quin's UI variations: a web *Clique Clock* (branch `quin/clique-clock-ui`) and a restyled copy of the 11-11 prototype (`quin-alarm/`, branch `quin/alarm-prototype`) | Quin |
 | 11-22 | Usage analytics: live dashboard, snapshot script, daily update ([`analytics/`](analytics)) | Sicily |
 | 11-23 | Live prototype updates: close buttons on every pop-up, no Coach/Player labels, simpler start screen | Sicily |
 | 11-24 | Public test: Instagram reel linking to the live prototype | Quin |
-| 11-29 | Round 3 testing: live group test in 3 rounds, with recordings of every phone ([`Round 3 testing/Report.md`](Round%203%20testing/Report.md)) | Saj |
+| 11-29 | Round 3 testing: live group test in 3 rounds ([`User testing/Round 3/`](User%20testing/Round%203)) | Saj |
 
 ## What we've learned
 
@@ -106,7 +106,7 @@ Our core rule means one person can keep the whole team's alarm ringing, and most
 - `team/`: one page per team member (role, to-dos, notes)
 - `3 multiplayer notes/`: each person's notes on 3 multiplayer apps
 - `interviews/`: one file per interview
-- `Round 1 testing/`, `Round 2 testing/`, `Round 3 testing/`: prototype test notes and takeaways
+- `User testing/`: notes and takeaways from every round of prototype testing (`Round 1/`, `Round 2/`, `Round 3/`)
 - `Crit notes/`: feedback from class critique
 - `Alarm Prototype for 11-11/`: the live link and QR code
 - `team-alarm-risks.md`: risks and guardrails
