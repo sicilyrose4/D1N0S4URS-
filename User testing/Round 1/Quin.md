@@ -1,3 +1,5 @@
+# Round 1 testing — Quin
+
 ## The prototype I used to test can be found here: (https://www.figma.com/design/u8s8s1ItabKsIxPMgeFgjR/Bring-People-Together?node-id=1-4)
 I tested a clickable Figma prototype of a question app. From the home screen you choose **Ask** (type a question and wait for another person to pick it up) or **Answer** (browse questions other people asked and open a chat with them).
 

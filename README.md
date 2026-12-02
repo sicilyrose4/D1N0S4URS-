@@ -1,12 +1,13 @@
 # D1N0S4URS
 
-> Rewrite this file every time the project changes. Last updated: 2026-11-30
+> Rewrite this file every time the project changes. Last updated: 2026-12-02
 
-Most up-to-date live prototype: https://sicilyrose4.github.io/team-alarm-tasks/ 
+Most up-to-date live prototype: https://sicilyrose4.github.io/team-alarm-tasks/
 
 - **Live analytics dashboard:** https://sicilyrose4.github.io/team-alarm-tasks/stats.html
 - **Latest analytics snapshot:** [`analytics/latest.md`](analytics/latest.md)
-- **Newest user test (Instagram reel, posted 2026-11-24):** https://www.instagram.com/p/DgI4vuIh5hR/
+- **All user testing:** [`User testing/`](User%20testing)
+- **Instagram reel (posted 2026-11-24):** https://www.instagram.com/p/DgI4vuIh5hR/
 
 ## What we're designing
 A shared alarm clock focused on team practices/games
@@ -21,7 +22,8 @@ Teens/young adult athletes who are part of a team, and the coaches that lead the
 - The live prototype is a web app that runs on any phone. Players and coaches sign up, make or join a team, set alarms, and see each other wake up in real time.
 - It counts anonymous usage (unique users, sign-ups, teams, alarms, wake-ups, excuses). This is our main way of measuring the test.
 - On 2026-11-24 we started a public test: Quin posted a reel on Instagram pointing people to the live prototype. The numbers just before the reel went up (2026-11-24, 2:53 pm CST) were 3 unique users, 36 app opens, 5 teams, 3 alarms created, and 1 alarm that rang. Anything above these came after the reel.
-- As of 2026-11-30, 5:57 pm CST: 53 unique users, 123 app opens, 12 sign-ups (6 players, 6 coaches), 12 teams, 6 joins, 6 alarms created, 5 that rang, 5 "I'm up" taps, 3 snoozes, and 1 excuse request (denied). Most of the growth came on 11-29 (28 users) and 11-30 (21 users). These counts include our own testing over break, so not all of them are outside users. Full numbers: [`analytics/latest.md`](analytics/latest.md).
+- As of 2026-12-02, 6:03 am CST: 59 unique users, 130 app opens, 13 sign-ups (7 players, 6 coaches), 12 teams, 6 joins, 6 alarms created, 5 that rang, 5 "I'm up" taps, 3 snoozes, and 1 excuse request (denied). Most of the growth came on 11-29 (28 users) and 11-30 (27 users), after teammates posted the link on Instagram. The counts also include our own testing over break, so not all of them are outside users. Full numbers: [`analytics/latest.md`](analytics/latest.md).
+- Class goals: 71 of 100 people reached so far, and 6 people in one live session on 11-26 (goal: 5+). Details: [`numbers.md`](numbers.md).
 
 ## How we got here
 
@@ -40,6 +42,8 @@ Teens/young adult athletes who are part of a team, and the coaches that lead the
 | 11-22 | Usage analytics: live dashboard, snapshot script, daily update ([`analytics/`](analytics)) | Sicily |
 | 11-23 | Live prototype updates: close buttons on every pop-up, no Coach/Player labels, simpler start screen | Sicily |
 | 11-24 | Public test: Instagram reel linking to the live prototype | Quin |
+| 11-26 | Live multiplayer session in class: 6 people on their own phones at the same time | Sicily |
+| 11-29 | Instagram posts with the app link | 3 teammates |
 | 11-29 | Round 3 testing: live group test in 3 rounds ([`User testing/Round 3/`](User%20testing/Round%203)) | Saj |
 
 ## What we've learned
@@ -71,12 +75,11 @@ Multiplayer feels real when a design gives people an identity (avatars, names, c
 - **Live multiplayer didn't work in the Apple developer build,** so we moved the test to the web prototype.
 - *"I would hate this but it would work lol."*
 
-### Round 3 testing (11-29 – 11-30)
+### Round 3 testing (11-29)
 - **Sync is the blocker.** Phones that fall back to the second sync server can't see the others, so players got "Couldn't find a team" for a correct code. Teams, cancellations, and approved excuses also vanish whenever the coach's page is closed.
 - **The alarm only rings with the page open,** and closing the tab signs you out. Only the profile screen says so.
 - **"Ringing" doesn't clear after you're up** (10 of 18 AI testers hit it), and results and rankings only appear after the 10-minute ring window.
 - **The excuse flow was the standout,** and watching avatars flip to "Up" live is what testers liked most.
-
 
 ### Risks and guardrails (11-11)
 Our core rule means one person can keep the whole team's alarm ringing, and most of our users are minors. [`team-alarm-risks.md`](team-alarm-risks.md) lists the risks (dead phones, griefing, shaming the last one up, privacy of wake times and rosters) and eight guardrails: a ring cap, an "out tomorrow" excuse, limits on coaches, safe joining, sensors that stay on the phone, minimal data, celebrating instead of shaming, and wake events the server can trust.
@@ -87,7 +90,7 @@ Our core rule means one person can keep the whole team's alarm ringing, and most
 |---|---|---|
 | **Team Alarm (live)** | The multiplayer web alarm we're testing now | https://sicilyrose4.github.io/team-alarm-tasks/ (code in the `sicilyrose4/team-alarm-tasks` repo) |
 | Clique Clock (iPhone) | SwiftUI app with real alarms (AlarmKit), widgets, and a Live Activity | [`clique-clock/`](clique-clock) |
-| Quin's variations | Restyled versions in Quin's Figma UI | `quin-alarm/` and branch `quin/clique-clock-ui` |
+| Quin's variations | Restyled versions in Quin's Figma UI | [`quin-alarm/`](quin-alarm) and branch `quin/clique-clock-ui` |
 | Who's the Bot? | Live party game exploring multiplayer | [`app/`](app), https://whos-the-bot.vercel.app |
 | Round 1 Figma app | Ask/Answer question app | [Figma](https://www.figma.com/design/u8s8s1ItabKsIxPMgeFgjR/Bring-People-Together?node-id=1-4) |
 
@@ -95,14 +98,14 @@ Our core rule means one person can keep the whole team's alarm ringing, and most
 
 - Nathan
 - Sicily
-- Quin 
-- Saj 
+- Quin
+- Saj
 
 ## What's in this repo
 
 - `README.md`: this file
 - `log.md`: weekly work journal
-- `numbers.md`: tally toward 100 people reached and 5 live interactions
+- `numbers.md`: tally toward 100 people reached and 5+ people in one live session
 - `team/`: one page per team member (role, to-dos, notes)
 - `3 multiplayer notes/`: each person's notes on 3 multiplayer apps
 - `interviews/`: one file per interview
@@ -112,4 +115,5 @@ Our core rule means one person can keep the whole team's alarm ringing, and most
 - `team-alarm-risks.md`: risks and guardrails
 - `analytics/`: usage dashboard, snapshot script, and latest numbers
 - `clique-clock/`: the iPhone app code
+- `quin-alarm/`: Quin's restyled copy of the 11-11 prototype
 - `app/`: Who's the Bot?

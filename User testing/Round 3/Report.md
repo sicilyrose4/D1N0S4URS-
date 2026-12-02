@@ -1,6 +1,6 @@
 # Clique Clock: live group test with 18 AI testers
 
-**What ran:** 3 rounds of 6 testers on the live site (sicilyrose4.github.io/team-alarm-tasks). Each tester had its own recorded phone (390×844). In each round, one tester was the coach and five were players. They signed up, joined one shared team with the coach's code, got a real shared alarm, and reacted to it the way their persona would. They coordinated through a group chat, which is saved in [`group chats/`](group%20chats).
+**What ran:** 3 rounds of 6 testers on the live site (sicilyrose4.github.io/team-alarm-tasks). Each tester had its own recorded phone (390×844). In each round, one tester was the coach and five were players. They signed up, joined one shared team with the coach's code, got a real shared alarm, and reacted to it the way their persona would. They coordinated through a group chat, which is saved in [`Group chats/`](Group%20chats).
 
 - Each round used its own private test room (`?team=qa-r…`), so no real users saw the testers. The testing still shows up in the site's visitor stats, so those numbers include test traffic.
 - Sign-up used fictional 555-01xx numbers. The site's test mode shows the code on screen and sends no texts.
@@ -118,7 +118,7 @@ After "I'm up", and even after "Everyone's up", the home card still says "Ringin
 - **The testers are AI personas, not real students.** Use this to find bugs and confusing spots before a real playtest, not as user research.
 
 ## Files in this folder
-- **group chats/:** each round's group chat.
+- **Group chats/:** each round's group chat.
 - **Feedback/:** each tester's full written feedback.
 - **Usability eval.md:** a code-checked usability eval of the same app, with 18 personas.
 
