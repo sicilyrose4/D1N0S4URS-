@@ -197,7 +197,7 @@
     const rows = list.map((a) => {
       const inner = `<span class="sc-top"><span class="sc-time display">${time(a)}</span>${tag(a, s)}</span><span class="sc-ti">${esc(a.title)}</span>`;
       // Editors get a real button (tap = edit, hold = menu). Past days and members get a plain row.
-      return ed ? `<button class="sc-hr${mod(a, s)}" data-id="${a.id}" aria-describedby="sc-hint">${inner}</button>`
+      return ed ? `<button class="sc-hr sc-edit${mod(a, s)}" data-id="${a.id}" aria-label="Edit ${esc(a.title)}" aria-describedby="sc-hint">${inner}<span class="sc-pen" aria-hidden="true">${IC.pencil}</span></button>`
         : `<div class="sc-hr${mod(a, s)}">${inner}${past && a.rings && !CQ.isPaused(a, s) ? whoHTML(a, s) : ""}</div>`;
     }).join("");
     return `<div class="sc-hd"><i class="sc-grab" aria-hidden="true"></i><p class="kicker${s === t ? " lime" : ""}">${kick}</p><h2 class="display sc-day" id="sc-ovt">${dayName(s)}</h2></div>
@@ -250,7 +250,8 @@
 
   function openEditor(alarm, date) {
     closeOv(true);
-    if (window.CQEditor) CQEditor.open({ alarm, date });
+    // an existing alarm opens the quick edit drawer; "Add" keeps the 3-step editor
+    if (window.CQEditor) (alarm && CQEditor.quick ? CQEditor.quick : CQEditor.open)({ alarm, date });
     else CQ.toast("The editor isn't loaded");
   }
 

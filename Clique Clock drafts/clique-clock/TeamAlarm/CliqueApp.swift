@@ -60,7 +60,7 @@ struct RootView: View {
     var body: some View {
         @Bindable var store = store
         ZStack {
-            Theme.bg.ignoresSafeArea()
+            BG()
             if !store.registered {
                 NavigationStack { WelcomeView() }.transition(.opacity)
             } else if !store.loaded {
@@ -100,7 +100,7 @@ struct ToastView: View {
         VStack(spacing: 8) {
             if let u = store.undo {
                 HStack {
-                    Text(u.message).font(.subheadline.weight(.semibold))
+                    Text(u.message).font(.subheadline.weight(.semibold)).lineLimit(2)
                     Spacer()
                     Button("Undo") { store.doUndo() }.font(.subheadline.weight(.bold)).foregroundStyle(Theme.lime)
                 }
@@ -111,8 +111,10 @@ struct ToastView: View {
             }
             if let t = store.toast {
                 Text(t).font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 20).padding(.vertical, 14)
-                    .glassEffect(.regular, in: .capsule)
+                    .multilineTextAlignment(.center).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 20).padding(.vertical, 12)
+                    .glassEffect(.regular, in: .rect(cornerRadius: 24))
+                    .padding(.horizontal, 24)   // never wider than the screen; long text wraps to 2 lines
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .accessibilityAddTraits(.updatesFrequently)
             }

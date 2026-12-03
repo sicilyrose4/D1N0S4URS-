@@ -15,7 +15,8 @@ enum SheetRoute: Identifiable, Hashable {
     case join(String), create
     var id: String { switch self { case .join(let c): "join\(c)"; case .create: "create" } }
 }
-struct EditorRoute: Identifiable { let id = UUID(); let alarm: Alarm?; let date: String? }
+/// quick: the one-page edit sheet (existing alarms); otherwise the 3-step editor.
+struct EditorRoute: Identifiable { let id = UUID(); let alarm: Alarm?; let date: String?; var quick = false }
 struct UndoItem: Identifiable { let id = UUID(); let message: String; let run: () async -> Void; let undo: () -> Void }
 
 /// App state, ported from web/app.js: identity, teams, the current team's state, rings.
@@ -328,12 +329,14 @@ final class Store {
     // MARK: alarms
 
     func saveAlarm(id: String?, title: String, hour: Int, minute: Int, days: [Int], dates: [String], location: String,
-                   rings: Bool, ringMe: Bool, sound: String) async throws {
+                   rings: Bool, ringFor: [String]?, sound: String) async throws {
         guard let team = teamID else { return }
-        // every field is sent: null means "keep the current value" on the server
+        // every field is sent: null means "keep the current value" on the server.
+        // ringFor = person keys it rings for (migration 10); a Reminder sends nil so the people choice is kept.
         let saved = try await API.rpc("cc_save_alarm", [
             "p_team": team, "p_alarm": id, "p_title": title, "p_hour": hour, "p_minute": minute, "p_days": days, "p_dates": dates,
-            "p_location": location, "p_rings": rings, "p_ring_me": ringMe, "p_sound": sound, "p_tz": TimeZone.current.identifier,
+            "p_location": location, "p_rings": rings, "p_ring_me": nil, "p_sound": sound, "p_tz": TimeZone.current.identifier,
+            "p_ring_for": rings ? ringFor : nil,
         ], as: String.self)
         API.push(team: team, alarm: saved, kind: "alarm")
         await loadState()

@@ -30,7 +30,7 @@ struct RingingView: View {
                     if ri.people.count > 0 && n >= ri.people.count && phase == .after && !allUp { goGreen() }
                 }
         } else {
-            Theme.bg.ignoresSafeArea().onAppear { store.ringing = nil }
+            BG().onAppear { store.ringing = nil }
         }
     }
 
@@ -53,7 +53,7 @@ struct RingingView: View {
     private func content(_ a: Alarm, _ ri: RingInfo) -> some View {
         let ink: Color = allUp ? Theme.limeInk : .white
         return ZStack {
-            Theme.bg.ignoresSafeArea()
+            BG()
             Circle().fill(Theme.lime).frame(width: greenR * 2, height: greenR * 2).position(dialCenter).ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
@@ -172,7 +172,7 @@ struct RingingView: View {
     private func row(rank: String, m: Member, up: Bool, note: String?, time: String, first: Bool) -> some View {
         HStack(spacing: 12) {
             Text(rank).font(.footnote.weight(.bold)).foregroundStyle(Theme.muted).frame(width: 18)
-            Avatar(text: m.initials, size: 34, bg: up ? Theme.lime : .white.opacity(0.08), fg: up ? Theme.limeInk : Theme.sub)
+            Avatar(text: m.initials, size: 34, bg: up ? Theme.lime : Theme.surface2, fg: up ? Theme.limeInk : Theme.sub)
             VStack(alignment: .leading, spacing: 1) {
                 Text(m.fullName).font(.body.weight(.semibold)).foregroundStyle(up ? .white : Theme.sub)
                 if let note { Text(note).font(.caption).foregroundStyle(Theme.muted) }

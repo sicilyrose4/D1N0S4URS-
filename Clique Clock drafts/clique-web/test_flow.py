@@ -78,6 +78,18 @@ fails("cc_im_up", "woke on a silent alarm", "No alarm", **mem, p_team=tid, p_ala
 rpc("cc_save_alarm", **mem, p_team=tid, p_alarm=weekly, p_title="Lift", p_hour=5, p_minute=30, p_ring_me=False)
 al = {a["id"]: a for a in rpc("cc_team_state", **owner, p_team=tid)["alarms"]}
 assert len(al[weekly]["ring"]["wakes"]) == 1 and al[dated]["ring"] is None, al
+
+# "Rings for": editors pick exactly who it rings for (person keys); null keeps the list; Reminder keeps it too
+own_key = rpc("cc_team_state", **owner, p_team=tid)["me"]["key"]
+rpc("cc_save_alarm", **owner, p_team=tid, p_alarm=weekly, p_title="Lift", p_hour=5, p_minute=30, p_ring_for=[own_key])
+mem_ids = next(m["ids"] for m in rpc("cc_team_state", **owner, p_team=tid)["members"] if m["id"] == mem_key)
+muted = lambda: next(a for a in rpc("cc_team_state", **owner, p_team=tid)["alarms"] if a["id"] == weekly)["muted"]
+assert set(mem_ids) <= set(muted()) and owner["p_device"] not in muted(), muted()
+rpc("cc_save_alarm", **owner, p_team=tid, p_alarm=weekly, p_title="Lift", p_hour=5, p_minute=30, p_rings=False)  # Reminder, list kept
+assert set(mem_ids) <= set(muted())
+rpc("cc_save_alarm", **owner, p_team=tid, p_alarm=weekly, p_title="Lift", p_hour=5, p_minute=30, p_rings=True, p_ring_for=[own_key, mem_key])
+assert muted() == [], muted()
+fails("cc_save_alarm", "null in ring list", **owner, p_team=tid, p_alarm=weekly, p_title="Lift", p_hour=5, p_minute=30, p_ring_for=[None])
 assert al[weekly]["muted"] == [mem["p_device"]] and al[weekly]["location"] == "Gym", al[weekly]
 rpc("cc_end_ring", **mem, p_team=tid, p_alarm=weekly)
 assert rpc("cc_team_state", **owner, p_team=tid)["alarms"][0]["ring"]["ended"] is not None

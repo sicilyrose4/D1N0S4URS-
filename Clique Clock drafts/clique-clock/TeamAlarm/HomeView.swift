@@ -22,7 +22,14 @@ struct MainView: View {
             }
         }
         .overlay(alignment: .bottom) { NavBar().padding(.horizontal, 20).padding(.bottom, 2) }
-        .fullScreenCover(item: $store.editor) { r in EditorView(alarm: r.alarm, date: r.date).environment(store) }
+        // new alarms: the 3-step editor; existing ones (Home pencil, Schedule tap / Edit): the quick edit sheet
+        .fullScreenCover(item: Binding(get: { store.editor?.quick == false ? store.editor : nil }, set: { store.editor = $0 })) { r in
+            EditorView(alarm: r.alarm, date: r.date).environment(store)
+        }
+        .sheet(item: Binding(get: { store.editor?.quick == true ? store.editor : nil }, set: { store.editor = $0 })) { r in
+            EditorView(alarm: r.alarm, date: r.date, quick: true).environment(store)
+                .presentationDetents([.large]).presentationDragIndicator(.visible)
+        }
         .sheet(item: $store.sheet) { s in
             NavigationStack {
                 Group {
@@ -80,39 +87,110 @@ struct NavBar: View {
     }
 }
 
-/// Team pill (switcher menu) + settings, in their own glass containers.
+/// Top fill (web .topfill): full width from under the status bar to just below the team name. A noisy sunrise
+/// gradient, dark at rest with a faint lime glow; tapping the team name grows it down to reveal more lime and the team list.
 struct TeamBar: View {
     @Environment(Store.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var rm
+    @State private var open = false
+    static let height: CGFloat = 60
+
     var body: some View {
-        HStack {
-            Menu {
-                ForEach(store.teams) { t in
-                    Button { store.switchTeam(t.id) } label: {
-                        Label("\(t.name)", systemImage: t.id == store.teamID ? "checkmark" : "")
-                        Text("\((t.role ?? "member").capitalized) · \(t.alarms ?? 0) \(t.alarms == 1 ? "alarm" : "alarms") · \(t.members ?? 0) \(t.members == 1 ? "person" : "people")")
+        ZStack(alignment: .top) {
+            if open {
+                Color.black.opacity(0.5).ignoresSafeArea().onTapGesture { toggle() }
+                    .transition(.opacity).accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Button { toggle() } label: {
+                    HStack(spacing: 10) {
+                        Badge(name: store.team?.name ?? "", logo: store.team?.logo, size: 32)
+                        Text(store.team?.name ?? "").font(Theme.display(19, .bold)).lineLimit(1).foregroundStyle(.white)
+                        Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(Theme.sub)
+                            .rotationEffect(.degrees(open ? 180 : 0))
+                        Spacer(minLength: 0)
                     }
+                    .frame(height: 44).contentShape(.rect)
                 }
-                Divider()
-                Button { store.sheet = .join("") } label: { Label("Join with a code", systemImage: "plus") }
-                Button { store.sheet = .create } label: { Label("Create a team", systemImage: "plus") }
-            } label: {
-                HStack(spacing: 10) {
-                    Badge(name: store.team?.name ?? "", logo: store.team?.logo, size: 32)
-                    Text(store.team?.name ?? "").font(Theme.display(17, .bold)).lineLimit(1).foregroundStyle(.white)
-                    Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(Theme.sub)
+                .buttonStyle(.press)
+                .accessibilityLabel("Team: \(store.team?.name ?? "")")
+                .accessibilityHint(open ? "Closes the team list" : "Switch team")
+                if open {
+                    list.transition(rm ? .opacity : .opacity.combined(with: .offset(y: -12)))
                 }
-                .padding(.leading, 6).padding(.trailing, 14).frame(height: 44)
-                .glassEffect(.regular.interactive(), in: .capsule)
             }
-            .accessibilityLabel("Team: \(store.team?.name ?? ""). Switch team")
-            Spacer()
-            Button { store.tab = .settings } label: {
-                Image(systemName: "gearshape").font(.title3).foregroundStyle(.white).frame(width: 44, height: 44)
-                    .glassEffect(.regular.interactive(), in: .circle)
-            }
-            .accessibilityLabel("Settings")
+            .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, open ? 18 : 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background { TopFill(open: open).ignoresSafeArea(edges: .top) }
+            .gesture(DragGesture(minimumDistance: 20).onEnded { v in if open && v.translation.height < -30 { toggle() } })
         }
-        .padding(.horizontal, 20).padding(.top, 4)
+    }
+
+    private func toggle() {
+        Haptic.tap()
+        withAnimation(rm ? .easeInOut(duration: 0.2) : open ? .spring(response: 0.32, dampingFraction: 0.9) : Theme.spring) { open.toggle() }
+    }
+
+    private var list: some View {
+        VStack(spacing: 0) {
+            ForEach(store.teams) { t in
+                Button {
+                    store.switchTeam(t.id); toggle()
+                } label: {
+                    HStack(spacing: 12) {
+                        Badge(name: t.name, logo: t.logo, size: 36)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(t.name).font(.body.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
+                            Text("\((t.role ?? "member").capitalized) · \(t.alarms ?? 0) \(t.alarms == 1 ? "alarm" : "alarms") · \(t.members ?? 0) \(t.members == 1 ? "person" : "people")")
+                                .font(.caption).foregroundStyle(.white.opacity(0.7))
+                        }
+                        Spacer()
+                        if t.id == store.teamID { Image(systemName: "checkmark").font(.body.weight(.bold)).foregroundStyle(.white) }
+                    }
+                    .frame(minHeight: 56).contentShape(.rect)
+                }
+                .buttonStyle(.press)
+                .accessibilityAddTraits(t.id == store.teamID ? .isSelected : [])
+            }
+            Divider().overlay(.white.opacity(0.15)).padding(.vertical, 6)
+            ForEach([("Join with a code", SheetRoute.join("")), ("Create a team", .create)], id: \.0) { label, route in
+                Button { toggle(); store.sheet = route } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "plus").font(.body.weight(.bold)).frame(width: 36, height: 36)
+                        Text(label).font(.body.weight(.semibold))
+                        Spacer()
+                    }
+                    .foregroundStyle(.white).frame(height: 48).contentShape(.rect)
+                }
+                .buttonStyle(.press)
+            }
+        }
+        .padding(.top, 8)
+    }
+}
+
+/// The fill behind the team bar: sunrise gradient + grain; the lime rises as it opens.
+struct TopFill: View {
+    let open: Bool
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.106, green: 0.102, blue: 0.09), Color(red: 0.165, green: 0.157, blue: 0.141)], startPoint: .top, endPoint: .bottom)
+            EllipticalGradient(stops: [.init(color: Theme.lime, location: 0), .init(color: Theme.lime.opacity(0.55), location: 0.35),
+                                       .init(color: .clear, location: 0.7)], center: UnitPoint(x: 0.5, y: open ? 1.25 : 1.6),
+                               startRadiusFraction: 0, endRadiusFraction: open ? 0.95 : 0.9)
+                .opacity(open ? 0.85 : 0.4)
+        }
+        .noisy()
+        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 28, bottomTrailingRadius: 28))
+        .shadow(color: .black.opacity(open ? 0.4 : 0), radius: 20, y: 8)
+    }
+}
+
+/// Every tab with the team bar: reserve its height, then float the fill on top so it can grow over the page.
+extension View {
+    func teamBar() -> some View {
+        safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: TeamBar.height) }
+            .overlay(alignment: .top) { TeamBar() }
     }
 }
 
@@ -125,7 +203,6 @@ struct HomeView: View {
         @Bindable var store = store
         let A = store.homeAlarms
         VStack(spacing: 0) {
-            TeamBar()
             if A.isEmpty {
                 Spacer()
                 LiveDial(size: 246)
@@ -140,13 +217,20 @@ struct HomeView: View {
                 }
                 Spacer()
             } else {
+                // peek: pages are 56 pt narrower than the screen, so a sliver of the next dial shows on the right
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: 0) {
-                        ForEach(A) { a in AlarmPage(alarm: a).containerRelativeFrame(.horizontal).id(a.id) }
+                        ForEach(A) { a in
+                            AlarmPage(alarm: a)
+                                .containerRelativeFrame(.horizontal) { w, _ in A.count > 1 ? w - 56 : w - 40 }
+                                .scrollTransition { c, p in c.opacity(p.isIdentity ? 1 : 0.5).scaleEffect(p.isIdentity ? 1 : 0.94) }
+                                .id(a.id)
+                        }
                     }
                     .scrollTargetLayout()
                 }
-                .scrollTargetBehavior(.paging)
+                .contentMargins(.horizontal, 20, for: .scrollContent)
+                .scrollTargetBehavior(.viewAligned)
                 .scrollIndicators(.hidden)
                 .scrollPosition(id: $store.homePage)
                 .sensoryFeedback(.selection, trigger: store.homePage)
@@ -154,7 +238,8 @@ struct HomeView: View {
             }
         }
         .padding(.horizontal, A.isEmpty ? 20 : 0)
-        .background(Theme.bg)
+        .teamBar()
+        .background(BG())
     }
 }
 
@@ -219,11 +304,12 @@ struct AlarmPage: View {
                         .font(.subheadline).foregroundStyle(Theme.sub)
                 }
                 .padding(.top, 18)
+                .scrollTransition(axis: .horizontal) { c, p in c.opacity(p.isIdentity ? 1 : 0) } // only the dial peeks in from the edge
                 HStack(alignment: .top) {
                     Text(a.title).font(Theme.display(36)).lineLimit(2).minimumScaleFactor(0.7)
                     Spacer()
                     if store.canEdit {
-                        Button { store.editor = EditorRoute(alarm: a, date: nil) } label: {
+                        Button { store.editor = EditorRoute(alarm: a, date: nil, quick: true) } label: {
                             Image(systemName: "pencil").font(.body.weight(.semibold)).foregroundStyle(.white).frame(width: 44, height: 44)
                                 .glassEffect(.regular.interactive(), in: .circle)
                         }
@@ -231,6 +317,7 @@ struct AlarmPage: View {
                     }
                 }
                 .padding(.top, 8)
+                .scrollTransition(axis: .horizontal) { c, p in c.opacity(p.isIdentity ? 1 : 0) }
                 let lit = ri.active ? min(60, Int(now.timeIntervalSince(ri.start ?? now) / 10) + 1) : 0
                 Dial(lit: lit, dim: !a.rings, glow: ri.active,
                      chips: ri.active ? chipPlaces(ri.wakes, start: ri.start ?? now, members: store.members) : []) {
@@ -246,7 +333,6 @@ struct AlarmPage: View {
                 footer(a, ri).frame(maxWidth: .infinity)
                 Spacer(minLength: 8)
             }
-            .padding(.horizontal, 20)
         }
         .confirmationDialog("End this alarm for everyone?", isPresented: $confirmEnd, titleVisibility: .visible) {
             Button("End alarm", role: .destructive) { Task { await store.endRing(alarm) } }

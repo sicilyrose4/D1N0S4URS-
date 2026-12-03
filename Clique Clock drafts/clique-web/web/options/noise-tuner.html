@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clique: noise tuner</title>
+<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<style>
+  html, body { height: auto; overflow: auto; display: block; background: #0a0a0a; }
+  body { padding: 28px; }
+  h1 { font-family: var(--display); font-size: 30px; letter-spacing: -.02em; }
+  .wrap { display: flex; gap: 36px; flex-wrap: wrap; margin-top: 22px; align-items: flex-start; }
+  /* dials */
+  .dials { width: 340px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 20px; }
+  .dial-row { background: #171717; border-radius: 16px; padding: 12px 14px; }
+  .dial-row label { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; }
+  .dial-row label output { color: var(--lime); font-variant-numeric: tabular-nums; }
+  .dial-row small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  input[type=range] { width: 100%; margin-top: 10px; accent-color: #d5f8a0; height: 24px; }
+  .segs { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .segs button { flex: 1; min-height: 36px; padding: 0 10px; border-radius: 10px; background: #232323; font-size: 13px; font-weight: 600; color: var(--sub); }
+  .segs button.on { background: #d5f8a0; color: #1d2a0c; }
+  .out { margin-top: 10px; background: #111; border-radius: 12px; padding: 12px; font: 12px/1.5 ui-monospace, Menlo, monospace; color: #cfe9a6; white-space: pre-wrap; word-break: break-all; }
+  .copy { margin-top: 8px; width: 100%; }
+  /* phone */
+  .phone { position: relative; width: 375px; height: 780px; border-radius: 46px; overflow: hidden; background: var(--bg); isolation: isolate;
+    box-shadow: 0 0 0 8px #161616, 0 0 0 9px #2c2c2c, 0 24px 60px rgba(0,0,0,.6); display: flex; flex-direction: column; }
+  .phone::before { content: ""; position: absolute; inset: 0; z-index: -2; background: repeating-linear-gradient(to bottom, rgba(255,255,255,.022) 0 1px, transparent 1px 6px); }
+  .noisy { position: relative; isolation: isolate; }
+  .noisy::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    background-image: var(--tile); background-size: var(--ts) var(--ts); image-rendering: pixelated; mix-blend-mode: var(--blend); opacity: var(--op); }
+  .anim .noisy::after { animation: jitter var(--speed) steps(6) infinite; }
+  @keyframes jitter { 0% { background-position: 0 0; } 17% { background-position: -37px 61px; } 33% { background-position: 83px -19px; }
+    50% { background-position: -71px -97px; } 67% { background-position: 29px 113px; } 83% { background-position: -109px 41px; } 100% { background-position: 0 0; } }
+  .fill { position: relative; z-index: 2; padding: 20px 18px 16px; overflow: hidden; transition: padding-bottom .5s var(--spring); cursor: pointer; }
+  .fill .bg { position: absolute; inset: 0; z-index: -1; background: radial-gradient(130% 90% at 50% 140%, #d5f8a0 0%, rgba(213,248,160,.5) 30%, transparent 62%), linear-gradient(#1b1a17, #2a2824 70%, #4d5a35); }
+  .fill.open { padding-bottom: 230px; }
+  .fill.open .bg { background: radial-gradient(140% 70% at 50% 115%, #d5f8a0 0%, rgba(213,248,160,.75) 40%, transparent 75%), linear-gradient(#1b1a17, #3a4428 45%, #a9c77a); }
+  .team { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 17px; font-weight: 800; min-height: 44px; }
+  .team .b { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--gold); color: var(--gold-ink); font-size: 12px; }
+  .list { position: absolute; left: 18px; right: 18px; top: 78px; display: flex; flex-direction: column; gap: 8px; opacity: 0; transition: opacity .2s; }
+  .open .list { opacity: 1; }
+  .list div { padding: 12px 14px; border-radius: 16px; background: rgba(0,0,0,.28); font-weight: 600; font-size: 15px; }
+  .hero { margin: 16px 16px 0; border-radius: 26px; overflow: hidden; height: 270px; display: flex; flex-direction: column; justify-content: flex-end; padding: 22px; }
+  .bg2 { position: absolute; inset: 0; z-index: -1; }
+  .hero .bg2 { background: radial-gradient(120% 70% at 50% 110%, #d5f8a0 0%, rgba(213,248,160,.55) 35%, transparent 70%), linear-gradient(#1b1a17, #2a2824 55%, #8fb05e); }
+  .hero b { font-family: var(--display); font-size: 36px; line-height: 1.02; letter-spacing: -.02em; }
+  .ed { margin: 16px 16px 0; border-radius: 22px; overflow: hidden; padding: 16px 18px 18px; }
+  .ed .bg2 { background: linear-gradient(#2a2824, #45413a); }
+  .ed small { font-family: var(--display); font-size: 11px; font-weight: 700; letter-spacing: .08em; color: #a9a395; }
+  .ed b { display: block; font-family: var(--display); font-size: 24px; margin-top: 4px; }
+  .ed i { display: block; height: 4px; border-radius: 2px; background: var(--lime); width: 33%; margin-top: 12px; }
+  .lab { font-size: 12px; color: var(--muted); margin: 14px 18px 0; }
+</style>
+</head>
+<body>
+<h1>Noise tuner</h1>
+<p class="small" style="margin-top:6px">Drag the dials. Nothing moves unless you turn on Shimmer. When it looks right, tap Copy and paste the settings to me.</p>
+<div class="wrap">
+  <div class="dials" id="dials"></div>
+  <div class="phone" id="phone">
+    <div class="fill noisy" id="fill"><div class="bg"></div><div class="team"><span class="b">WB</span>Westside Basketball ⌄</div>
+      <div class="list"><div>Westside Basketball</div><div>Weekend Shootaround</div><div>+ Join with a code</div></div></div>
+    <p class="lab">Sunrise (welcome screen), tap the top bar to open it</p>
+    <div class="hero noisy"><div class="bg2"></div><b>Wake up<br>together.</b></div>
+    <p class="lab">Editor header</p>
+    <div class="ed noisy"><div class="bg2"></div><small>STEP 1 OF 3</small><b>Name and time</b><i></i></div>
+  </div>
+</div>
+<script>
+const S = { type: "film", strength: 0.35, contrast: 1.6, grain: 1, density: 0.12, blend: "soft-light", shimmer: false, speed: 0.6, seed: 7 };
+const DIALS = [
+  { k: "type", label: "Type", segs: [["film", "Film grain"], ["riso", "Riso specks"], ["soft", "Soft cloud"]], help: "Film: every pixel. Riso: separate black and white specks. Soft cloud: smooth blotchy grain." },
+  { k: "strength", label: "Strength", min: 0, max: 1, step: 0.01, help: "How see-through the grain layer is." },
+  { k: "contrast", label: "Contrast", min: 0.5, max: 4, step: 0.05, help: "Film and soft cloud: how far each pixel goes from gray." },
+  { k: "grain", label: "Grain size", min: 1, max: 4, step: 1, unit: " px", help: "Screen pixels per speck. 1 is the crispest." },
+  { k: "density", label: "Speck amount", min: 0.02, max: 0.5, step: 0.01, help: "Riso only: share of pixels that are a speck." },
+  { k: "blend", label: "Blend", segs: [["soft-light", "Soft light"], ["overlay", "Overlay"], ["multiply", "Darken"], ["screen", "Lighten"]], help: "How the grain mixes with the colors under it." },
+  { k: "shimmer", label: "Shimmer", segs: [[false, "Off"], [true, "On"]], help: "Moves the grain like playing film." },
+  { k: "speed", label: "Shimmer speed", min: 0.2, max: 2, step: 0.05, unit: " s", help: "Time for one loop. Bigger is slower." },
+];
+const dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
+let rnd;
+const seedRnd = (s) => { let x = s * 9301 + 49297; rnd = () => ((x = (x * 9301 + 49297) % 233280) / 233280); };
+function makeTile() {
+  seedRnd(S.seed);
+  const out = 256, n = Math.max(16, Math.round(out / S.grain)), c = document.createElement("canvas"); c.width = c.height = n;
+  const g = c.getContext("2d"), im = g.createImageData(n, n), d = im.data;
+  let soft = null;
+  if (S.type === "soft") { // value noise: random grid, smoothed
+    const m = Math.max(4, n >> 3), grid = Array.from({ length: m * m }, () => rnd());
+    soft = (x, y) => { const fx = (x / n) * m, fy = (y / n) * m, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+      const v = (i, j) => grid[((j % m) * m) + (i % m)], sm = (t) => t * t * (3 - 2 * t);
+      const a = v(x0, y0) + (v(x0 + 1, y0) - v(x0, y0)) * sm(tx), b = v(x0, y0 + 1) + (v(x0 + 1, y0 + 1) - v(x0, y0 + 1)) * sm(tx);
+      return a + (b - a) * sm(ty) * 0.6 + rnd() * 0.4; };
+  }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x; let v;
+    if (S.type === "riso") { const r = rnd(); v = r < S.density / 2 ? 0 : r > 1 - S.density / 2 ? 1 : 0.5; }
+    else { v = S.type === "soft" ? soft(x, y) : (rnd() + rnd() + rnd()) / 3; v = (v - 0.5) * S.contrast + 0.5; }
+    v = Math.max(0, Math.min(1, v)) * 255;
+    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  return { url: `url(${c.toDataURL("image/png")})`, size: `${(n * S.grain) / dpr}px` };
+}
+const phone = document.getElementById("phone");
+function apply() {
+  const t = makeTile();
+  phone.style.setProperty("--tile", t.url); phone.style.setProperty("--ts", t.size);
+  phone.style.setProperty("--op", S.strength); phone.style.setProperty("--blend", S.blend); phone.style.setProperty("--speed", `${S.speed}s`);
+  phone.classList.toggle("anim", S.shimmer && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  document.getElementById("out").textContent = `Noise settings: ${JSON.stringify({ type: S.type, strength: S.strength, contrast: S.contrast, grain: S.grain, density: S.density, blend: S.blend, shimmer: S.shimmer, speed: S.speed })}`;
+  localStorage.setItem("noiseTuner", JSON.stringify(S));
+}
+try { Object.assign(S, JSON.parse(localStorage.getItem("noiseTuner") || "{}")); } catch {}
+const box = document.getElementById("dials");
+box.innerHTML = DIALS.map((d) => d.segs
+  ? `<div class="dial-row"><label>${d.label}</label><div class="segs">${d.segs.map(([v, l]) => `<button data-k="${d.k}" data-v='${JSON.stringify(v)}'>${l}</button>`).join("")}</div><small>${d.help}</small></div>`
+  : `<div class="dial-row"><label for="d-${d.k}">${d.label}<output id="o-${d.k}"></output></label><input type="range" id="d-${d.k}" data-k="${d.k}" min="${d.min}" max="${d.max}" step="${d.step}"><small>${d.help}</small></div>`).join("")
+  + `<div class="dial-row"><div class="segs"><button id="reroll">New random pattern</button><button id="reset">Reset</button></div></div>
+     <div class="out" id="out"></div><button class="btn lime copy" id="copy">Copy settings</button>`;
+function syncDials() {
+  DIALS.forEach((d) => {
+    if (d.segs) document.querySelectorAll(`[data-k="${d.k}"]`).forEach((b) => b.classList.toggle("on", JSON.parse(b.dataset.v) === S[d.k]));
+    else { document.getElementById(`d-${d.k}`).value = S[d.k]; document.getElementById(`o-${d.k}`).textContent = `${S[d.k]}${d.unit || ""}`; }
+  });
+}
+let t = 0;
+box.addEventListener("input", (e) => { const k = e.target.dataset.k; if (!k) return; S[k] = +e.target.value; syncDials(); clearTimeout(t); t = setTimeout(apply, 30); });
+box.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "reroll") { S.seed = Math.floor(Math.random() * 1e6); return apply(); }
+  if (b.id === "reset") { localStorage.removeItem("noiseTuner"); return location.reload(); }
+  if (b.id === "copy") { navigator.clipboard?.writeText(document.getElementById("out").textContent); b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy settings"), 1400); return; }
+  if (b.dataset.k) { S[b.dataset.k] = JSON.parse(b.dataset.v); syncDials(); apply(); }
+});
+document.getElementById("fill").addEventListener("click", (e) => e.currentTarget.classList.toggle("open"));
+syncDials(); apply();
+</script>
+</body>
+</html>

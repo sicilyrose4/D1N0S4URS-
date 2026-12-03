@@ -12,6 +12,11 @@ enum Theme {
     static let sub = Color(white: 0xa3 / 255)
     static let muted = Color(white: 0x8f / 255)
     static let line = Color.white.opacity(0.09)
+    /// Solid control fills (web --surface / --surface-2) so the scanlines never show through fields, rows and buttons.
+    static let surface = Color(white: 0x1e / 255)
+    static let surface2 = Color(white: 0x23 / 255)
+    /// Grain strength (web --noise-op): Nathan's pick, riso specks under soft light at 25%.
+    static let noise = 0.25
 
     /// Display type: SF Pro Rounded heavy stands in for Fustat (not bundled).
     static func display(_ size: CGFloat, _ w: Font.Weight = .heavy) -> Font { .system(size: size, weight: w, design: .rounded) }
@@ -129,7 +134,7 @@ func chipPlaces(_ wakes: [Wake], start: Date, members: [Member]) -> [(id: String
 struct Avatar: View {
     let text: String
     var size: CGFloat = 36
-    var bg: Color = .white.opacity(0.08)
+    var bg: Color = Theme.surface2
     var fg: Color = Theme.sub
     var body: some View {
         Text(text).font(.system(size: size * 0.36, weight: .bold, design: .rounded))
@@ -161,12 +166,12 @@ struct Badge: View {
     }
 }
 
-/// Rings / Info only
+/// Rings / Reminder
 struct AlarmTag: View {
     let rings: Bool
     var paused = false
     var body: some View {
-        let (text, icon, fg): (String, String?, Color) = paused ? ("Paused", nil, Theme.sub) : rings ? ("Rings", "bell.fill", Theme.lime) : ("Info only", "bell.slash", Theme.sub)
+        let (text, icon, fg): (String, String?, Color) = paused ? ("Paused", nil, Theme.sub) : rings ? ("Rings", "bell.fill", Theme.lime) : ("Reminder", "bell.slash", Theme.sub)
         HStack(spacing: 4) {
             if let icon { Image(systemName: icon).font(.system(size: 10, weight: .bold)) }
             Text(text)
@@ -192,7 +197,7 @@ struct CodeCells: View {
                     .font(Theme.display(32))
                     .foregroundStyle(color)
                     .frame(maxWidth: .infinity).frame(height: 74)
-                    .background(.white.opacity(0.06), in: .rect(cornerRadius: 16))
+                    .background(Theme.surface, in: .rect(cornerRadius: 16))
                     .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(cursor && i == code.count ? Theme.lime : .clear, lineWidth: 2))
                     .contentTransition(.numericText())
                     .animation(Theme.pop, value: ch)
@@ -214,7 +219,7 @@ struct PillStyle: ButtonStyle {
             .font(Theme.display(17, .bold))
             .frame(maxWidth: .infinity).padding(16)
             .foregroundStyle(kind == .lime ? Theme.limeInk : kind == .gold ? Theme.goldInk : .white)
-            .background(kind == .lime ? Theme.lime : kind == .gold ? Theme.gold : .clear, in: .capsule)
+            .background(kind == .lime ? Theme.lime : kind == .gold ? Theme.gold : Theme.bg, in: .capsule)
             .overlay(Capsule().strokeBorder(kind == .ghost ? .white.opacity(0.3) : .clear, lineWidth: 1.5))
             .opacity(enabled ? 1 : 0.35)
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
@@ -247,7 +252,40 @@ struct Sunrise: View {
             EllipticalGradient(stops: [.init(color: Theme.lime, location: 0), .init(color: Theme.lime.opacity(0.55), location: 0.35),
                                        .init(color: .clear, location: 0.7)], center: UnitPoint(x: 0.5, y: 1.1), startRadiusFraction: 0, endRadiusFraction: 0.75)
         }
+        .noisy()
     }
+}
+
+/// Editor and onboarding header panel (web .tf): warm dark gradient with grain.
+struct HeaderFill: View {
+    var body: some View {
+        LinearGradient(colors: [Color(red: 0.165, green: 0.157, blue: 0.141), Color(red: 0.2, green: 0.19, blue: 0.17)], startPoint: .top, endPoint: .bottom)
+            .noisy()
+    }
+}
+
+/// Grain tile (Assets "Grain", @3x so one speck = one device pixel, made by tools/make_assets.py), static, like the web's .noisy::after.
+extension View {
+    func noisy() -> some View {
+        overlay { Image("Grain").resizable(resizingMode: .tile).interpolation(.none).blendMode(.softLight).opacity(Theme.noise).allowsHitTesting(false).accessibilityHidden(true) }
+    }
+}
+
+/// 1 pt white 2.2% line every 6 pt, drawn once; sits behind every screen (web .screen scanlines).
+struct Scanlines: View {
+    var body: some View {
+        Canvas { ctx, size in
+            var y: CGFloat = 0
+            while y < size.height { ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1)), with: .color(.white.opacity(0.022))); y += 6 }
+        }
+        .drawingGroup()
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+/// Root screen background: Theme.bg with the full-screen grain, plus scanlines, edge to edge.
+struct BG: View {
+    var body: some View { ZStack { Theme.bg.noisy(); Scanlines() }.ignoresSafeArea() }
 }
 
 /// Live clock pieces: "6:30" and "WED DEC 2"

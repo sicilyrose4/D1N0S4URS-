@@ -31,7 +31,6 @@ struct ScheduleView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TeamBar()
             HStack {
                 Text("Schedule").font(Theme.display(34))
                 Spacer()
@@ -44,7 +43,8 @@ struct ScheduleView: View {
             calendar.padding(.horizontal, 16).padding(.top, 12)
             agenda
         }
-        .background(Theme.bg)
+        .teamBar()
+        .background(BG())
         .sheet(item: $day) { d in DaySheet(day: d.id, onDay: onDay(d.id)) { a in openEditor(a, d.id) }.environment(store) }
     }
 
@@ -121,7 +121,8 @@ struct ScheduleView: View {
 
     private func openEditor(_ a: Alarm?, _ date: String) {
         day = nil
-        Task { try? await Task.sleep(for: .milliseconds(350)); store.editor = EditorRoute(alarm: a, date: date) }
+        // existing alarm: the quick edit sheet; "Add": the 3-step editor
+        Task { try? await Task.sleep(for: .milliseconds(350)); store.editor = EditorRoute(alarm: a, date: date, quick: a != nil) }
     }
 
     // MARK: agenda (14 days from the selected day)
@@ -159,13 +160,22 @@ struct ScheduleView: View {
                     ForEach(list) { a in
                         let paused = T.isPaused(a, s)
                         HStack(spacing: 10) {
-                            Text(T.time(a.hour, a.minute)).font(.subheadline.weight(.semibold).monospacedDigit()).frame(width: 74, alignment: .leading)
+                            // time sits under the title so the title keeps its room next to the tag and the pencil
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(a.title).font(.body.weight(.semibold)).lineLimit(1)
-                                if !a.location.isEmpty { Label(a.location, systemImage: "mappin").font(.caption).foregroundStyle(Theme.sub).lineLimit(1) }
+                                Text(T.time(a.hour, a.minute) + (a.location.isEmpty ? "" : " · \(a.location)"))
+                                    .font(.subheadline.monospacedDigit()).foregroundStyle(Theme.sub).lineLimit(1)
                             }
+                            .layoutPriority(1)
                             Spacer(minLength: 4)
-                            AlarmTag(rings: a.rings, paused: paused).scaleEffect(0.9)
+                            AlarmTag(rings: a.rings, paused: paused).fixedSize()
+                            if store.canEdit && s >= today {
+                                Button { Haptic.tap(); store.editor = EditorRoute(alarm: a, date: s, quick: true) } label: {
+                                    Image(systemName: "pencil").font(.footnote.weight(.bold)).foregroundStyle(Theme.sub)
+                                        .frame(width: 32, height: 32).background(Theme.surface2, in: .circle)
+                                }
+                                .buttonStyle(.press).accessibilityLabel("Edit \(a.title)")
+                            }
                         }
                         .opacity(paused ? 0.45 : a.rings ? 1 : 0.75)
                     }
@@ -173,7 +183,7 @@ struct ScheduleView: View {
             }
             .foregroundStyle(.white)
             .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-            .background(.white.opacity(0.05), in: .rect(cornerRadius: 20))
+            .background(Theme.surface, in: .rect(cornerRadius: 20))
             .opacity(s < today ? 0.5 : 1)
         }
         .buttonStyle(.press)
@@ -198,9 +208,17 @@ struct DaySheet: View {
         let past = day < today, ed = store.canEdit && !past
         let kick = past ? "Past" : day == today ? "Today" : day == T.addDays(today, 1) ? "Tomorrow" : T.LONGDAYS[T.weekday(day)]
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+          VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(kick.uppercased()).font(Theme.kicker).tracking(1).foregroundStyle(day == today ? Theme.lime : Theme.sub)
-                Text(T.dayName(day)).font(Theme.display(28)).padding(.bottom, 4)
+                Text(T.dayName(day)).font(Theme.display(28))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 24).padding(.top, 28).padding(.bottom, 20)
+            // header: the web day card gradient (lime glow top left) with grain
+            .background(LinearGradient(stops: [.init(color: Theme.lime.opacity(0.2), location: 0), .init(color: Theme.lime.opacity(0.04), location: 0.38),
+                                               .init(color: .clear, location: 0.7)], startPoint: .topLeading, endPoint: .bottomTrailing).noisy())
+            VStack(alignment: .leading, spacing: 12) {
                 if onDay.isEmpty { Text(past ? "No alarms this day." : "Nothing set for this day.").foregroundStyle(Theme.sub) }
                 ForEach(onDay) { a in
                     if ed {
@@ -230,7 +248,9 @@ struct DaySheet: View {
                     .buttonStyle(.press)
                 }
             }
-            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 24).padding(.bottom, 24)
+          }
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
@@ -250,13 +270,19 @@ struct DaySheet: View {
     private func card(_ a: Alarm) -> some View {
         let paused = T.isPaused(a, day)
         return VStack(alignment: .leading, spacing: 6) {
-            HStack { Text(T.time(a.hour, a.minute)).font(Theme.display(24)); Spacer(); AlarmTag(rings: a.rings, paused: paused) }
+            HStack {
+                Text(T.time(a.hour, a.minute)).font(Theme.display(24)); Spacer(); AlarmTag(rings: a.rings, paused: paused)
+                if store.canEdit && day >= today {
+                    Image(systemName: "pencil").font(.footnote.weight(.bold)).foregroundStyle(Theme.sub)
+                        .frame(width: 32, height: 32).background(Theme.surface2, in: .circle).accessibilityHidden(true)
+                }
+            }
             Text(a.title).font(.body.weight(.semibold))
             if !a.location.isEmpty { Label(a.location, systemImage: "mappin").font(.footnote).foregroundStyle(Theme.sub) }
         }
         .foregroundStyle(.white)
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white.opacity(0.06), in: .rect(cornerRadius: 18))
+        .background(Theme.surface, in: .rect(cornerRadius: 18))
         .opacity(paused ? 0.5 : 1)
     }
 

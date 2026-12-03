@@ -20,6 +20,20 @@ const save = () => { try { localStorage.setItem("cc2", JSON.stringify(L)); } cat
 save();
 
 const app = document.getElementById("app");
+// Grain on gradients: Nathan's tuned settings (Dec 3): riso specks, 1 screen pixel each, 23% of pixels,
+// soft light at 25%, still. Drawn per device pixel so it stays crisp.
+const NOISE = { density: 0.23, strength: 0.25, blend: "soft-light" };
+(() => {
+  try {
+    const dpr = Math.max(1, Math.round(devicePixelRatio || 1)), n = 256, c = document.createElement("canvas"); c.width = c.height = n;
+    const g = c.getContext("2d"), im = g.createImageData(n, n), d = im.data;
+    for (let i = 0; i < n * n; i++) { const r = Math.random(), v = r < NOISE.density / 2 ? 0 : r > 1 - NOISE.density / 2 ? 255 : 128; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+    g.putImageData(im, 0, 0);
+    const root = document.documentElement.style;
+    root.setProperty("--grain", `url(${c.toDataURL("image/png")})`); root.setProperty("--grain-size", `${n / dpr}px`);
+    root.setProperty("--noise-op", NOISE.strength); root.setProperty("--noise-blend", NOISE.blend);
+  } catch {}
+})();
 const $ = (s, r = app) => r.querySelector(s);
 const $$ = (s, r = app) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -174,7 +188,7 @@ function nameError(f, l) {
   return null;
 }
 const plain = (e) => { const m = e?.message || String(e || ""); return /fetch|network|Failed|Load failed/i.test(m) ? "Can’t reach Clique. Check your connection." : /violates|duplicate|syntax|null value|function|relation|column/i.test(m) ? "Something went wrong. Try again." : friendly(m) || "Something went wrong. Try again."; };
-const infoWord = () => (L.x === "2" ? "Event" : "Info only");
+const infoWord = () => (L.x === "2" ? "Event" : "Reminder"); // matches the editor's "Alarm | Reminder"
 const friendly = (msg) => /different name/i.test(msg) ? "Let’s keep it friendly. Try a different name." : msg;
 
 // ---------- screens ----------
@@ -257,10 +271,7 @@ const screens = {
   main: () => {
     const t = teams.find((x) => x.id === L.team);
     return `
-    <div class="topbar2 glass">
-      <button class="teambtn press" data-act="switcher" id="pill" aria-haspopup="menu" aria-label="Team: ${esc(t?.name)}. Switch team">${badge(t)}<span class="name">${esc(t?.name)}</span>${I.chev}</button>
-      <button class="iconbtn press" data-act="tab" data-v="settings" aria-label="Settings">${I.gear}</button>
-    </div>
+    <div class="topspace" aria-hidden="true"></div>
     <div class="tabpage" id="tabpage"></div>
     <nav class="nav2${canEdit() ? " canadd" : ""}" aria-label="Tabs">
       <div class="tabs glass">
@@ -270,7 +281,9 @@ const screens = {
       <button class="plusbtn press" data-act="newAlarm" aria-label="New alarm" ${canEdit() ? "" : "tabindex=\"-1\" aria-hidden=\"true\""}>${I.plus}</button>
     </nav>
     <div class="scrim" id="scrim" data-act="closeOverlays"></div>
-    <div class="switcher glass" id="switcher" role="menu"></div>`;
+    <div class="topfill" id="topfill"><div class="tfbg noisy" aria-hidden="true" data-act="closeOverlays"></div>
+      <button class="teambtn press" data-act="switcher" id="pill" aria-haspopup="menu" aria-expanded="false" aria-controls="switcher" aria-label="Team: ${esc(t?.name)}. Switch team">${badge(t)}<span class="name">${esc(t?.name)}</span>${I.chev}</button>
+      <div class="switcher" id="switcher" role="menu" aria-label="Your teams" inert></div></div>`;
   },
 };
 
@@ -343,14 +356,22 @@ function homeHTML() {
     ${A.length > 1 ? `<div class="pdots" id="pdots" tabindex="0" role="slider" aria-label="Alarms" aria-valuemin="1" aria-valuemax="${A.length}" aria-valuenow="${homePos + 1}" aria-valuetext="${esc(A[homePos].title)}">${A.map(() => `<i></i>`).join("")}<span class="bub glass"></span></div>` : ""}`;
 }
 let pager = null, lastHomeSig = "";
+const PEEK = 90; // px the next page's dial slides in, so a sliver shows at the edge
 addEventListener("resize", () => pager?.redraw?.());
 function mountHome(page) {
+  if (pager?.raf) cancelAnimationFrame(pager.raf);
   pager = null;
   const vp = $("#vp", page); if (!vp) return;
   const A = homeAlarms(), N = A.length;
   const W = () => vp.clientWidth;
   const renderP = (p) => {
     $("#track", page).style.transform = `translate3d(${-p * W()}px,0,0)`;
+    $$(".hpg", page).forEach((pg, i) => {
+      const d = i - p, a = Math.min(1, Math.abs(d)), c = Math.max(-1, Math.min(1, d));
+      const dial = pg.querySelector(".dial");
+      if (dial) { dial.style.transform = `translateX(${-c * PEEK}px) scale(${1 - 0.06 * a})`; dial.style.opacity = 1 - 0.5 * a; dial.style.willChange = Math.abs(d) < 1.5 ? "transform, opacity" : "auto"; }
+      for (const n of pg.children) if (n !== dial) n.style.opacity = 1 - a;
+    });
     $$("#pdots i", page).forEach((d, i) => { const t = Math.max(0, 1 - Math.abs(i - p)); d.style.width = `${6 + 14 * t}px`; d.style.background = `rgba(${255 - 42 * t},${255 - 7 * t},${255 - 95 * t},${0.25 + 0.75 * t})`; });
   };
   const s = { pos: homePos, v: 0, target: homePos, ratio: 1, raf: 0, last: 0, dragAt: 0 };
@@ -365,7 +386,7 @@ function mountHome(page) {
   s.set = (p) => { s.pos = p; renderP(p); };
   s.to = (t, v, bouncy) => {
     t = Math.max(0, Math.min(N - 1, t));
-    if (t !== s.target) { haptic(); homePos = t; $$(".hpg", page).forEach((pg, i) => pg.toggleAttribute("aria-hidden", i !== t)); const pd = $("#pdots", page); if (pd) { pd.setAttribute("aria-valuenow", t + 1); pd.setAttribute("aria-valuetext", `${A[t].title}, ${fmtTime(A[t].hour, A[t].minute)}`); } }
+    if (t !== s.target) { haptic(); homePos = t; $$(".hpg", page).forEach((pg, i) => { pg.toggleAttribute("aria-hidden", i !== t); pg.inert = i !== t; }); const pd = $("#pdots", page); if (pd) { pd.setAttribute("aria-valuenow", t + 1); pd.setAttribute("aria-valuetext", `${A[t].title}, ${fmtTime(A[t].hour, A[t].minute)}`); } }
     s.target = t; if (v != null) s.v = v; s.ratio = bouncy ? 0.8 : 1;
     if (RM) { s.grab(); s.set(t); return; }
     if (!s.raf) { s.last = 0; s.raf = requestAnimationFrame(step); }
@@ -417,6 +438,7 @@ function mountHome(page) {
     wrap.addEventListener("pointerup", up); wrap.addEventListener("pointercancel", up);
   }
   s.redraw = () => renderP(s.pos);
+  $$(".hpg", page).forEach((pg, i) => (pg.inert = i !== homePos));
   renderP(homePos);
 }
 
@@ -761,13 +783,19 @@ function openSwitcher() {
     <div class="msep"></div>
     <button class="item add press" role="menuitem" data-act="go" data-to="join" style="--i:${teams.length}"><span class="plus">+</span><b>Join with a code</b></button>
     <button class="item add press" role="menuitem" data-act="go" data-to="create" style="--i:${teams.length + 1}"><span class="plus">+</span><b>Create a team</b></button>`;
-  requestAnimationFrame(() => { sw.classList.add("show"); $("#scrim", el).classList.add("show"); $("#pill", el).classList.add("open"); });
+  const fill = $("#topfill", el);
+  sw.inert = false;
+  fill.style.setProperty("--openh", `${Math.min(app.clientHeight - 40, sw.offsetTop + sw.scrollHeight + 56)}px`);
+  setTimeout(() => $(".item.cur", sw)?.focus({ preventScroll: true }), 80);
+  requestAnimationFrame(() => { fill.classList.add("open"); sw.classList.add("show"); $("#scrim", el).classList.add("show"); const p = $("#pill", el); p.classList.add("open"); p.setAttribute("aria-expanded", "true"); });
   haptic();
 }
 function closeOverlays() {
   const el = $(".screen.main:not(.leaving)"); if (!el) return;
   ["#switcher", "#scrim"].forEach((s) => $(s, el)?.classList.remove("show"));
-  $("#pill", el)?.classList.remove("open");
+  $("#topfill", el)?.classList.remove("open");
+  const sw = $("#switcher", el); if (sw) sw.inert = true;
+  const p = $("#pill", el); p?.classList.remove("open"); p?.setAttribute("aria-expanded", "false");
 }
 
 // ---------- settings tab (pages push inside the tab, like iOS Settings) ----------
@@ -933,7 +961,7 @@ function onClick(e) {
       await loadState(); render("fade");
     },
     newAlarm: () => { if (!canEdit()) return; haptic(); window.CQEditor?.open({ alarm: null, date: null }); },
-    editAlarm: () => { const al = st?.alarms.find((x) => x.id === v); if (al) window.CQEditor?.open({ alarm: al, date: al.next && (al.days || []).length ? ymd(new Date(al.next)) : null }); },
+    editAlarm: () => { const al = st?.alarms.find((x) => x.id === v); if (al) (window.CQEditor?.quick || window.CQEditor?.open)?.({ alarm: al, date: al.next && (al.days || []).length ? ymd(new Date(al.next)) : null }); },
     openRing: () => openRinging(v),
     endRing: async () => {
       if (!(await confirmSheet({ title: "End this alarm for everyone?", message: "Phones stop ringing. People still asleep stay asleep.", action: "End alarm" }))) return;
@@ -1061,7 +1089,7 @@ function toast(msg) {
   let t = $(".toast", document);
   if (!t) { t = document.createElement("div"); t.className = "toast glass"; t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite"); app.appendChild(t); }
   t.classList.toggle("low", L.screen === "main");
-  t.textContent = msg; requestAnimationFrame(() => t.classList.add("show"));
+  requestAnimationFrame(() => { t.classList.add("show"); t.textContent = msg; });
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), Math.min(4000, Math.max(2000, msg.length * 40)));
 }
 
@@ -1165,6 +1193,7 @@ function startSound() { wantSound = true; if (audioUnlocked) { ringAudio.current
 function stopSound() { wantSound = false; ringAudio.pause(); }
 ["pointerdown", "touchend", "click"].forEach((ev) => document.addEventListener(ev, () => { unlockAudio(); if (R && R.phase === "ring" && !wantSound) startSound(); }, { passive: true }));
 document.addEventListener("touchstart", () => {}, { passive: true });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("#topfill.open")) { closeOverlays(); $("#pill")?.focus(); } });
 
 // ---------- the API the modules use ----------
 window.CQ = {

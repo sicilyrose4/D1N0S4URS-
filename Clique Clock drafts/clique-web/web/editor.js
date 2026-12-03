@@ -16,7 +16,9 @@ const IC = {
   up: svg(`<path d="M6 15l6-6 6 6"/>`, 20, 2.4), down: svg(`<path d="M6 9l6 6 6-6"/>`, 20, 2.4),
   chev: svg(`<path d="M9 5l7 7-7 7"/>`, 15, 2.2), left: svg(`<path d="M15 5l-7 7 7 7"/>`, 16, 2.2), right: svg(`<path d="M9 5l7 7-7 7"/>`, 16, 2.2),
   play: `<svg class="pl" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg><svg class="ps" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`,
-  check: svg(`<path d="M5 12.5 10 17 19 7"/>`, 20, 2.6),
+  check: svg(`<path d="M5 12.5 10 17 19 7"/>`, 20, 2.6), tick: svg(`<path d="M5 12.5 10 17 19 7"/>`, 14, 3),
+  x: svg(`<path d="M6 6l12 12M18 6 6 18"/>`, 16, 2.4),
+  people: svg(`<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.3c1.6.7 2.6 2.4 3 4.7"/>`, 18, 2),
   mic: `<svg class="mc" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><svg class="sq" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"/></svg>`,
   bigcheck: `<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#1d2a0c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.5 10 17 19 7"/></svg>`,
 };
@@ -119,45 +121,62 @@ const CQSounds = {
   preview, stop,
 };
 
-// ---------- custom player: the waveform is the scrubber, with Photos-style trim handles ----------
-const MAXC = 30, MINC = 1;
+// ---------- custom player: TikTok-style trim ----------
+// A fixed lime frame (30 s = 70% of the strip, centred) sits still; the waveform scrolls under it.
+// P.off = the file time at the frame's left edge. Clip [a, b] lives inside the frame: off <= a < b <= off + win.
+// The handles only shorten the clip (min 1 s); scrolling moves the whole clip through the file.
+const MAXC = 30, MINC = 1, BAR = 5; // bar slot: 3 px bar + 2 px gap
 const players = new Set(); // live players; one resize handler redraws them all
 addEventListener("resize", () => players.forEach((p) => p.draw()));
-function makePlayer(host) {
+function makePlayer(host, noun) {
   host.classList.add("cqp");
-  host.innerHTML = `<div class="cqp-row"><button class="cqp-play" aria-label="Play">${IC.play}</button>
-    <div class="cqp-wave" role="slider" tabindex="0" aria-label="Playback position">
-      <canvas></canvas><i class="cqp-dim l"></i><i class="cqp-dim r"></i><i class="cqp-frame"></i><i class="cqp-head"></i>
-      <span class="cqp-h l" role="slider" tabindex="0" aria-label="Clip start"></span><span class="cqp-h r" role="slider" tabindex="0" aria-label="Clip end"></span>
-    </div></div><p class="cqp-time tnum"><span></span> / <b></b></p>`;
-  const btn = $(".cqp-play", host), wave = $(".cqp-wave", host), cv = $("canvas", host), hl = $(".cqp-h.l", host), hr = $(".cqp-h.r", host);
-  const P = { buf: null, dur: 1, a: 0, b: 1, pos: 0, src: null, peaks: null };
+  host.innerHTML = `<div class="cqp-strip" role="slider" tabindex="0" aria-label="Clip position. Drag the sound left or right to pick where it starts.">
+      <canvas></canvas><i class="cqp-frame"></i><i class="cqp-head"></i>
+      <span class="cqp-h l" role="slider" tabindex="0" aria-label="Trim start"></span><span class="cqp-h r" role="slider" tabindex="0" aria-label="Trim end"></span></div>
+    <div class="cqp-row"><button class="cqp-play" aria-label="Play">${IC.play}</button>
+      <p class="cqp-read" aria-live="off"><b class="tnum"></b><small class="tnum"></small></p><span></span></div>`;
+  const btn = $(".cqp-play", host), strip = $(".cqp-strip", host), cv = $("canvas", host), hl = $(".cqp-h.l", host), hr = $(".cqp-h.r", host);
+  const frame = $(".cqp-frame", host), head = $(".cqp-head", host);
+  const P = { buf: null, dur: 1, off: 0, a: 0, b: 1, pos: 0, src: null, peaks: null, pps: 0, dirty: false };
+  const geo = () => { const W = strip.clientWidth, pps = (W * 0.7) / MAXC, win = Math.min(MAXC, P.dur); return { W, pps, win, x0: (W - win * pps) / 2 }; };
+  const xAt = (t, g) => g.x0 + (t - P.off) * g.pps;
+  // Scroll the waveform: the clip keeps its place in the frame, start stays in [0, dur - len]
+  const setOff = (o) => {
+    const ins = P.a - P.off, len = P.b - P.a;
+    P.off = clamp(o, -ins, P.dur - ins - len); P.a = P.off + ins; P.b = P.a + len;
+    if (!P.src) P.pos = P.a; P.dirty = true;
+  };
   const draw = () => {
     if (!P.buf) return;
-    const W = wave.clientWidth, H = wave.clientHeight, dpr = devicePixelRatio || 1;
-    if (!W) return;
-    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); P.peaks = null; }
-    const n = Math.floor(W / 4);
-    if (!P.peaks) {
-      const d = P.buf.getChannelData(0), step = Math.max(1, Math.floor(d.length / n)); P.peaks = [];
-      for (let b = 0; b < n; b++) { let p = 0; for (let j = b * step; j < (b + 1) * step && j < d.length; j += 16) p = Math.max(p, Math.abs(d[j])); P.peaks.push(p); }
-      P.max = Math.max(0.01, ...P.peaks);
+    const g = geo(), H = strip.clientHeight, dpr = devicePixelRatio || 1;
+    if (!g.W) return;
+    if (cv.width !== Math.round(g.W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(g.W * dpr); cv.height = Math.round(H * dpr); }
+    if (P.pps !== g.pps) { // peaks for the whole file at this scale, one per bar slot
+      P.pps = g.pps;
+      const d = P.buf.getChannelData(0), n = Math.max(1, Math.ceil((P.dur * g.pps) / BAR)), step = d.length / n;
+      P.peaks = new Float32Array(n); let mx = 0.01;
+      for (let i = 0; i < n; i++) { let p = 0; for (let j = Math.floor(i * step), e = Math.min(d.length, Math.floor((i + 1) * step)); j < e; j += 16) { const v = Math.abs(d[j]); if (v > p) p = v; } P.peaks[i] = p; if (p > mx) mx = p; }
+      P.max = mx;
     }
     const x = cv.getContext("2d"); x.clearRect(0, 0, cv.width, cv.height);
-    P.peaks.forEach((p, b) => {
-      const t = ((b + 0.5) / n) * P.dur, bh = Math.max(2, (p / P.max) * (H - 14)) * dpr;
-      x.fillStyle = t >= P.a && t <= P.pos ? "#d5f8a0" : "rgba(255,255,255,.4)";
-      x.fillRect((b * 4 + 1) * dpr, (H * dpr - bh) / 2, 2 * dpr, bh);
-    });
-    const fa = P.a / P.dur, fb = P.b / P.dur;
-    $(".cqp-dim.l", host).style.transform = `scaleX(${fa})`;
-    $(".cqp-dim.r", host).style.transform = `scaleX(${1 - fb})`;
-    $(".cqp-frame", host).style.transform = `translateX(${fa * W}px) scaleX(${fb - fa})`;
-    $(".cqp-head", host).style.transform = `translateX(${(P.pos / P.dur) * W}px)`;
-    hl.style.transform = `translateX(${fa * W}px)`; hr.style.transform = `translateX(${fb * W}px)`;
-    $(".cqp-time span", host).textContent = mmss(P.pos - P.a);
-    $(".cqp-time b", host).textContent = mmss(Math.round(P.b - P.a));
-    wave.setAttribute("aria-valuetext", `${mmss(P.pos - P.a)} of ${mmss(P.b - P.a)}`);
+    const shift = P.off * g.pps - g.x0, i0 = Math.max(0, Math.floor(shift / BAR)), i1 = Math.min(P.peaks.length, Math.ceil((shift + g.W) / BAR) + 1);
+    const paths = [new Path2D(), new Path2D(), new Path2D()]; // outside the clip, inside, played
+    for (let i = i0; i < i1; i++) {
+      const t = ((i + 0.5) * BAR) / g.pps, bx = i * BAR - shift, bh = Math.max(3, (P.peaks[i] / P.max) * (H - 28));
+      const k = t < P.a || t > P.b ? 0 : P.src && t <= P.pos ? 2 : 1;
+      const r = [(bx + 1) * dpr, ((H - bh) / 2) * dpr, 3 * dpr, bh * dpr];
+      paths[k].roundRect ? paths[k].roundRect(...r, 1.5 * dpr) : paths[k].rect(...r);
+    }
+    ["rgba(255,255,255,.28)", "rgba(255,255,255,.92)", "#d5f8a0"].forEach((c, k) => { x.fillStyle = c; x.fill(paths[k]); });
+    const xa = xAt(P.a, g), xb = xAt(P.b, g);
+    frame.style.transform = `translateX(${xa}px) scaleX(${(xb - xa) / g.W})`;
+    head.style.transform = `translateX(${xAt(P.pos, g)}px)`; head.classList.toggle("on", !!P.src);
+    hl.style.transform = `translateX(${xa}px)`; hr.style.transform = `translateX(${xb}px)`;
+    $(".cqp-read b", host).textContent = mmss(Math.round(P.b - P.a));
+    $(".cqp-read small", host).textContent = `Starts at ${mmss(P.a)} · ${mmss(Math.round(P.dur))} ${noun}`;
+    const mx = Math.round(P.dur);
+    [[strip, P.a], [hl, P.a], [hr, P.b]].forEach(([el, v]) => { el.setAttribute("aria-valuemin", 0); el.setAttribute("aria-valuemax", mx); el.setAttribute("aria-valuenow", Math.round(v)); });
+    strip.setAttribute("aria-valuetext", `Starts at ${mmss(P.a)}`);
     hl.setAttribute("aria-valuetext", `Starts at ${mmss(P.a)}`); hr.setAttribute("aria-valuetext", `Ends at ${mmss(P.b)}, clip is ${Math.round(P.b - P.a)} seconds`);
   };
   P.pause = () => {
@@ -165,63 +184,90 @@ function makePlayer(host) {
     cancelAnimationFrame(P.raf); try { P.src.stop(); } catch {} P.src.disconnect(); P.src = null;
     btn.classList.remove("playing"); btn.setAttribute("aria-label", "Play");
     if (cur?.p === P) cur = null;
+    draw();
   };
   P.play = () => {
     stop(); cur = { p: P, off: P.pause };
-    const c = ac(); if (P.pos >= P.b - 0.05) P.pos = P.a;
+    const c = ac(); if (P.pos >= P.b - 0.05 || P.pos < P.a) P.pos = P.a;
     const s = c.createBufferSource(); s.buffer = P.buf; s.connect(c.destination); s.start(0, P.pos, P.b - P.pos);
     P.src = s; const t0 = c.currentTime - P.pos;
     btn.classList.add("playing"); btn.setAttribute("aria-label", "Pause");
     const loop = () => {
       P.pos = Math.min(P.b, c.currentTime - t0);
-      if (P.pos >= P.b - 0.01) { P.pause(); P.pos = P.a; return draw(); }
+      if (P.pos >= P.b - 0.01) { P.pos = P.a; return P.pause(); }
       draw(); P.raf = requestAnimationFrame(loop);
     };
     loop();
   };
   P.load = (buf) => {
-    P.pause(); P.buf = buf; P.dur = buf.duration; P.a = 0; P.b = Math.min(MAXC, P.dur); P.pos = 0; P.peaks = null;
+    P.pause(); cancelAnimationFrame(P.mo);
+    P.buf = buf; P.dur = buf.duration; P.off = 0; P.a = 0; P.b = Math.min(MAXC, P.dur); P.pos = 0; P.pps = 0; P.dirty = true;
     host.hidden = false; requestAnimationFrame(draw);
   };
-  P.reset = () => { P.pause(); P.buf = null; };
+  P.reset = () => { P.pause(); cancelAnimationFrame(P.mo); P.buf = null; P.dirty = false; };
   P.clip = () => ({ buf: P.buf, a: P.a, b: P.b });
   btn.addEventListener("click", () => (P.src ? P.pause() : P.play()));
 
-  const tAt = (e) => { const r = wave.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1) * P.dur; };
-  // Trim handles: they stop at 30 s max / 1 s min, with a haptic tick when they hit a limit.
-  const limit = (h, t) => (h === "l" ? [Math.max(0, P.b - MAXC), P.b - MINC] : [P.a + MINC, Math.min(P.dur, P.a + MAXC)]);
-  const setEdge = (h, t, tick) => {
-    const [lo, hi] = limit(h, t), v = clamp(t, lo, hi), hit = v !== t;
-    if (hit && !P.hit && tick) CQ.haptic(); P.hit = hit;
-    if (h === "l") { P.a = v; P.pos = v; } else { P.b = v; P.pos = clamp(P.pos, P.a, v); }
-    draw();
+  // Handles: left moves the start (end stays), right moves the end; both stay inside the frame.
+  const setEdge = (h, t) => {
+    const g = geo(), [lo, hi] = h === "l" ? [Math.max(P.off, 0), P.b - MINC] : [P.a + MINC, Math.min(P.off + g.win, P.dur)];
+    if (hi < lo) return;
+    const v = clamp(t, lo, hi), hit = v !== t;
+    if (hit && !P.hit) CQ.haptic(); P.hit = hit;
+    if (h === "l") P.a = v; else P.b = v;
+    P.pos = P.a; P.dirty = true; draw();
   };
   [hl, hr].forEach((el) => {
     const h = el === hl ? "l" : "r";
     el.addEventListener("pointerdown", (e) => {
-      e.stopPropagation(); P.pause(); el.setPointerCapture(e.pointerId); el.classList.add("drag");
-      const r = wave.getBoundingClientRect(), edge = h === "l" ? P.a : P.b, off = e.clientX - (r.left + (edge / P.dur) * r.width);
-      el.onpointermove = (ev) => setEdge(h, clamp((ev.clientX - off - r.left) / r.width, 0, 1) * P.dur, true);
+      if (e.button) return;
+      e.stopPropagation(); P.pause(); cancelAnimationFrame(P.mo); el.setPointerCapture(e.pointerId); el.classList.add("drag");
+      const g = geo(), r = strip.getBoundingClientRect(), grab = e.clientX - (r.left + xAt(h === "l" ? P.a : P.b, g));
+      el.onpointermove = (ev) => setEdge(h, P.off + (ev.clientX - grab - r.left - g.x0) / g.pps);
     });
     const up = () => { el.onpointermove = null; el.classList.remove("drag"); P.hit = false; };
     el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
     el.addEventListener("keydown", (e) => {
       const d = { ArrowLeft: -0.5, ArrowRight: 0.5 }[e.key]; if (!d) return;
-      e.preventDefault(); P.pause(); setEdge(h, (h === "l" ? P.a : P.b) + d, true);
+      e.preventDefault(); e.stopPropagation(); P.pause(); setEdge(h, (h === "l" ? P.a : P.b) + d);
     });
   });
-  // Scrub: tap or drag on the waveform, inside the selection
-  wave.addEventListener("pointerdown", (e) => {
+  // Drag the waveform under the frame (with momentum); a tap inside the clip seeks.
+  strip.addEventListener("pointerdown", (e) => {
     if (!P.buf || e.button) return;
-    const was = !!P.src; P.pause(); wave.setPointerCapture(e.pointerId);
-    const seek = (ev) => { P.pos = clamp(tAt(ev), P.a, P.b); draw(); };
-    seek(e); wave.onpointermove = seek;
-    wave.onpointerup = wave.onpointercancel = () => { wave.onpointermove = wave.onpointerup = wave.onpointercancel = null; if (was) P.play(); };
+    cancelAnimationFrame(P.mo); // a new touch stops any glide
+    const was = !!P.src, g = geo(), d = { x: e.clientX, o: P.off, lx: e.clientX, lt: e.timeStamp, v: 0, moved: false };
+    strip.setPointerCapture(e.pointerId);
+    strip.onpointermove = (ev) => {
+      const dx = ev.clientX - d.x;
+      if (!d.moved && Math.abs(dx) < 5) return;
+      if (!d.moved) { d.moved = true; P.pause(); strip.classList.add("drag"); }
+      d.v = (ev.clientX - d.lx) / Math.max(1, ev.timeStamp - d.lt); d.lx = ev.clientX; d.lt = ev.timeStamp;
+      setOff(d.o - dx / g.pps); draw();
+    };
+    strip.onpointerup = strip.onpointercancel = (ev) => {
+      strip.onpointermove = strip.onpointerup = strip.onpointercancel = null; strip.classList.remove("drag");
+      if (!d.moved) {
+        const t = P.off + (ev.clientX - strip.getBoundingClientRect().left - g.x0) / g.pps;
+        if (t >= P.a && t <= P.b) { P.pause(); P.pos = t; if (was) P.play(); else draw(); }
+        return;
+      }
+      if (CQ.RM || ev.timeStamp - d.lt > 80 || Math.abs(d.v) < 0.05) return;
+      let v = d.v; // px per ms, decays each frame
+      const glide = () => { const o = P.off; setOff(o - (v * 16) / g.pps); draw(); v *= 0.93; if (P.off !== o && Math.abs(v) > 0.02) P.mo = requestAnimationFrame(glide); };
+      P.mo = requestAnimationFrame(glide);
+    };
   });
-  wave.addEventListener("keydown", (e) => {
-    if (e.target !== wave) return;
+  // Trackpad / horizontal wheel scrolls the waveform; plain vertical wheel scrolls the panel.
+  strip.addEventListener("wheel", (e) => {
+    const dx = Math.abs(e.deltaX) >= Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+    if (!P.buf || !dx) return;
+    e.preventDefault(); cancelAnimationFrame(P.mo); P.pause(); setOff(P.off + dx / geo().pps); draw();
+  }, { passive: false });
+  strip.addEventListener("keydown", (e) => {
+    if (e.target !== strip || !P.buf) return;
     const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-    if (d) { e.preventDefault(); P.pos = clamp(P.pos + d, P.a, P.b); if (P.src) P.play(); else draw(); }
+    if (d) { e.preventDefault(); P.pause(); setOff(P.off + d); draw(); }
     if (e.key === " ") { e.preventDefault(); P.src ? P.pause() : P.play(); }
   });
   P.draw = draw; players.add(P);
@@ -315,11 +361,21 @@ const wcol = (k, label, max) => `<div class="wcol"><button class="chv" data-st="
 const HERO = { time: "Name and time", day: "Day", det: "Details" };
 
 // ---------- the editor ----------
-function open({ alarm = null, date = null, onClose } = {}) {
+const ROLE = { owner: "Owner", editor: "Editor" };
+const ini = (m) => ((m.first?.[0] || "") + (m.last?.[0] || "")).toUpperCase() || "?";
+const fullName = (m) => `${m.first || ""} ${m.last || ""}`.trim() || "Someone";
+const short = (n) => (n.length > 40 ? n.slice(0, 39).trimEnd() + "…" : n); // long sound names in toasts
+// A person rings unless every one of their devices is muted (same rule as app.js mutedPerson).
+const ringsFor = (a, m) => !((m.ids || []).length && m.ids.every((id) => (a.muted || []).includes(id)));
+
+// quick = the one-page bottom sheet for editing an existing alarm (round 5). Same state, markup pieces and save path.
+function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
   if (CQ.root.querySelector(".cqe")) return; // one editor at a time
   const today = CQ.ymd(new Date(CQ.now()));
-  const order = CQ.variant === "b" ? ["day", "time", "det"] : ["time", "day", "det"];
+  const A = CQ.variant !== "b";
+  const order = A ? ["time", "day", "det"] : ["day", "time", "det"];
   const mine = CQ.myDeviceIds() || [];
+  const people = CQ.members?.() || [];
   const s = alarm ? {
     title: alarm.title || "", h: alarm.hour, m: alarm.minute,
     mode: alarm.days?.length ? "rep" : "once", days: [...(alarm.days || [])], dates: [...(alarm.dates || [])],
@@ -327,26 +383,33 @@ function open({ alarm = null, date = null, onClose } = {}) {
   } : CQ.x === "2" && !date // A/B x=2: a new alarm starts on Repeat with no days
     ? { title: "", h: 7, m: 30, mode: "rep", days: [], dates: [], loc: "", rings: true, me: true, sound: "default:bell" }
     : { title: "", h: 7, m: 30, mode: "once", days: [], dates: [date || addDays(today, 1)], loc: "", rings: true, me: true, sound: "default:bell" };
-  const w0 = (CQ.infoWord?.() || "Info only").toLowerCase(), word = w0 === "event" ? "an event" : w0; // "an event" / "info only"
+  // Variant A: who it rings for (person keys). Default everyone; an existing alarm keeps whoever isn't muted.
+  s.ringFor = new Set(people.filter((m) => !alarm || ringsFor(alarm, m)).map((m) => m.id));
+  const iw = CQ.infoWord?.() || "Reminder", word = `${/^[aeiou]/i.test(iw) ? "an" : "a"} ${iw.toLowerCase()}`; // "a reminder" / "an event"
+  const shortDay = (k) => parse(k).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }); // "Thu, Dec 4"
+  // the "when" of the alarm: only changes here make the repeat prompts worth asking
+  const whenSig = () => JSON.stringify([s.h, s.m, s.mode, [...s.days].sort(), [...s.dates].sort()]);
   s.step = 0;
   // An alarm with both weekdays and dates loads as Repeat; its dates go back to the server unchanged.
   const keepDates = alarm?.days?.length ? [...(alarm.dates || [])] : [];
-  const snap = () => JSON.stringify([s.title, s.h, s.m, s.mode, [...s.days].sort(), [...s.dates].sort(), s.loc, s.rings, s.me, s.sound]);
-  const initial = snap();
+  const snap = () => JSON.stringify([s.title, s.h, s.m, s.mode, [...s.days].sort(), [...s.dates].sort(), s.loc, s.rings, s.me, s.sound, [...s.ringFor].sort()]);
+  const initial = snap(), when0 = whenSig();
   const firstDate = [...s.dates].sort().find((k) => k >= today) || today;
   const monthsFrom = (k) => { const a = parse(today), b = parse(k); return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth(); };
   s.cm = clamp(monthsFrom(firstDate), 0, 11);
 
-  const ringing = CQ.variant === "b"
-    ? `<p class="lab">Ringing</p><div class="grp">
+  const sndRow = (attr = "") => `<button class="frow press" data-act="sound" ${attr}><span class="flab">Sound</span><span class="fval"><span data-snd></span>${IC.chev}</span></button>`;
+  const ringing = A
+    ? `<p class="lab">Ringing</p>${seg("kind", [["alarm", "Alarm"], ["rem", esc(iw)]], `Alarm or ${esc(iw.toLowerCase())}`)}
+       <p class="small help" data-remhelp>${word[0].toUpperCase() + word.slice(1)} shows on the schedule, no sound.</p>
+       <div class="grp" data-sndrow><button class="frow press" data-act="ppl" data-rfrow><span class="flab">Rings for</span><span class="fval"><span class="fstack" data-faces></span>${IC.chev}</span></button>${sndRow()}</div>
+       <p class="err" data-err="det" role="alert"></p>`
+    : `<p class="lab">Ringing</p><div class="grp">
         <div class="frow"><span class="flab">Rings<small data-ringsub></small></span>${tg("rings", "Rings")}</div>
         <div class="frow" data-merow><span class="flab">Ring me too<small>Turn off if you're up early anyway.</small></span>${tg("me", "Ring me too")}</div>
-        <button class="frow press" data-act="sound" data-sndrow><span class="flab">Sound</span><span class="fval"><span data-snd></span>${IC.chev}</span></button></div>`
-    : `<p class="lab" id="cqe-rfor">Rings for</p>${seg("rfor", [["all", "Everyone"], ["others", "Everyone but me"], ["none", "No one"]], "Rings for")}
-       <p class="small help">No one: ${word}. Shows on the schedule, no sound.</p>
-       <div class="grp" data-sndrow><button class="frow press" data-act="sound"><span class="flab">Sound</span><span class="fval"><span data-snd></span>${IC.chev}</span></button></div>`;
+        ${sndRow("data-sndrow")}</div>`;
   const PAGES = {
-    time: `<p class="lab">Title<em aria-hidden="true">*</em></p><div class="grp"><label class="frow"><input data-in="title" maxlength="40" placeholder="Morning lift" autocomplete="off" enterkeyhint="next" aria-label="Title" aria-required="true" aria-describedby="cqe-terr"></label></div><p class="err" id="cqe-terr" data-err="time" role="alert"></p>
+    time: `<p class="lab">Title<em aria-hidden="true">*</em></p><div class="grp"><label class="frow"><input data-in="title" maxlength="40" placeholder="Morning lift" autocomplete="off" enterkeyhint="${quick ? "done" : "next"}" aria-label="Title" aria-required="true" aria-describedby="cqe-terr"></label></div><p class="err" id="cqe-terr" data-err="time" role="alert"></p>
       <p class="lab">Time<em aria-hidden="true">*</em></p>
       <div class="tw"><div class="cols">${wcol("h", "Hour", 11)}<div class="colon">${CQ.led(":", 6, 2.3)}</div>${wcol("m", "Minute", 59)}</div>
         <div class="ap" role="radiogroup" aria-label="AM or PM"><button role="radio" data-ap="0" aria-label="AM">${CQ.led("AM", 3.6, 1.6)}</button><button role="radio" data-ap="1" aria-label="PM">${CQ.led("PM", 3.6, 1.6)}</button></div></div>`,
@@ -359,38 +422,50 @@ function open({ alarm = null, date = null, onClose } = {}) {
       ${ringing}
       ${alarm ? `<button class="del press" data-act="del">Delete alarm</button>` : ""}`,
   };
+  const sheetHd = (title, act, label) => `<div class="snd-hd"><div class="grab"></div><div class="snd-bar"><span></span><b class="display">${title}</b><button class="done press" data-act="${act}">${label}</button></div></div>`;
 
   const L = document.createElement("div");
-  L.className = "cqe"; L.setAttribute("role", "dialog"); L.setAttribute("aria-modal", "true"); L.setAttribute("aria-label", alarm ? "Edit alarm" : "New alarm");
-  L.innerHTML = `<div class="scr">
+  L.className = quick ? "cqe quick" : "cqe"; L.setAttribute("role", "dialog"); L.setAttribute("aria-modal", "true"); L.setAttribute("aria-label", alarm ? "Edit alarm" : "New alarm");
+  L.innerHTML = (quick
+    ? `<div class="qbg" data-act="cancel"></div>
+      <div class="qs"><div class="qs-hd"><div class="grab"></div><div class="qs-bar"><span></span><b class="display">Edit alarm</b><button class="qx press" data-act="cancel" aria-label="Close">${IC.x}</button></div></div>
+        <div class="qs-body noscroll">${PAGES.time}<p class="lab">Day</p>${PAGES.day}${PAGES.det}</div>
+        <div class="foot"><button class="btn lime" data-act="next">Save</button></div></div>`
+    : `<div class="scr">
     <header class="tf"><div class="topbar"><button class="back press" data-act="cancel">Cancel</button><span class="step" data-stepn></span></div>
       <p class="display hero" data-hero></p><div class="progress" aria-hidden="true"><i></i><i></i><i></i></div></header>
     <div class="track" style="--s:0">${order.map((k) => `<div class="pg pg-${k} noscroll" data-pg="${k}">${PAGES[k]}</div>`).join("")}</div>
     <div class="foot first"><button class="btn ghost" data-act="prev" tabindex="-1">Back</button><button class="btn lime" data-act="next">Next</button></div></div>
-  <div class="donev" aria-live="polite"><div class="check">${IC.bigcheck}</div><p class="display h1">Alarm set</p><p class="lead" data-dones></p><button class="btn lime press" data-act="done">Done</button></div>
+  <div class="donev" aria-live="polite"><div class="check">${IC.bigcheck}</div><p class="display h1">Alarm set</p><p class="lead" data-dones></p><button class="btn lime press" data-act="done">Done</button></div>`) + `
   <div class="scrim" data-act="sclose"></div>
-  <div class="snd glass" role="dialog" aria-modal="true" aria-label="Sound" inert>
-    <div class="snd-hd"><div class="grab"></div><div class="snd-bar"><span></span><b class="display">Sound</b><button class="done press" data-act="sclose">Done</button></div></div>
+  <div class="snd ppl glass" role="dialog" aria-modal="true" aria-label="Rings for" inert>${sheetHd("Rings for", "pclose", "Done")}
+    <div class="spn on noscroll" data-plist></div></div>
+  <div class="snd ssnd glass" role="dialog" aria-modal="true" aria-label="Sound" inert>${sheetHd("Sound", "ssave", "Save")}
     ${seg("stab", [["def", "Default"], ["file", "Your file"], ["rec", "Record"]], "Sound source")}
     <div class="spn on noscroll" data-spn="def"><div data-deflist></div><div data-mylist></div></div>
-    <div class="spn noscroll" data-spn="file">
-      <button class="btn ghost press filebtn" data-act="pick">Choose audio or video</button><input type="file" accept="audio/*,video/*" hidden data-file>
-      <p class="small" style="margin-top:10px">Any song or clip on your phone. For videos, we keep only the sound.</p>
-      <div data-fprev hidden><p class="fname" data-fname></p><div data-fp hidden></div>
-        <p class="small trimhint">Drag the handles to pick up to 30 seconds.</p><button class="btn lime use" data-act="usefile">Use this sound</button></div></div>
-    <div class="spn noscroll" data-spn="rec">
+    <div class="spn col noscroll" data-spn="file">
+      <div data-fprev hidden><p class="fname" data-fname></p><div data-fp hidden></div></div>
+      <p class="small fhint" data-fhint>Any song or clip on your phone. For videos, we keep only the sound. Up to 30 seconds.</p>
+      <div class="spacer"></div>
+      <div class="sfoot"><button class="btn lime press" data-act="pick">Choose audio or video</button><input type="file" accept="audio/*,video/*" hidden data-file>
+        <button class="btn lime press" data-act="usefile" hidden>Use this sound</button></div></div>
+    <div class="spn col noscroll" data-spn="rec">
       <div class="meter" aria-hidden="true">${"<i></i>".repeat(28)}</div>
       <p class="rtime tnum" data-rtime>0:00</p>
       <button class="mic" data-act="rec" aria-label="Start recording">${IC.mic}</button>
       <p class="small rhint" data-rhint>Tap to record. Up to 30 seconds.</p>
       <p class="err" data-rerr></p>
-      <div data-rprev hidden><div data-rp hidden></div><p class="small trimhint">Drag the handles to trim it.</p><button class="btn lime use" data-act="userec">Use this sound</button></div></div>
+      <div data-rprev hidden><div data-rp hidden></div></div>
+      <div class="spacer"></div>
+      <div class="sfoot" data-rfoot hidden><button class="btn lime press" data-act="userec">Use this recording</button></div></div>
   </div>`;
+  const behind = [...CQ.root.children].filter((n) => !n.inert && !n.classList.contains("toast")); // keep Tab inside the editor; toasts stay live
+  behind.forEach((n) => (n.inert = true));
   CQ.root.append(L);
   const prevFocus = document.activeElement;
   $('[data-in="title"]', L).value = s.title; $('[data-in="loc"]', L).value = s.loc;
 
-  // Wheels
+  // Wheels (a little shorter in the quick sheet so the whole form scrolls less)
   const big = (str) => CQ.led(str, 6, 2.3);
   const W = {
     h: makeWheel($('[data-w="h"]', L), { n: 12, row: 60, curve: 8, side: -1, get: () => s.h % 12,
@@ -401,7 +476,8 @@ function open({ alarm = null, date = null, onClose } = {}) {
   const setAp = (pm) => { if ((s.h >= 12) === pm) return; s.h = (s.h % 12) + (pm ? 12 : 0); CQ.haptic(); sync(); };
 
   // Players
-  const FP = makePlayer($("[data-fp]", L)), RP = makePlayer($("[data-rp]", L));
+  const FP = makePlayer($("[data-fp]", L), "song"), RP = makePlayer($("[data-rp]", L), "recording");
+  FP.host = $("[data-fp]", L); RP.host = $("[data-rp]", L);
   let fname = "", rec = null, closing = false, saving = false;
 
   function renderCal() {
@@ -416,16 +492,27 @@ function open({ alarm = null, date = null, onClose } = {}) {
     }).join("");
     s.popK = null;
   }
+  // Face stack for the "Rings for" row: up to 3 avatars, then "+N", or "Everyone" when all are ticked.
+  function faces() {
+    const on = people.filter((m) => s.ringFor.has(m.id)), all = on.length === people.length;
+    const el = $("[data-faces]", L), row = $("[data-rfrow]", L);
+    if (!people.length) { el.innerHTML = "<span>Everyone</span>"; return row.setAttribute("aria-label", "Rings for: everyone"); } // team list not loaded
+    el.innerHTML = on.length ? `<span class="faces">${on.slice(0, 3).map((m) => `<span class="av">${esc(ini(m))}</span>`).join("")}${!all && on.length > 3 ? `<span class="av more">+${on.length - 3}</span>` : ""}</span>${all ? "<span>Everyone</span>" : ""}`
+      : "<span>No one</span>";
+    row.setAttribute("aria-label", `Rings for: ${all ? "everyone" : `${on.length} of ${people.length} people`}`);
+  }
   function sync() {
-    const key = order[s.step];
-    $("[data-stepn]", L).textContent = `STEP ${s.step + 1} OF 3`;
-    $("[data-hero]", L).textContent = HERO[key];
-    $$(".progress i", L).forEach((b, i) => b.classList.toggle("on", i <= s.step));
-    $(".track", L).style.setProperty("--s", s.step);
-    $$("[data-pg]", L).forEach((p, i) => (p.inert = i !== s.step)); // off-screen pages stay out of the tab order
-    $(".foot", L).classList.toggle("first", s.step === 0);
-    $('[data-act="prev"]', L).tabIndex = s.step ? 0 : -1;
-    const nx = $('[data-act="next"]', L); if (!saving) nx.textContent = s.step === 2 ? "Set alarm" : "Next";
+    if (!quick) {
+      const key = order[s.step];
+      $("[data-stepn]", L).textContent = `STEP ${s.step + 1} OF 3`;
+      $("[data-hero]", L).textContent = HERO[key];
+      $$(".progress i", L).forEach((b, i) => b.classList.toggle("on", i <= s.step));
+      $(".track", L).style.setProperty("--s", s.step);
+      $$("[data-pg]", L).forEach((p, i) => (p.inert = i !== s.step)); // off-screen pages stay out of the tab order
+      $(".foot", L).classList.toggle("first", s.step === 0);
+      $('[data-act="prev"]', L).tabIndex = s.step ? 0 : -1;
+    }
+    const nx = $('[data-act="next"]', L); if (!saving) nx.textContent = quick ? "Save" : s.step === 2 ? "Set alarm" : "Next";
     $$("[data-ap]", L).forEach((b) => { const on = +b.dataset.ap === (s.h >= 12 ? 1 : 0); b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
     setSeg($('[data-seg="rmode"]', L), s.mode);
     $$("[data-pn]", L).forEach((p) => p.classList.toggle("on", p.dataset.pn === s.mode));
@@ -433,26 +520,32 @@ function open({ alarm = null, date = null, onClose } = {}) {
     $$("[data-dow]", L).forEach((b) => { const on = s.days.includes(+b.dataset.dow); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
     $("[data-repsum]", L).textContent = s.days.length ? "" : "Pick the days it repeats";
     $$("[data-tg]", L).forEach((b) => { const on = !!s[b.dataset.tg]; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
-    const sub = $("[data-ringsub]", L); if (sub) sub.textContent = s.rings ? "Everyone's phone rings" : `Off: ${word}. Shows on the schedule, no sound.`;
-    const me = $("[data-merow]", L); if (me) me.hidden = !s.rings;
-    const rf = $('[data-seg="rfor"]', L); if (rf) setSeg(rf, !s.rings ? "none" : s.me ? "all" : "others");
+    if (A) { setSeg($('[data-seg="kind"]', L), s.rings ? "alarm" : "rem"); $("[data-remhelp]", L).hidden = s.rings; faces(); }
+    else {
+      $("[data-ringsub]", L).textContent = s.rings ? "Everyone's phone rings" : `Off: ${word}. It shows on the schedule, no sound.`;
+      $("[data-merow]", L).hidden = !s.rings;
+    }
     $("[data-sndrow]", L).hidden = !s.rings;
     $("[data-snd]", L).textContent = CQSounds.name(s.sound);
   }
   function setErr(k, msg) {
-    $(`[data-err="${k}"]`, L).textContent = msg;
+    const el = $(`[data-err="${k}"]`, L); if (!el) return;
+    el.textContent = msg;
     if (k === "time") { const r = $('[data-in="title"]', L).closest(".frow"); r.classList.toggle("bad", !!msg); r.firstElementChild.setAttribute("aria-invalid", !!msg); if (msg && !CQ.RM) { r.classList.remove("shake"); void r.offsetWidth; r.classList.add("shake"); } }
     if (msg) CQ.haptic();
   }
   const valid = (key) => {
     if (key === "time" && !s.title.trim()) { setErr("time", "Give the alarm a name"); return false; }
     if (key === "day" && !(s.mode === "once" ? s.dates.length : s.days.length)) { setErr("day", s.mode === "once" ? "Pick at least one date" : "Pick at least one day"); return false; }
+    if (key === "det" && A && s.rings && people.length && !s.ringFor.size) { setErr("det", "Pick at least one person, or make it a reminder"); return false; }
     return true;
   };
   const go = (n) => { s.step = n; sync(); };
 
-  // Sound drawer
-  const snd = $(".snd", L), scrim = $(".scrim", L);
+  // ---------- drawers (sound, people) ----------
+  const snd = $(".ssnd", L), ppl = $(".ppl", L), scrim = $(".scrim", L);
+  const isOpen = (el) => el.classList.contains("show");
+  const showSheet = (el, on) => { el.classList.toggle("show", on); scrim.classList.toggle("show", on); el.inert = !on; $(quick ? ".qs" : ".scr", L).inert = on; };
   function renderSounds() {
     let g = "";
     const row = (ref, name, sub) => `<div class="sr" role="radio" tabindex="0" aria-checked="false" data-pick="${esc(ref)}"><button class="play" data-play="${esc(ref)}" aria-label="Preview ${esc(name)}">${IC.play}</button><span class="sr-n">${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ""}</span><span class="ck">${IC.check}</span></div>`;
@@ -466,23 +559,64 @@ function open({ alarm = null, date = null, onClose } = {}) {
   }
   const markPick = () => $$("[data-pick]", L).forEach((r) => { const on = r.dataset.pick === s.sound; r.classList.toggle("on", on); r.setAttribute("aria-checked", on); });
   function openSound(on) {
-    snd.classList.toggle("show", on); scrim.classList.toggle("show", on); snd.inert = !on;
+    showSheet(snd, on);
     if (on) { renderSounds(); loadLib().then(() => !closing && (renderSounds(), sync())); setTimeout(() => $(".done", snd).focus({ preventScroll: true }), 50); }
     else { stop(); if (rec?.state === "recording") rec.stop(); $('[data-act="sound"]', L)?.focus({ preventScroll: true }); }
   }
-  const useRef = (ref, name) => { s.sound = ref; sync(); markPick(); if (name) { openSound(false); CQ.toast(`Sound set to “${name}”`); } };
-  // drag the drawer down to close it
-  {
-    const hd = $(".snd-hd", L); let dg = null;
-    hd.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; dg = { y: e.clientY, t: e.timeStamp, dy: 0 }; hd.setPointerCapture(e.pointerId); snd.style.transition = "none"; });
-    hd.addEventListener("pointermove", (e) => {
-      if (!dg) return; const raw = e.clientY - dg.y; dg.dy = raw > 0 ? raw : raw / 5; // a little resistance upwards
-      dg.v = (e.clientY - (dg.ly ?? dg.y)) / Math.max(1, e.timeStamp - (dg.lt ?? dg.t)); dg.ly = e.clientY; dg.lt = e.timeStamp;
-      snd.style.transform = `translateY(${dg.dy}px)`;
-    });
-    const up = () => { if (!dg) return; const { dy, v = 0 } = dg; dg = null; snd.style.transition = ""; snd.style.transform = ""; if (dy > 110 || v > 0.5) openSound(false); };
-    hd.addEventListener("pointerup", up); hd.addEventListener("pointercancel", up);
+  const useRef = (ref, name) => { s.sound = ref; sync(); markPick(); if (name) { openSound(false); CQ.toast(`Sound set to “${short(name)}”`); } };
+  // People drawer: "Everyone" on top, then one row per person, radio on the left.
+  function renderPpl() {
+    const row = (who, av, name, sub, tag) => `<button class="pr" role="checkbox" aria-checked="false" data-who="${esc(who)}"><span class="rad">${IC.tick}</span>${av}<span class="pr-n">${name}${sub ? `<small>${sub}</small>` : ""}</span>${tag ? `<span class="rtag">${tag}</span>` : ""}</button>`;
+    $("[data-plist]", L).innerHTML = `<div class="grp">${row("*", `<span class="av all">${IC.people}</span>`, "Everyone", `${people.length} ${people.length === 1 ? "person" : "people"}`)}</div>
+      <div class="grp">${people.map((m) => row(m.id, `<span class="av">${esc(ini(m))}</span>`, esc(fullName(m)), (m.ids || []).some((id) => mine.includes(id)) ? "You" : "", ROLE[m.role] || "")).join("")}</div>`;
+    markPpl();
   }
+  const markPpl = () => {
+    const all = people.every((m) => s.ringFor.has(m.id));
+    $$("[data-who]", L).forEach((r) => {
+      if (r.dataset.who !== "*") { const on = s.ringFor.has(r.dataset.who); r.classList.toggle("on", on); return r.setAttribute("aria-checked", on); }
+      const some = !all && s.ringFor.size > 0; // "Everyone" shows a dash when only some are ticked
+      r.classList.toggle("on", all); r.classList.toggle("mixed", some); r.setAttribute("aria-checked", all ? "true" : some ? "mixed" : "false");
+    });
+  };
+  function openPpl(on) {
+    showSheet(ppl, on);
+    if (on) { s.ringTouched = true; renderPpl(); setTimeout(() => $(".done", ppl).focus({ preventScroll: true }), 50); }
+    else $("[data-rfrow]", L)?.focus({ preventScroll: true });
+  }
+  function toggleWho(who) {
+    if (who === "*") s.ringFor = new Set(people.every((m) => s.ringFor.has(m.id)) ? [] : people.map((m) => m.id));
+    else s.ringFor.has(who) ? s.ringFor.delete(who) : s.ringFor.add(who);
+    if (s.ringFor.size) setErr("det", "");
+    CQ.haptic(); markPpl(); sync();
+  }
+
+  // Drag a sheet down to close it: from its header, or (quick sheet) from content scrolled to the top.
+  function dragDown(hd, sheet, done, body) {
+    let dg = null;
+    const begin = (e) => { dg = { id: e.pointerId, y: e.clientY, ly: e.clientY, lt: e.timeStamp, dy: 0, v: 0, on: false }; };
+    const live = (el, e) => { dg.on = true; dg.y = e.clientY; try { el.setPointerCapture(e.pointerId); } catch {} sheet.style.transition = "none"; };
+    hd.addEventListener("pointerdown", (e) => { if (e.button || e.target.closest("button")) return; begin(e); live(hd, e); });
+    body?.addEventListener("pointerdown", (e) => { if (e.button || body.scrollTop > 0 || e.target.closest("input,.lw")) return; begin(e); });
+    const move = (e) => {
+      if (!dg || dg.id !== e.pointerId) return;
+      const raw = e.clientY - dg.y;
+      if (!dg.on) { // content: only a downward pull while scrolled to the top becomes a sheet drag
+        if (Math.abs(raw) < 8) return;
+        if (raw < 0 || body.scrollTop > 0) { dg = null; return; }
+        return live(body, e);
+      }
+      dg.dy = raw > 0 ? raw : raw / 5; // a little resistance upwards
+      dg.v = (e.clientY - dg.ly) / Math.max(1, e.timeStamp - dg.lt); dg.ly = e.clientY; dg.lt = e.timeStamp;
+      sheet.style.transform = `translateY(${dg.dy}px)`;
+    };
+    const up = () => { if (!dg) return; const { on, dy, v } = dg; dg = null; if (!on) return; sheet.style.transition = ""; sheet.style.transform = ""; if (dy > 110 || (v > 0.5 && dy > 20)) done(); };
+    [hd, body].filter(Boolean).forEach((el) => { el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up); });
+    body?.addEventListener("touchmove", (e) => { if (dg?.on) e.preventDefault(); }, { passive: false }); // keep iOS from scrolling while we drag
+  }
+  dragDown($(".snd-hd", snd), snd, () => openSound(false));
+  dragDown($(".snd-hd", ppl), ppl, () => openPpl(false));
+  if (quick) dragDown($(".qs-hd", L), $(".qs", L), () => cancel()); // header only: content drags fight touch scrolling
 
   async function decodeInto(P, blob, errEl, msg) {
     try { const buf = await ac().decodeAudioData(await blob.arrayBuffer()); if (!closing) P.load(buf); return true; }
@@ -490,8 +624,8 @@ function open({ alarm = null, date = null, onClose } = {}) {
   }
   async function useClip(P, name, btn) {
     if (!P.buf || btn.disabled) return;
-    P.pause(); const label = btn.textContent;
-    btn.disabled = true; btn.innerHTML = `<span class="spin" aria-hidden="true"></span>Saving sound`;
+    P.pause(); const label = btn.textContent, save = $('[data-act="ssave"]', L);
+    btn.disabled = save.disabled = true; btn.innerHTML = `<span class="spin" aria-hidden="true"></span>Saving sound`;
     try {
       const data = await encodeClip(P.clip());
       const add = (n) => CQ.rpc("cc_add_sound", { p_team: teamId(), p_name: n, p_data: data });
@@ -499,9 +633,16 @@ function open({ alarm = null, date = null, onClose } = {}) {
       const id = await add(name).catch((e) => { if (!/different name/i.test(e?.message || "")) throw e; name = "Your sound"; return add(name); });
       const ref = `custom:${id}`;
       urls.set(ref, Promise.resolve(data)); if (lib.team === teamId()) lib.list.push({ id, name });
+      P.dirty = false;
       if (!closing) useRef(ref, name);
     } catch (e) { CQ.toast(plain(e, "Couldn't save the sound. Try again.")); }
-    btn.disabled = false; btn.textContent = label;
+    btn.disabled = save.disabled = false; btn.textContent = label;
+  }
+  // Header "Save": uploads the clip loaded on the open tab (same as its lime button), else just closes.
+  function saveSound() {
+    const tab = $('[data-seg="stab"] .on', L)?.dataset.stab, P = tab === "file" ? FP : tab === "rec" ? RP : null;
+    if (P?.buf && P.dirty) return useClip(P, tab === "file" ? fname : "Voice memo", $(`[data-act="use${tab}"]`, L));
+    openSound(false);
   }
   async function toggleRec() {
     const pane = $('[data-spn="rec"]', L), err = $("[data-rerr]", L), hint = $("[data-rhint]", L), mic = $(".mic", L);
@@ -525,18 +666,20 @@ function open({ alarm = null, date = null, onClose } = {}) {
       if (t - t0 >= MAXC * 1000) r.stop(); else raf = requestAnimationFrame(loop);
     };
     r.ondataavailable = (e) => chunks.push(e.data);
-    r.onstop = () => {
+    r.onstop = async () => {
       cancelAnimationFrame(raf); stream.getTracks().forEach((t) => t.stop()); src.disconnect();
-      pane.classList.remove("recon"); mic.setAttribute("aria-label", "Record again"); hint.textContent = "Tap to record again."; bars.forEach((b) => b.style.removeProperty("--s"));
+      pane.classList.remove("recon"); $("[data-rtime]", L).hidden = $(".meter", L).hidden = true; mic.setAttribute("aria-label", "Record again"); hint.textContent = "Tap to record again."; bars.forEach((b) => b.style.removeProperty("--s"));
       if (closing) return;
       $("[data-rprev]", L).hidden = false;
-      decodeInto(RP, new Blob(chunks, { type: r.mimeType || "audio/webm" }), err, "Couldn't read that recording. Try again.");
+      const ok = await decodeInto(RP, new Blob(chunks, { type: r.mimeType || "audio/webm" }), err, "Couldn't read that recording. Try again.");
+      $("[data-rfoot]", L).hidden = !ok;
     };
-    r.start(); pane.classList.add("recon"); mic.setAttribute("aria-label", "Stop recording"); hint.textContent = "Recording. Tap to stop."; $("[data-rprev]", L).hidden = true;
+    r.start(); pane.classList.add("recon"); $("[data-rtime]", L).hidden = $(".meter", L).hidden = false; mic.setAttribute("aria-label", "Stop recording"); hint.textContent = "Recording. Tap to stop.";
+    $("[data-rprev]", L).hidden = true; $("[data-rfoot]", L).hidden = true;
     raf = requestAnimationFrame(loop);
   }
 
-  // Small iOS-style action sheet with two or more choices. Resolves the index, or -1 for Cancel.
+  // Small iOS-style action sheet. Resolves the chosen index, or -1 for Cancel.
   function choose(title, message, opts) {
     return new Promise((res) => {
       const el = document.createElement("div"); el.className = "as";
@@ -555,22 +698,31 @@ function open({ alarm = null, date = null, onClose } = {}) {
     if (saving) return;
     const days = s.mode === "rep" ? [...s.days].sort((a, b) => a - b) : [], dates = s.mode === "once" ? [...s.dates].sort() : keepDates;
     let split = false;
-    if (alarm?.days?.length && date && CQ.occursOn(alarm, date) && !CQ.isPaused(alarm, date)) {
-      const i = await choose("This alarm repeats", `Change only ${longDay(date)}, or this and every one after it?`, ["This one only", "All future ones"]);
-      if (i < 0) return; split = i === 0;
+    // Opened from a day on a weekly alarm: still weekly -> ask which ones; switched to Once -> confirm the series stops.
+    if (alarm?.days?.length && date && whenSig() !== when0) { // title, place, people or sound edits never split
+      if (s.mode === "rep" && CQ.occursOn(alarm, date) && !CQ.isPaused(alarm, date)) {
+        const i = await choose("Change which ones?", `This alarm repeats every week. Change only ${shortDay(date)}, or every week?`, ["Just this day", "Every week"]);
+        if (i < 0) return; split = i === 0;
+      } else if (s.mode === "once") {
+        const on = dates.length === 1 ? longDay(dates[0]) : CQ.daysText({ days: [], dates, paused: [] });
+        if (await choose("Stop repeating?", `It becomes a one-time alarm on ${on}.`, ["Make one-time"]) < 0) return;
+      }
     }
     const nx = $('[data-act="next"]', L);
-    saving = true; nx.disabled = true; nx.innerHTML = `<span class="spin" aria-hidden="true"></span>Setting alarm`;
+    saving = true; nx.disabled = true; nx.innerHTML = `<span class="spin" aria-hidden="true"></span>${quick ? "Saving" : "Setting alarm"}`;
     const p_team = teamId();
-    const base = { p_team, p_title: s.title.trim(), p_hour: s.h, p_minute: s.m, p_location: s.loc.trim(), p_rings: s.rings,
-      // every field is sent explicitly: null means "keep the current value" on the server ("" clears location)
-      p_ring_me: s.me, p_sound: s.sound };
+    // every field is sent explicitly: null means "keep the current value" on the server ("" clears location)
+    const base = { p_team, p_title: s.title.trim(), p_hour: s.h, p_minute: s.m, p_location: s.loc.trim(), p_rings: s.rings, p_sound: s.sound,
+      // A: the people list (Reminder sends null so the choice survives a flip back); B: the "Ring me too" switch
+      // An existing alarm only sends the list once the people were touched, so people who joined later aren't muted by a title edit.
+      ...(A ? { p_ring_me: null, p_ring_for: s.rings && people.length && (!alarm || s.ringTouched) ? [...s.ringFor] : null } : { p_ring_me: s.me }) };
+    const ringList = s.rings && people.length ? [...s.ringFor] : null; // the one-day copy is a new alarm: carry the people over
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; // null on update keeps the alarm's own zone
     const shown = split ? { days: [], dates: [date], paused: [] } : { days, dates, paused: [] };
     try {
       if (split) {
         // new one-date copy first, then pause the original; undo the copy if the pause fails
-        const nid = await CQ.rpc("cc_save_alarm", { ...base, p_alarm: null, p_days: [], p_dates: [date], p_tz: alarm.tz || tz });
+        const nid = await CQ.rpc("cc_save_alarm", { ...base, ...(A ? { p_ring_for: ringList } : {}), p_alarm: null, p_days: [], p_dates: [date], p_tz: alarm.tz || tz });
         try { await CQ.rpc("cc_pause_alarm", { p_team, p_alarm: alarm.id, p_day: date, p_paused: true }); }
         catch (e) { await CQ.rpc("cc_delete_alarm", { p_team, p_alarm: nid }).catch(() => {}); throw e; }
       } else await CQ.rpc("cc_save_alarm", { ...base, p_alarm: alarm?.id || null, p_days: days, p_dates: dates, p_tz: alarm ? null : tz });
@@ -579,12 +731,12 @@ function open({ alarm = null, date = null, onClose } = {}) {
       return CQ.toast(plain(e, "Couldn't save. Check your connection."));
     }
     saving = false; nx.disabled = false; sync();
-    stop(); CQ.haptic();
+    stop(); CQ.haptic(); s.saved = true;
+    CQ.refresh()?.catch?.(() => {}); // the screen behind is fresh by the time the sheet slides away
+    if (quick) { CQ.toast("Alarm saved"); return close(); }
     $("[data-dones]", L).innerHTML = `<b>${esc(base.p_title)}</b><br>${esc(CQ.fmtTime(s.h, s.m))} · ${esc(CQ.daysText(shown))}`;
     $(".donev", L).classList.add("show"); $(".scr", L).inert = true;
     setTimeout(() => $('[data-act="done"]', L).focus({ preventScroll: true }), 80);
-    CQ.refresh()?.catch?.(() => {}); // the schedule behind is fresh by the time the sheet slides away
-    s.saved = true;
   }
   async function del() {
     const ok = await CQ.confirmSheet({ title: `Delete “${alarm.title}”?`, message: "It's removed for everyone on the team.", action: "Delete alarm", destructive: true });
@@ -599,7 +751,7 @@ function open({ alarm = null, date = null, onClose } = {}) {
     stop(); FP.reset(); RP.reset(); players.delete(FP); players.delete(RP); if (rec?.state === "recording") rec.stop();
     document.removeEventListener("keydown", onKey);
     L.classList.remove("show");
-    setTimeout(() => { L.remove(); prevFocus?.focus?.({ preventScroll: true }); onClose?.(!!s.saved); }, CQ.RM ? 160 : 260);
+    setTimeout(() => { behind.forEach((n) => (n.inert = false)); L.remove(); prevFocus?.focus?.({ preventScroll: true }); onClose?.(!!s.saved); }, CQ.RM ? 160 : 260);
   }
   async function cancel() {
     if (snap() !== initial && !s.saved && !L.asking) {
@@ -612,8 +764,9 @@ function open({ alarm = null, date = null, onClose } = {}) {
   function onKey(e) {
     if (e.key !== "Escape") return;
     if (L.chooser) return L.chooser(-1);
-    if (snd.classList.contains("show")) return openSound(false);
-    if ($(".donev", L).classList.contains("show")) return close();
+    if (isOpen(ppl)) return openPpl(false);
+    if (isOpen(snd)) return openSound(false);
+    if ($(".donev", L)?.classList.contains("show")) return close();
     if (!L.asking) cancel();
   }
   document.addEventListener("keydown", onKey);
@@ -623,28 +776,32 @@ function open({ alarm = null, date = null, onClose } = {}) {
     const k = e.target.dataset.in; if (!k) return;
     s[k] = e.target.value; if (k === "title" && s.title.trim()) setErr("time", "");
   });
-  $('[data-in="title"]', L).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); $('[data-act="next"]', L).click(); } });
+  $('[data-in="title"]', L).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); if (!quick) $('[data-act="next"]', L).click(); } });
   L.addEventListener("keydown", (e) => {
     const r = e.target.closest?.(".sr"); if (r && e.target === r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); useRef(r.dataset.pick); }
   });
   $("[data-file]", L).addEventListener("change", async (e) => {
     const f = e.target.files[0]; if (!f) return; e.target.value = "";
     stop(); fname = f.name.replace(/\.[^.]+$/, "").slice(0, 40) || "Your sound";
-    $("[data-fname]", L).textContent = f.name; $("[data-fprev]", L).hidden = false;
+    $("[data-fname]", L).textContent = f.name; $("[data-fprev]", L).hidden = false; $("[data-fhint]", L).hidden = true;
     const ok = await decodeInto(FP, f, null, "Couldn't read the sound in that file. Try another.");
-    if (!ok) $("[data-fprev]", L).hidden = true;
+    $("[data-fprev]", L).hidden = $('[data-act="usefile"]', L).hidden = !ok; $("[data-fhint]", L).hidden = ok;
+    const pb = $('[data-act="pick"]', L), has = ok || !!FP.buf; // lime while it's the only action, outline once "Use this sound" shows
+    pb.textContent = has ? "Choose a different file" : "Choose audio or video"; pb.classList.toggle("lime", !has); pb.classList.toggle("ghost", has);
   });
   L.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-act],[data-tg],[data-st],[data-ap],[data-rmode],[data-rfor],[data-date],[data-dow],[data-cm],[data-stab],[data-play],[data-pick]");
+    const t = e.target.closest("[data-act],[data-tg],[data-st],[data-ap],[data-rmode],[data-kind],[data-who],[data-date],[data-dow],[data-cm],[data-stab],[data-play],[data-pick]");
     if (!t || saving) return;
     const d = t.dataset;
     if (d.st) { const [k, n] = d.st.split(":"); return W[k].step(+n); }
     if (d.ap) return setAp(d.ap === "1");
     if (d.tg) { s[d.tg] = !s[d.tg]; CQ.haptic(); return sync(); }
-    if (d.rfor) { s.rings = d.rfor !== "none"; if (s.rings) s.me = d.rfor === "all"; return sync(); }
+    if (d.kind) { if (d.kind === "alarm" && !s.rings) s.ringTouched = true; s.rings = d.kind === "alarm"; setErr("det", ""); return sync(); }
+    if (d.who) return toggleWho(d.who);
     if (d.rmode) {
-      s.mode = d.rmode;
+      const was = s.mode; s.mode = d.rmode;
       if (d.rmode === "rep" && !s.days.length) s.days = [...new Set(s.dates.map((k) => parse(k).getDay()))]; // carry picked dates over
+      if (d.rmode === "once" && was !== "once" && alarm?.days?.length && date && date >= today) { s.dates = [date]; s.cm = clamp(monthsFrom(date), 0, 11); } // weekly opened from a day: that day only
       setErr("day", ""); return sync();
     }
     if (d.date) { const k = d.date; s.dates = s.dates.includes(k) ? s.dates.filter((x) => x !== k) : [...s.dates, k]; s.popK = k; setErr("day", ""); return sync(); }
@@ -655,7 +812,10 @@ function open({ alarm = null, date = null, onClose } = {}) {
     if (d.pick) return useRef(d.pick);
     switch (d.act) {
       case "sound": return openSound(true);
-      case "sclose": return openSound(false);
+      case "ppl": return openPpl(true);
+      case "pclose": return openPpl(false);
+      case "sclose": return isOpen(ppl) ? openPpl(false) : openSound(false);
+      case "ssave": return saveSound();
       case "pick": return $("[data-file]", L).click();
       case "usefile": return useClip(FP, fname, t);
       case "userec": return useClip(RP, "Voice memo", t);
@@ -665,6 +825,11 @@ function open({ alarm = null, date = null, onClose } = {}) {
       case "done": return close();
       case "prev": return s.step && go(s.step - 1);
       case "next":
+        if (quick) { // one page: show the first problem
+          const bad = ["time", "day", "det"].find((k) => !valid(k));
+          if (bad) $(`[data-err="${bad}"]`, L)?.scrollIntoView({ block: "nearest", behavior: CQ.RM ? "auto" : "smooth" });
+          return bad || finish();
+        }
         if (!valid(order[s.step])) return;
         if (s.step < 2) return go(s.step + 1);
         // Last step: make sure earlier steps are still fine (B order can skip back)
@@ -672,13 +837,15 @@ function open({ alarm = null, date = null, onClose } = {}) {
         return finish();
     }
   });
-  FP.host = $("[data-fp]", L); RP.host = $("[data-rp]", L);
 
   sync();
-  requestAnimationFrame(() => requestAnimationFrame(() => { L.classList.add("show"); $('[data-act="cancel"]', L).focus({ preventScroll: true }); }));
+  requestAnimationFrame(() => requestAnimationFrame(() => { L.classList.add("show"); $(quick ? ".qx" : '[data-act="cancel"]', L).focus({ preventScroll: true }); }));
   if (String(s.sound).startsWith("custom:")) loadLib().then(() => !closing && sync());
 }
+const open = (o) => editor(o, false);
+// Quick edit is for existing alarms; a new one still gets the 3 steps.
+const quick = (o = {}) => editor(o, !!o.alarm);
 
 window.CQSounds = CQSounds;
-window.CQEditor = { open };
+window.CQEditor = { open, quick };
 })();

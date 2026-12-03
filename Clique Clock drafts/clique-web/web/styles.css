@@ -10,6 +10,9 @@
   --body: -apple-system, "SF Pro Text", system-ui, sans-serif;
   --spring: cubic-bezier(.32, .72, 0, 1);
   --pop: cubic-bezier(.34, 1.4, .64, 1);
+  --surface: #1e1e1e; --surface-2: #232323;
+  /* grain on gradients (round 5); Nathan picks light / medium / strong on options/noise.html */
+  --noise-op: .55; --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .8 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --top: env(safe-area-inset-top, 0px); --bot: env(safe-area-inset-bottom, 0px);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -216,7 +219,7 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: 0; 
 .sheet.show { transform: none; }
 .grab { width: 38px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.25); margin: 0 auto 14px; }
 .sheet .grab, .sheet > .display { touch-action: none; } /* iOS: let our drag handle the top of the sheet */
-.group { border-radius: 18px; overflow: hidden; margin-top: 14px; background: rgba(255,255,255,.06); }
+.group { border-radius: 18px; overflow: hidden; margin-top: 14px; background: var(--surface); }
 .group .gi { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 16px; width: 100%; text-align: left; font-size: 17px; border-bottom: 1px solid var(--line); }
 .group .gi:last-child { border-bottom: 0; }
 .group .gi span:last-child { color: var(--muted); }
@@ -246,9 +249,11 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: 0; 
 @keyframes draw { to { stroke-dashoffset: 0; } }
 
 .toast { position: absolute; left: 50%; top: calc(12px + var(--top)); z-index: 60; transform: translate(-50%, -120%) scale(.92); opacity: 0;
-  padding: 11px 18px; border-radius: 22px; font-size: 15px; font-weight: 600; white-space: nowrap; transition: transform .25s ease-in, opacity .25s ease-in; }
+  padding: 11px 16px; border-radius: 22px; font-size: 15px; font-weight: 600; line-height: 1.3; text-align: center; max-width: calc(100% - 32px); width: max-content;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+  pointer-events: none; visibility: hidden; transition: transform .18s var(--out, ease-out), opacity .15s ease-out, visibility 0s .2s; }
 .toast.low { top: calc(68px + var(--top)); }
-.toast.show { transform: translate(-50%, 0); opacity: 1; transition: transform .45s var(--spring), opacity .2s ease-out; }
+.toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition: transform .45s var(--spring), opacity .2s ease-out, visibility 0s; }
 .editbtn { font-family: var(--display); font-size: 15px; font-weight: 700; color: var(--sub); min-height: 44px; padding: 0 2px 0 12px; margin: -14px 0; }
 .webnote { text-align: center; margin-top: 14px; }
 .hap { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }

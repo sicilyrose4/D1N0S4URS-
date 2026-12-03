@@ -51,7 +51,7 @@ struct SettingsView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.bg)
+            .background(BG())
             .navigationTitle("Settings")
             .navigationDestination(for: SettingsPage.self) { p in
                 Group {
@@ -63,7 +63,7 @@ struct SettingsView: View {
                     case .privacy: PrivacyView()
                     }
                 }
-                .scrollContentBackground(.hidden).background(Theme.bg)
+                .scrollContentBackground(.hidden).background(BG())
             }
             .confirmationDialog("Leave \(store.team?.name ?? "")?", isPresented: $confirmLeave, titleVisibility: .visible) {
                 Button("Leave team", role: .destructive) { if let t = store.team { store.leaveOrDelete(t, delete: false) } }

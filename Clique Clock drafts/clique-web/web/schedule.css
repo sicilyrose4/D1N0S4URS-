@@ -137,3 +137,9 @@
 /* One press scale across the tab: .97 for buttons, rows and cards; .92 for small icon-only targets */
 .sc .press:active, .sc-ov .press:active, .sc .btn:active { transform: scale(.97); }
 .sc .sc-ar:active { transform: scale(.92); }
+
+/* round 5: a pencil on each editable alarm in the day card */
+.sc-hr.sc-edit { position: relative; padding-right: 60px; }
+.sc-pen { position: absolute; right: 12px; top: 50%; width: 36px; height: 36px; margin-top: -18px; border-radius: 18px; display: grid; place-items: center;
+  background: var(--surface-2, #232323); color: #fff; transition: transform .3s var(--spring); }
+.sc-edit:active .sc-pen { transform: scale(.92); transition-duration: .08s; }

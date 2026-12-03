@@ -24,7 +24,7 @@ struct WelcomeView: View {
             }
             .padding(20).padding(.top, 6)
         }
-        .background(Theme.bg)
+        .background(BG())
         .toolbarVisibility(.hidden, for: .navigationBar)
     }
 }
@@ -63,7 +63,7 @@ struct NameFields: View {
                 .focused($focus, equals: key)
                 .onSubmit { if key == "first" { focus = "last" } else { onSubmit() } }
                 .padding(.horizontal, 16).frame(height: 54)
-                .background(.white.opacity(0.06), in: .rect(cornerRadius: 14))
+                .background(Theme.surface, in: .rect(cornerRadius: 14))
                 .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(bad == key ? Theme.red : focus == key ? Theme.lime.opacity(0.6) : .clear, lineWidth: 1.5))
                 .modifier(Shake(animatableData: bad == key ? shakes : 0))
                 .onChange(of: text.wrappedValue) { _, v in if v.count > 30 { text.wrappedValue = String(v.prefix(30)) } }
@@ -98,7 +98,7 @@ struct NameView: View {
             Button(busy ? "Saving" : "Continue", action: submit).buttonStyle(.lime).disabled(busy)
         }
         .padding(20)
-        .background(Theme.bg)
+        .background(BG())
     }
 
     private func submit() {
@@ -143,7 +143,7 @@ struct StartView: View {
             bigRow("Create a team", lime: false) { CreateView() }
         }
         .padding(20)
-        .background(Theme.bg)
+        .background(BG())
         .toolbarVisibility(.hidden, for: .navigationBar)
     }
 
@@ -207,7 +207,7 @@ struct JoinView: View {
             Spacer()
         }
         .padding(20)
-        .background(Theme.bg)
+        .background(BG())
         .animation(Theme.spring, value: preview)
         .onAppear { code = initial; if initial.isEmpty { focused = true } else { lookup(initial) } }
         .onChange(of: code) { _, v in
@@ -255,7 +255,7 @@ struct CreateView: View {
                     .font(.title2.weight(.bold)).textInputAutocapitalization(.words).submitLabel(.done)
                     .focused($focused).onSubmit(create)
                     .padding(.horizontal, 16).frame(height: 58)
-                    .background(.white.opacity(0.06), in: .rect(cornerRadius: 14))
+                    .background(Theme.surface, in: .rect(cornerRadius: 14))
                     .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(error.isEmpty ? .clear : Theme.red, lineWidth: 1.5))
                     .modifier(Shake(animatableData: shakes))
                     .onChange(of: name) { _, v in if v.count > 40 { name = String(v.prefix(40)) } }
@@ -267,7 +267,7 @@ struct CreateView: View {
             Button(busy ? "Creating" : "Create team", action: create).buttonStyle(.lime).disabled(busy)
         }
         .padding(20)
-        .background(Theme.bg)
+        .background(BG())
         .onAppear { focused = true }
     }
 
@@ -303,7 +303,7 @@ struct LogoPickerRow: View {
                 Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(Theme.muted)
             }
             .padding(.horizontal, 16).frame(height: 54)
-            .background(.white.opacity(0.06), in: .rect(cornerRadius: 14))
+            .background(Theme.surface, in: .rect(cornerRadius: 14))
         }
         .buttonStyle(.press)
         .onChange(of: item) { _, it in loadPicked(it) { image = $0 }; item = nil }
@@ -409,7 +409,7 @@ struct TeamCodeView: View {
             Button("Done") { dismiss() }.buttonStyle(.ghost)
         }
         .padding(20)
-        .background(Theme.bg)
+        .background(BG())
         .task {
             // the code cascades in, one cell at a time
             for ch in t?.code ?? "" { try? await Task.sleep(for: .milliseconds(60)); shown.append(ch) }

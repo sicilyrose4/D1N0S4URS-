@@ -53,6 +53,7 @@ Teens/young adult athletes who are part of a team, and the coaches that lead the
 | 12-02 | Group feedback round on Clique V1, then 3 rounds of design review pages (home, ringing, schedule, alarm editor, onboarding, logo, day overlay, time picker). Picks are in [`feedback-2026-12-02.md`](Clique%20Clock%20drafts/clique-web/feedback-2026-12-02.md) | Team, Nathan |
 | 12-02 | *Clique* V2: every group pick built into the live web app (home pager, ringing and Everyone's up, schedule tab and day overlay, 3-step alarm editor, sound drawer with trim, owner and editor roles, invite links). Two A/B versions for user testing: [A](https://clique-clock.vercel.app/?v=a&x=1) and [B](https://clique-clock.vercel.app/?v=b&x=2). Server update in [`supabase/migrations/`](Clique%20Clock%20drafts/clique-web/supabase/migrations) | Nathan |
 | 12-02 | *Clique Clock* iPhone app V2: rebuilt in SwiftUI to match the web app, same server, real alarms that ring through silent mode, push notifications ([`clique-clock/`](Clique%20Clock%20drafts/clique-clock)) | Nathan |
+| 12-03 | Clique round 5 from Nathan's notes (web and iPhone build 7): quick edit panel, Alarm or Reminder with a "Rings for" people picker, TikTok-style sound trim, grain on gradients ([noise tuner](https://clique-clock.vercel.app/options/noise-tuner.html)), new top bar, peek at the next alarm, new app icon. Plan and reviews in [`clique-web/`](Clique%20Clock%20drafts/clique-web) | Nathan |
 
 ## What we've learned
 
