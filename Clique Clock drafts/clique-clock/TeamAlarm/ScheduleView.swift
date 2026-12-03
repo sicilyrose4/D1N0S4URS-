@@ -91,7 +91,7 @@ struct ScheduleView: View {
         let d = Calendar.current.component(.day, from: T.parseYmd(s))
         return Button { pick(s) } label: {
             VStack(spacing: 4) {
-                Text("\(d)").font(.system(size: 16, weight: isToday || isSel ? .heavy : .semibold, design: .rounded))
+                Text("\(d)").font(Theme.fustat(16, isToday || isSel ? .heavy : .semibold))
                     .foregroundStyle(isSel ? Theme.limeInk : isToday ? Theme.lime : .white)
                 Circle().fill(n > 0 ? (isSel ? Theme.limeInk : Theme.lime) : .clear).frame(width: 5, height: 5)
             }

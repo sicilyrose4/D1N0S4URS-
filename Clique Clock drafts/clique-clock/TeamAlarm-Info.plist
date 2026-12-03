@@ -2,14 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Pick a photo for your team logo.</string>
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
-	<key>NSAlarmKitUsageDescription</key>
-	<string>Your team sets alarms. Allow alarms so they ring like a real alarm, even on silent.</string>
-	<key>NSSupportsLiveActivities</key>
-	<true/>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -20,6 +12,18 @@
 				<string>clique</string>
 			</array>
 		</dict>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Your team sets alarms. Allow alarms so they ring like a real alarm, even on silent.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Pick a photo for your team logo.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Fustat.ttf</string>
 	</array>
 </dict>
 </plist>

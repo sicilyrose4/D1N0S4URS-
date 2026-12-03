@@ -325,7 +325,7 @@ struct EditorView: View {
                         if on { dates.removeAll { $0 == k } } else { dates.append(k) }
                         err[1] = ""; Haptic.tap()
                     } label: {
-                        Text("\(d)").font(.system(size: 16, weight: on ? .heavy : .semibold, design: .rounded))
+                        Text("\(d)").font(Theme.fustat(16, on ? .heavy : .semibold))
                             .foregroundStyle(on ? Theme.limeInk : k == today ? Theme.lime : .white)
                             .frame(maxWidth: .infinity).frame(height: 40)
                             .background(on ? Theme.lime : .clear, in: .circle)
@@ -476,7 +476,7 @@ struct FaceStack: View {
                     Avatar(text: p.initials, size: 30, bg: Theme.lime, fg: Theme.limeInk).overlay(Circle().stroke(Theme.surface, lineWidth: 2.5))
                 }
                 if people.count > 3 {
-                    Text("+\(people.count - 3)").font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                    Text("+\(people.count - 3)").font(Theme.fustat(12, .bold)).foregroundStyle(.white)
                         .padding(.horizontal, 8).frame(height: 30).background(Theme.surface2, in: .capsule)
                         .overlay(Capsule().stroke(Theme.surface, lineWidth: 2.5))
                 }

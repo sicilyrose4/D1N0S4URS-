@@ -18,9 +18,10 @@ enum Theme {
     /// Grain strength (web --noise-op): Nathan's pick, riso specks under soft light at 25%.
     static let noise = 0.25
 
-    /// Display type: SF Pro Rounded heavy stands in for Fustat (not bundled).
-    static func display(_ size: CGFloat, _ w: Font.Weight = .heavy) -> Font { .system(size: size, weight: w, design: .rounded) }
-    static let kicker = Font.system(size: 12, weight: .bold, design: .rounded)
+    /// Display type: Fustat, the same font as the web (bundled variable font, Fonts/Fustat.ttf, OFL). Scales with Dynamic Type.
+    static func fustat(_ size: CGFloat, _ w: Font.Weight = .heavy) -> Font { .custom("Fustat-Regular", size: size).weight(w) }
+    static func display(_ size: CGFloat, _ w: Font.Weight = .heavy) -> Font { fustat(size, w) }
+    static let kicker = fustat(12, .bold)
     /// Apple's sheet/push spring
     static let spring = Animation.spring(response: 0.42, dampingFraction: 0.86)
     static let pop = Animation.spring(response: 0.35, dampingFraction: 0.6)
@@ -137,7 +138,7 @@ struct Avatar: View {
     var bg: Color = Theme.surface2
     var fg: Color = Theme.sub
     var body: some View {
-        Text(text).font(.system(size: size * 0.36, weight: .bold, design: .rounded))
+        Text(text).font(Theme.fustat(size * 0.36, .bold))
             .foregroundStyle(fg)
             .frame(width: size, height: size).background(bg, in: .circle)
     }
@@ -156,7 +157,7 @@ struct Badge: View {
                 Image(uiImage: img).resizable().scaledToFill()
             } else {
                 Text(name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined().uppercased())
-                    .font(.system(size: size * 0.38, weight: .heavy, design: .rounded))
+                    .font(Theme.fustat(size * 0.38, .heavy))
                     .foregroundStyle(Theme.goldInk)
                     .frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.gold)
             }
