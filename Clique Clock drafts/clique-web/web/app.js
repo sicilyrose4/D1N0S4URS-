@@ -788,7 +788,7 @@ function openSwitcher() {
     </div>`;
   const fill = $("#topfill", el);
   sw.inert = false;
-  fill.style.setProperty("--openh", `${Math.min(app.clientHeight - 40, sw.offsetTop + sw.scrollHeight + 44)}px`);
+  fill.style.setProperty("--openh", `${Math.min(app.clientHeight - 40, sw.offsetTop + sw.scrollHeight + 14)}px`);
   setTimeout(() => $(".item.cur", sw)?.focus({ preventScroll: true }), 80);
   requestAnimationFrame(() => { fill.classList.add("open"); sw.classList.add("show"); $("#scrim", el).classList.add("show"); const p = $("#pill", el); p.classList.add("open"); p.setAttribute("aria-expanded", "true"); });
   haptic();

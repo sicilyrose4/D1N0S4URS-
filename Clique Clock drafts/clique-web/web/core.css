@@ -266,3 +266,13 @@ button:focus-visible, [tabindex]:focus-visible, label:focus-visible { outline: 2
 .swact svg { color: #fff; filter: drop-shadow(0 1px 6px rgba(0,0,0,.4)); flex-shrink: 0; }
 .swact b { font-size: 16px; }
 .swact:focus-visible { outline-offset: -6px; border-radius: 16px; }
+
+/* round 8 (Dec 3): labels sit down in the glows; the edit pencil is a bare icon beside the title */
+.swacts { margin-top: 42px; }
+.swact { min-height: 64px; }
+.hpg .titlerow { padding: 0 8px; gap: 6px; align-items: center; }
+.hpg .editc { position: relative; right: auto; top: auto; margin: 0 -10px 0 0; width: 44px; height: 44px; flex-shrink: 0;
+  background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; color: var(--sub); }
+.hpg .editc::before { display: none; }
+.hpg .editc svg { width: 22px; height: 22px; }
+@media (hover: hover) { .hpg .editc:hover { color: #fff; } }
