@@ -150,6 +150,8 @@ const I = {
   cal: svg(24, '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
   gear: svg(22, '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', 1.8),
   plus: svg(26, '<path d="M12 5v14M5 12h14"/>', 2.6),
+  joinCode: svg(22, '<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.5a2.5 2.5 0 0 0 0-5z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>', 2),
+  newTeam: svg(22, '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5a6.5 6.5 0 0 1 13 0M18.5 8v6M15.5 11h6"/>', 2),
   pencil: svg(18, '<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/>'),
   bell: svg(13, '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>', 2.2),
   bellOff: svg(13, '<path d="M8.5 6A6 6 0 0 1 18 11v4M6 10.5V16l-1.5 2H17M10 20.5a2 2 0 0 0 4 0M3 3l18 18"/>', 2.2),
@@ -356,7 +358,7 @@ function homeHTML() {
     ${A.length > 1 ? `<div class="pdots" id="pdots" tabindex="0" role="slider" aria-label="Alarms" aria-valuemin="1" aria-valuemax="${A.length}" aria-valuenow="${homePos + 1}" aria-valuetext="${esc(A[homePos].title)}">${A.map(() => `<i></i>`).join("")}<span class="bub glass"></span></div>` : ""}`;
 }
 let pager = null, lastHomeSig = "";
-const PEEK = 90; // px the next page's dial slides in, so a sliver shows at the edge
+const PEEK = 118; // px the next page's dial slides in, so a sliver shows at the edge
 addEventListener("resize", () => pager?.redraw?.());
 function mountHome(page) {
   if (pager?.raf) cancelAnimationFrame(pager.raf);
@@ -369,7 +371,7 @@ function mountHome(page) {
     $$(".hpg", page).forEach((pg, i) => {
       const d = i - p, a = Math.min(1, Math.abs(d)), c = Math.max(-1, Math.min(1, d));
       const dial = pg.querySelector(".dial");
-      if (dial) { dial.style.transform = `translateX(${-c * PEEK}px) scale(${1 - 0.06 * a})`; dial.style.opacity = 1 - 0.5 * a; dial.style.willChange = Math.abs(d) < 1.5 ? "transform, opacity" : "auto"; }
+      if (dial) { dial.style.transform = `translateX(${-c * PEEK}px) scale(${1 - 0.06 * a})`; dial.style.opacity = 1 - 0.3 * a; dial.style.willChange = Math.abs(d) < 1.5 ? "transform, opacity" : "auto"; }
       for (const n of pg.children) if (n !== dial) n.style.opacity = 1 - a;
     });
     $$("#pdots i", page).forEach((d, i) => { const t = Math.max(0, 1 - Math.abs(i - p)); d.style.width = `${6 + 14 * t}px`; d.style.background = `rgba(${255 - 42 * t},${255 - 7 * t},${255 - 95 * t},${0.25 + 0.75 * t})`; });
@@ -780,9 +782,10 @@ function openSwitcher() {
     ${teams.map((t, i) => `<button class="item press${t.id === L.team ? " cur" : ""}" role="menuitem" data-act="pickTeam" data-v="${t.id}" style="--i:${i}">
       ${badge(t)}<span style="flex:1;min-width:0"><b>${esc(t.name)}</b><small>${ROLE[t.role] || ""} · ${t.alarms} ${t.alarms === 1 ? "alarm" : "alarms"} · ${t.members} ${t.members === 1 ? "person" : "people"}</small></span>
       ${t.id === L.team ? I.check(18, "#d5f8a0") : ""}</button>`).join("")}
-    <div class="msep"></div>
-    <button class="item add press" role="menuitem" data-act="go" data-to="join" style="--i:${teams.length}"><span class="plus">+</span><b>Join with a code</b></button>
-    <button class="item add press" role="menuitem" data-act="go" data-to="create" style="--i:${teams.length + 1}"><span class="plus">+</span><b>Create a team</b></button>`;
+    <div class="swacts" style="--i:${teams.length}">
+      <button class="swact press" role="menuitem" data-act="go" data-to="join">${I.joinCode}<b>Join a team</b></button>
+      <button class="swact press" role="menuitem" data-act="go" data-to="create">${I.newTeam}<b>Create a team</b></button>
+    </div>`;
   const fill = $("#topfill", el);
   sw.inert = false;
   fill.style.setProperty("--openh", `${Math.min(app.clientHeight - 40, sw.offsetTop + sw.scrollHeight + 56)}px`);
