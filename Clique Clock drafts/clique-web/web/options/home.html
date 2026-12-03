@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clique: Home with several alarms, 3 options</title>
+<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<style>
+  /* Page frame: same format as week-options.html */
+  html, body { height: auto; overflow: auto; display: block; background: #0a0a0a; }
+  body { padding: 36px 28px 80px; }
+  .intro h1 { font-family: var(--display); font-size: 34px; letter-spacing: -.02em; }
+  .intro p { color: var(--sub); margin-top: 8px; font-size: 16px; max-width: 64ch; }
+  .row3 { display: flex; gap: 40px; flex-wrap: wrap; margin-top: 30px; }
+  .choice { display: flex; flex-direction: column; gap: 12px; }
+  .choice h2 { font-family: var(--display); font-size: 20px; } .choice h2 span { color: var(--lime); margin-right: 6px; }
+  .choice p.d { color: var(--sub); font-size: 14px; max-width: 360px; line-height: 1.4; min-height: 58px; }
+  .phone { position: relative; width: 375px; height: 760px; border-radius: 44px; overflow: hidden; background: var(--bg); isolation: isolate;
+    -webkit-user-select: none; user-select: none; box-shadow: 0 0 0 8px #161616, 0 0 0 9px #2c2c2c, 0 24px 60px rgba(0,0,0,.6); }
+  .phone::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(160px 160px at 50% 300px, rgba(255,255,255,.06), transparent), repeating-linear-gradient(to bottom, rgba(255,255,255,.022) 0 1px, transparent 1px 6px); }
+  .scr { position: absolute; inset: 0; padding: 22px 20px 24px; display: flex; flex-direction: column; }
+  .grow { flex: 1; }
+
+  /* Editor / Member toggle, sits above each phone so it is not part of the design under review */
+  .seg { position: relative; display: inline-flex; align-self: flex-start; padding: 3px; border-radius: 14px; background: rgba(255,255,255,.08); }
+  .seg button { position: relative; z-index: 1; width: 116px; height: 32px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--sub); transition: color .2s; }
+  .seg button.on { color: #fff; }
+  .seg .knob { position: absolute; top: 3px; bottom: 3px; left: 3px; width: 116px; border-radius: 11px; background: rgba(255,255,255,.16); transition: transform .4s var(--spring); }
+  .seg.m .knob { transform: translateX(116px); }
+
+  /* Top bar: team in its own glass container, settings beside it */
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-shrink: 0; }
+  .team { display: flex; align-items: center; gap: 9px; min-width: 0; height: 44px; padding: 0 14px 0 7px; border-radius: 22px; font-family: var(--display); font-size: 15px; font-weight: 700; }
+  .team .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .team svg { flex-shrink: 0; color: var(--sub); }
+  .tb { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex-shrink: 0; font-family: var(--display); font-weight: 800; font-size: 11px; color: var(--gold-ink); background: var(--gold); }
+
+  /* Alarm heading: tag (rings vs info only), big title */
+  .meta2 { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .tag { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px 0 7px; border-radius: 12px; font-family: var(--display); font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+  .tag.ring { color: var(--lime); background: rgba(213,248,160,.12); }
+  .tag.info { color: var(--sub); border: 1px dashed rgba(255,255,255,.3); }
+  .atitle { font-family: var(--display); font-weight: 800; font-size: 34px; letter-spacing: -.02em; line-height: 1.05; margin-top: 8px; white-space: nowrap; }
+  .edit { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px 0 10px; border-radius: 16px; font-family: var(--display); font-size: 13px; font-weight: 700; }
+  .editc { width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; flex-shrink: 0; }
+  .editor-only { transition: opacity .2s ease, transform .4s var(--spring); }
+  .member .editor-only { opacity: 0; transform: scale(.85); pointer-events: none; }
+  /* Collapsing row so Member view has no empty gap where Edit was */
+  .ew { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .4s var(--spring); }
+  .ew > div { overflow: hidden; padding-top: 12px; }
+  .member .ew { grid-template-rows: 0fr; }
+
+  /* Dial: ring of 60 bulbs + LED time in a glass face (same look as home) */
+  .dl { position: relative; width: var(--s); height: var(--s); flex-shrink: 0; align-self: center; --info: 0; }
+  .dl > i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.1); }
+  .dl > i:nth-of-type(odd) { opacity: calc(1 - .8 * var(--info)); } /* info only: the ring goes dotted, it will not ring */
+  .dl .face { position: absolute; inset: calc(var(--s) * .135); border-radius: 50%; display: grid; place-items: center; }
+  .dl .c { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .dl.info .led i.on, .c.info .led i.on { background: rgba(255,255,255,.5); }
+
+  .week { margin-top: 18px; flex-shrink: 0; }
+
+  /* Page dots: tap one, or press and hold then drag across to scrub */
+  .pdots { position: relative; align-self: center; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 16px; border-radius: 22px; flex-shrink: 0;
+    touch-action: none; cursor: pointer; transition: gap .4s var(--spring), background .25s, box-shadow .25s; }
+  .pdots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.25); transition: height .3s var(--spring); }
+  .pdots.scrub { gap: 26px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.2); }
+  .pdots.scrub i { height: 8px; }
+  .bub { background: rgba(32,32,32,.92); position: absolute; bottom: 54px; left: 50%; padding: 8px 12px; border-radius: 14px; white-space: nowrap; font-size: 13px; font-weight: 600; pointer-events: none;
+    opacity: 0; transform: translateX(-50%) translateY(6px) scale(.92); transition: opacity .15s, transform .35s var(--spring); }
+  .bub small { color: var(--sub); font-weight: 500; margin-left: 6px; }
+  .scrub .bub { opacity: 1; transform: translateX(-50%); }
+
+  /* Bottom nav: glass bar with 3 icons + separate lime "+" (editors only) */
+  .nav { position: relative; height: 60px; margin-top: 8px; flex-shrink: 0; }
+  .bar { position: absolute; left: 0; top: 0; bottom: 0; right: 72px; border-radius: 30px; display: flex; justify-content: space-around; align-items: center; padding: 0 8px;
+    transition: right .45s var(--spring); }
+  .member .bar { right: 0; }
+  .tabx { width: 68px; height: 46px; border-radius: 23px; display: grid; place-items: center; color: var(--muted); }
+  .tabx.on { color: var(--lime); background: rgba(255,255,255,.08); }
+  .plus { position: absolute; right: 0; top: 0; width: 60px; height: 60px; border-radius: 50%; background: var(--lime); color: var(--lime-ink); display: grid; place-items: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+
+  .tst { position: absolute; top: 76px; left: 50%; z-index: 20; padding: 10px 16px; border-radius: 20px; font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none;
+    opacity: 0; transform: translate(-50%, -8px) scale(.96); transition: opacity .2s, transform .2s ease-in; }
+  .tst.show { opacity: 1; transform: translate(-50%, 0); transition: opacity .2s, transform .4s var(--spring); }
+  [data-drag] { touch-action: pan-y; cursor: grab; }
+  .dragging { cursor: grabbing; }
+
+  /* 1. Full pages */
+  .vp { position: relative; margin: 0 -20px; overflow: hidden; flex-shrink: 0; }
+  .track { display: flex; will-change: transform; }
+  .pg { flex: 0 0 375px; padding: 18px 20px 0; display: flex; flex-direction: column; }
+  .pg .dl { margin-top: 18px; }
+
+  /* 2. Card carousel */
+  .stage2 { position: relative; height: 372px; margin: 16px -20px 0; overflow: hidden; flex-shrink: 0; }
+  .card2 { position: absolute; top: 4px; left: 50%; width: 284px; margin-left: -142px; height: 362px; border-radius: 34px; padding: 20px 20px 22px; display: flex; flex-direction: column;
+    background: rgba(255,255,255,.045); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.16); will-change: transform, opacity; }
+  .card2 .hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .card2 .atitle { font-size: 27px; white-space: normal; }
+  .card2 .dl { margin-top: auto; }
+  .card2:not(.cur) .editc { opacity: 0; pointer-events: none; } /* only the card in front offers Edit */
+
+  /* 3. One dial + filmstrip */
+  .h3 { position: relative; display: flex; align-items: flex-end; gap: 10px; margin-top: 18px; flex-shrink: 0; }
+  .hstack { position: relative; flex: 1; height: 74px; }
+  .hstack > div { position: absolute; left: 0; right: 0; bottom: 0; will-change: transform, opacity; }
+  .hstack .atitle { font-size: 30px; }
+  .big { margin-top: 14px; }
+  .cstack { position: relative; width: 170px; height: 90px; }
+  .cstack .c { position: absolute; inset: 0; justify-content: center; will-change: transform, opacity; }
+  .film { position: relative; height: 64px; margin: 14px -20px 0; overflow: hidden; flex-shrink: 0; }
+  .frow { position: absolute; left: 50%; top: 2px; display: flex; gap: 10px; will-change: transform; }
+  .chip { width: 136px; height: 60px; border-radius: 20px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 10px; text-align: left; }
+  .chip .mr { position: relative; width: 34px; height: 34px; flex-shrink: 0; }
+  .chip .mr i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: rgba(255,255,255,.3); }
+  .chip.info .mr i:nth-child(odd) { opacity: .2; }
+
+  /* Micro-interactions */
+  :root { --out: cubic-bezier(.23, 1, .32, 1); } /* strong ease-out: exits start fast instead of easing in */
+  /* Seg buttons: own transition list overrode .press, so add transform back to get the spring release */
+  .seg button { transition: color .2s, transform .35s var(--spring); }
+  .seg button:active { transform: scale(.96); transition-duration: .08s; }
+  /* Cards and chips carry an inline transform from the pager, so press uses the separate scale property and composes with it */
+  .card2, .chip { transition: scale .35s var(--spring); }
+  .card2:not(.cur):active, .chip:active { scale: .97; transition-duration: .08s; }
+  .dragging .card2, .dragging .chip { scale: 1; } /* a swipe is not a press */
+  /* Active chip ring: opacity on a pseudo ring instead of repainting box-shadow every frame */
+  .chip::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1.5px rgba(213,248,160,.7); opacity: var(--t, 0); }
+  .tst { transition: opacity .15s, transform .2s var(--out); } /* exit faster than the .4s spring entrance */
+  .chip b { display: block; font-family: var(--display); font-size: 16px; font-weight: 800; }
+  .chip small { display: block; font-size: 12px; line-height: 1.2; color: var(--sub); }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Home with several alarms: 3 options</h1>
+  <p>Same team, three alarms tomorrow. Swipe sideways, or tap the dots. Press and hold the dots, then drag, to scrub fast. "Practice starts" is info only: it shows on the schedule but does not ring. Use the toggle above each phone to see what members see.</p>
+</div>
+<div class="row3">
+  <div class="choice"><h2><span>1</span>Full pages</h2><p class="d">Each alarm is a whole page: tag, big title, Edit, its own dial. Swipe and the page moves with your finger. Week and nav stay put.</p>
+    <div class="seg" data-for="p1"><span class="knob"></span><button class="on" data-v="e">Editor view</button><button data-v="m">Member view</button></div>
+    <div class="phone" id="p1"></div></div>
+  <div class="choice"><h2><span>2</span>Card carousel</h2><p class="d">Each alarm is a card with its title and dial. The next alarm peeks in from the right, smaller, so you can tell there is more. Tap it to jump.</p>
+    <div class="seg" data-for="p2"><span class="knob"></span><button class="on" data-v="e">Editor view</button><button data-v="m">Member view</button></div>
+    <div class="phone" id="p2"></div></div>
+  <div class="choice"><h2><span>3</span>One dial + filmstrip</h2><p class="d">One big dial that crossfades between alarms. A filmstrip of mini dials shows the whole morning; tap or drag it. Swiping the dial works too.</p>
+    <div class="seg" data-for="p3"><span class="knob"></span><button class="on" data-v="e">Editor view</button><button data-v="m">Member view</button></div>
+    <div class="phone" id="p3"></div></div>
+</div>
+<script>
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.addEventListener("touchstart", () => {}, { passive: true }); // iOS Safari only shows :active press states with a touch listener
+const A = [
+  { t: "Wake up", h: 6, m: 0, rings: true },
+  { t: "Leave for practice", h: 6, m: 45, rings: true },
+  { t: "Practice starts", h: 7, m: 30, rings: false },
+];
+const N = A.length;
+
+// Dates: all three alarms on the day of the next 6:00
+const now = new Date(), base = new Date(now); base.setHours(6, 0, 0, 0); if (base <= now) base.setDate(base.getDate() + 1);
+const dayWord = base.getDate() === now.getDate() ? "Today" : "Tomorrow";
+const at = (a) => { const d = new Date(base); d.setHours(a.h, a.m, 0, 0); return d; };
+const cd = (a) => { const m = Math.max(0, Math.round((at(a) - new Date()) / 60e3)); return `IN ${Math.floor(m / 60)}H ${m % 60}M`; };
+const hm = (a) => `${a.h}:${String(a.m).padStart(2, "0")}`;
+
+// LED digits, same 5x7 font as app.js
+const FONT = { 0: "01110100011001110101110011000101110", 1: "00100011000010000100001000010001110", 2: "01110100010000100010001000100011111",
+  3: "11111000100010000010000011000101110", 4: "00010001100101010010111110001000010", 5: "11111100001111000001000011000101110",
+  6: "00110010001000011110100011000101110", 7: "11111000010001000100010000100001000", 8: "01110100011000101110100011000101110",
+  9: "01110100011000101111000010001001100" };
+const digit = (ch) => { const bits = ch === ":" ? "0010100" : FONT[ch]; return `<div class="dig" style="${ch === ":" ? "--c:1" : ""}">${[...bits].map((b) => `<i class="${b === "1" ? "on" : ""}"></i>`).join("")}</div>`; };
+const led = (text, d = 5, g = 2) => { const [hh, mm] = text.split(":"); return `<div class="led" style="--d:${d}px;--g:${g}px">${[...hh].map((c) => digit(c)).join("")}${digit(":")}${digit(mm[0])}${digit(mm[1])}</div>`; };
+
+// Icons
+const svg = (w, body, sw = 1.8) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const I = {
+  chev: svg(14, '<path d="M6 9.5 12 15.5 18 9.5"/>', 2.4),
+  gear: svg(20, '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 2.3"/>'),
+  pencil: svg(15, '<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/>', 2),
+  bell: svg(13, '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>', 2.2),
+  bellOff: svg(13, '<path d="M8.5 6A6 6 0 0 1 18 11v4M6 10.5V16l-1.5 2H17M10 20.5a2 2 0 0 0 4 0M3 3l18 18"/>', 2.2),
+  home: svg(24, '<path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"/>', 2),
+  cal: svg(24, '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>', 2),
+  set: svg(24, '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 2.3"/>', 2),
+  plus: svg(26, '<path d="M12 5v14M5 12h14"/>', 2.6),
+  alarm: `<svg class="alarmic" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="7" cy="7.6" r="5"/><path d="M7 5v2.8l1.8 1.1M2.2 2.6 3.6 1.4M11.8 2.6 10.4 1.4" stroke-linecap="round"/></svg>`,
+};
+
+// Shared pieces
+const topbar = `<div class="top"><button class="team glass press" data-toast="Team switcher opens here"><span class="tb">WB</span><span class="nm">Westside Basketball</span>${I.chev}</button>
+  <button class="iconbtn glass press" data-toast="Settings" aria-label="Settings">${I.gear}</button></div>`;
+const tag = (a) => a.rings ? `<span class="tag ring">${I.bell}Rings</span>` : `<span class="tag info">${I.bellOff}Info only</span>`;
+const meta = (a) => `<p class="meta2">${tag(a)}<span>${dayWord} · ${hm(a)} AM</span></p>`;
+const bulbs = (s, n = 60, b = 6, inset = 3) => [...Array(n)].map((_, k) => { const r = s / 2 - inset - b / 2, a = (k * 2 * Math.PI) / n;
+  return `<i style="left:${s / 2 - b / 2 + r * Math.sin(a)}px;top:${s / 2 - b / 2 - r * Math.cos(a)}px"></i>`; }).join("");
+const center = (a, i, d) => `<div class="c${a.rings ? "" : " info"}">${led(hm(a), d)}<span class="kicker" data-cd="${i}">${cd(a)}</span></div>`;
+const dial = (a, i, s, d) => `<div class="dl${a.rings ? "" : " info"}" style="--s:${s}px;--info:${a.rings ? 0 : 1}">${bulbs(s)}<div class="face glass">${center(a, i, d)}</div></div>`;
+const monday = new Date(now); monday.setDate(now.getDate() - (now.getDay() + 6) % 7);
+const todayIdx = (now.getDay() + 6) % 7;
+const week = `<div class="week">${["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map((d, i) => { const dt = new Date(monday); dt.setDate(monday.getDate() + i);
+  return `<div class="d${i < 5 ? " has" : ""}${i === todayIdx ? " today" : ""}${i < todayIdx ? " past" : ""}"><small>${d}</small><b>${dt.getDate()}</b>${I.alarm}</div>`; }).join("")}</div>`;
+const dots = `<div class="pdots" role="tablist" aria-label="Alarms">${A.map((a) => `<i aria-label="${a.t}"></i>`).join("")}<span class="bub glass"></span></div>`;
+const nav = `<div class="nav"><div class="bar glass"><button class="tabx on press" aria-label="Home">${I.home}</button><button class="tabx press" data-toast="Schedule has its own options page" aria-label="Schedule">${I.cal}</button><button class="tabx press" data-toast="Settings" aria-label="Settings">${I.set}</button></div>
+  <button class="plus press editor-only" data-toast="New alarm" aria-label="New alarm">${I.plus}</button></div>`;
+const toast = `<div class="tst glass"></div>`;
+
+// The three layouts. html() builds once; render(pos) only moves things (pos = page index, fractional while moving).
+const OPTS = [
+  { // 1. Full pages
+    html: () => `<div class="scr">${topbar}<div class="vp" data-drag="375"><div class="track">${A.map((a, i) => `<section class="pg">${meta(a)}<h3 class="atitle">${a.t}</h3>
+      <div class="ew"><div><button class="edit glass press editor-only" data-edit="${i}">${I.pencil}Edit</button></div></div>${dial(a, i, 262, 5)}</section>`).join("")}</div></div>
+      ${week}<div class="grow"></div>${dots}${nav}</div>${toast}`,
+    render: (el, p) => { el.querySelector(".track").style.transform = `translate3d(${-p * 375}px,0,0)`; },
+  },
+  { // 2. Card carousel: 252px between cards, neighbours shrink to 82% and dim so the next one peeks in from the edge
+    html: () => `<div class="scr">${topbar}<div class="stage2" data-drag="252">${A.map((a, i) => `<div class="card2" data-go="${i}"><div class="hd"><div><p class="meta2">${tag(a)}<span>${dayWord}</span></p><h3 class="atitle">${a.t}</h3></div>
+      <button class="editc glass press editor-only" data-edit="${i}" aria-label="Edit">${I.pencil}</button></div>${dial(a, i, 216, 4)}</div>`).join("")}</div>
+      ${week}<div class="grow"></div>${dots}${nav}</div>${toast}`,
+    render: (el, p) => el.querySelectorAll(".card2").forEach((c, i) => { const d = i - p, ad = Math.min(1, Math.abs(d));
+      c.style.transform = `translate3d(${d * 252}px,0,0) scale(${1 - .18 * ad})`; c.style.opacity = 1 - .55 * ad; c.style.zIndex = 10 - Math.round(Math.abs(d) * 3);
+      c.classList.toggle("cur", Math.abs(d) < .5); }),
+  },
+  { // 3. One dial + filmstrip: the ring stays, the time and title crossfade with a small slide; strip chips are 146px apart
+    html: () => `<div class="scr">${topbar}<div class="h3" data-drag="300"><div class="hstack">${A.map((a) => `<div>${meta(a)}<h3 class="atitle">${a.t}</h3></div>`).join("")}</div>
+      <button class="editc glass press editor-only" data-edit="cur" aria-label="Edit">${I.pencil}</button></div>
+      <div class="dl big" style="--s:244px" data-drag="244">${bulbs(244)}<div class="face glass"><div class="cstack">${A.map((a, i) => center(a, i, 5)).join("")}</div></div></div>
+      ${week}<div class="grow"></div><div class="film" data-drag="146"><div class="frow">${A.map((a, i) => `<button class="chip glass${a.rings ? "" : " info"}" data-go="${i}"><span class="mr">${bulbs(34, 24, 3, 1)}</span><span><b>${hm(a)}</b><small>${a.t}</small></span></button>`).join("")}</div></div>
+      ${dots}${nav}</div>${toast}`,
+    render: (el, p) => {
+      const fade = (n, i, dx) => { const d = i - p; n.style.opacity = Math.max(0, 1 - Math.abs(d) * 1.6); n.style.transform = `translate3d(${d * dx}px,0,0)`; };
+      el.querySelectorAll(".hstack > div").forEach((n, i) => fade(n, i, 70));
+      el.querySelectorAll(".cstack .c").forEach((n, i) => fade(n, i, 40));
+      el.querySelector(".big").style.setProperty("--info", Math.max(0, 1 - Math.abs(2 - p)));
+      el.querySelector(".frow").style.transform = `translate3d(${-(p * 146 + 68)}px,0,0)`;
+      el.querySelectorAll(".chip").forEach((c, i) => { const t = Math.max(0, 1 - Math.abs(i - p));
+        c.style.setProperty("--t", t); c.style.transform = `scale(${.9 + .1 * t})`; });
+    },
+  },
+];
+
+// Page dots morph continuously with pos: the active one stretches and turns lime
+function renderDots(el, p) {
+  el.querySelectorAll(".pdots i").forEach((d, i) => { const t = Math.max(0, 1 - Math.abs(i - p));
+    d.style.width = `${6 + 14 * t}px`;
+    d.style.background = `rgba(${255 - 42 * t},${255 - 7 * t},${255 - 95 * t},${.25 + .75 * t})`; });
+}
+
+// Spring on the page index. Critically damped by default; a little bounce only after a flick.
+// Interruptible: grab() stops it where it is and the next drag starts from that live value.
+function spring(render) {
+  const s = { pos: 0, v: 0, target: 0, ratio: 1, raf: 0, last: 0, dragAt: 0 };
+  const K = 230; // about 0.4 s response
+  function step(t) {
+    const dt = Math.min(.032, s.last ? (t - s.last) / 1000 : .016); s.last = t;
+    s.v += (-K * (s.pos - s.target) - 2 * s.ratio * Math.sqrt(K) * s.v) * dt; s.pos += s.v * dt;
+    if (Math.abs(s.v) < .003 && Math.abs(s.pos - s.target) < .001) { s.pos = s.target; s.v = 0; s.raf = 0; render(s.pos); return; }
+    render(s.pos); s.raf = requestAnimationFrame(step);
+  }
+  s.grab = () => { cancelAnimationFrame(s.raf); s.raf = 0; s.v = 0; };
+  s.set = (p) => { s.pos = p; render(p); };
+  s.to = (t, v, bouncy) => {
+    s.target = Math.max(0, Math.min(N - 1, t)); if (v != null) s.v = v; s.ratio = bouncy ? .8 : 1;
+    if (RM) { s.grab(); s.set(s.target); return; } // reduced motion: no slide, just land
+    if (!s.raf) { s.last = 0; s.raf = requestAnimationFrame(step); }
+  };
+  return s;
+}
+// Apple's rubber band past the first and last page
+const rb = (x) => (x * .55) / (x * .55 + 1);
+const rubber = (p) => p < 0 ? -rb(-p) : p > N - 1 ? N - 1 + rb(p - N + 1) : p;
+
+// Horizontal drag: 1:1 with the finger (unit = px per page), velocity from the last 100 ms, projected landing, one page per flick
+function drag(el, unit, s) {
+  let g = null;
+  el.addEventListener("pointerdown", (e) => { if (e.button) return; s.grab(); g = { x: e.clientX, y: e.clientY, p: s.pos, on: false, id: e.pointerId, h: [[e.clientX, e.timeStamp]] }; });
+  el.addEventListener("pointermove", (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.on) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      if (Math.abs(dy) > Math.abs(dx)) { g = null; s.to(Math.round(s.pos)); return; }
+      g.on = true; g.x = e.clientX; el.setPointerCapture(e.pointerId); el.classList.add("dragging");
+    }
+    g.h.push([e.clientX, e.timeStamp]); if (g.h.length > 8) g.h.shift();
+    s.set(rubber(g.p - (e.clientX - g.x) / unit));
+  });
+  const end = (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const d = g; g = null;
+    if (!d.on) { if (s.pos !== Math.round(s.pos)) s.to(Math.round(s.pos)); return; }
+    el.classList.remove("dragging"); s.dragAt = performance.now();
+    const recent = d.h.filter(([, t]) => e.timeStamp - t < 100);
+    const vx = recent.length && e.timeStamp > recent[0][1] ? (e.clientX - recent[0][0]) / ((e.timeStamp - recent[0][1]) / 1000) : 0;
+    const v = -vx / unit, from = Math.round(d.p);
+    s.to(Math.max(from - 1, Math.min(from + 1, Math.round(s.pos + v * .18))), v, Math.abs(vx) > 400);
+  };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+}
+
+// Dots: tap jumps to the nearest dot. Hold 200 ms (or start dragging) to scrub: dots spread out and a label follows your finger.
+function scrubber(el, s) {
+  const wrap = el.querySelector(".pdots"), bub = wrap.querySelector(".bub");
+  let g = null;
+  const pick = (x) => {
+    const ds = [...wrap.querySelectorAll("i")], r = wrap.getBoundingClientRect();
+    let best = 0, bd = 1e9; ds.forEach((d, i) => { const b = d.getBoundingClientRect(), dd = Math.abs(b.left + b.width / 2 - x); if (dd < bd) { bd = dd; best = i; } });
+    if (best !== s.target) s.to(best);
+    bub.innerHTML = `${A[best].t}<small>${hm(A[best])}</small>`;
+    bub.style.left = `${Math.max(0, Math.min(r.width, x - r.left))}px`;
+  };
+  const enter = () => { if (!g) return; g.scrub = true; wrap.classList.add("scrub"); pick(g.lx); };
+  wrap.addEventListener("pointerdown", (e) => { wrap.setPointerCapture(e.pointerId); g = { x: e.clientX, lx: e.clientX, scrub: false, t: setTimeout(enter, 200) }; });
+  wrap.addEventListener("pointermove", (e) => {
+    if (!g) return; g.lx = e.clientX;
+    if (!g.scrub && Math.abs(e.clientX - g.x) > 8) { clearTimeout(g.t); enter(); }
+    if (g.scrub) pick(e.clientX);
+  });
+  const end = (e) => { if (!g) return; clearTimeout(g.t); if (!g.scrub) pick(e.clientX); g = null; wrap.classList.remove("scrub"); };
+  wrap.addEventListener("pointerup", end); wrap.addEventListener("pointercancel", end);
+}
+
+function setup(k) {
+  const el = document.getElementById("p" + (k + 1)), o = OPTS[k];
+  el.innerHTML = o.html();
+  const s = spring((p) => { o.render(el, p); renderDots(el, p); });
+  el.querySelectorAll("[data-drag]").forEach((n) => drag(n, +n.dataset.drag, s));
+  scrubber(el, s);
+  s.set(0);
+  let tt;
+  const say = (msg) => { const t = el.querySelector(".tst"); t.textContent = msg; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1400); };
+  el.addEventListener("click", (e) => {
+    if (performance.now() - s.dragAt < 250) return; // the end of a swipe is not a tap
+    const ed = e.target.closest("[data-edit]");
+    if (ed) { const i = ed.dataset.edit === "cur" ? Math.round(s.pos) : +ed.dataset.edit; return say(`Edit "${A[i].t}"`); }
+    const go = e.target.closest("[data-go]"); if (go && +go.dataset.go !== Math.round(s.pos)) return s.to(+go.dataset.go);
+    const t = e.target.closest("[data-toast]"); if (t) say(t.dataset.toast);
+  });
+}
+[0, 1, 2].forEach(setup);
+
+// Editor / Member toggles
+document.querySelectorAll(".seg").forEach((seg) => seg.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const m = b.dataset.v === "m";
+  seg.classList.toggle("m", m); seg.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  document.getElementById(seg.dataset.for).classList.toggle("member", m);
+}));
+
+// Countdowns stay live
+setInterval(() => document.querySelectorAll("[data-cd]").forEach((n) => { n.textContent = cd(A[+n.dataset.cd]); }), 30e3);
+</script>
+</body>
+</html>

@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clique: ringing and everyone's up, 3 options</title>
+<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="../zz.css">
+<style>
+  /* Page shell: same format as week-options.html */
+  html, body { height: auto; overflow: auto; display: block; background: #0a0a0a; }
+  body { padding: 36px 28px 80px; }
+  .intro h1 { font-family: var(--display); font-size: 34px; letter-spacing: -.02em; }
+  .intro p { color: var(--sub); margin-top: 8px; font-size: 16px; max-width: 70ch; }
+  .bar { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
+  .bar .btn { width: auto; padding: 12px 22px; font-size: 15px; }
+  .bar .btn.on { background: var(--lime); color: var(--lime-ink); box-shadow: none; }
+  .row3 { display: flex; gap: 40px; flex-wrap: wrap; margin-top: 30px; }
+  .choice { display: flex; flex-direction: column; gap: 12px; }
+  .choice h2 { font-family: var(--display); font-size: 20px; } .choice h2 span { color: var(--lime); margin-right: 6px; }
+  .choice p.d { color: var(--sub); font-size: 14px; max-width: 375px; line-height: 1.4; min-height: 98px; }
+  .ctl { display: flex; justify-content: center; margin-top: 8px; }
+  .ctl .btn { width: auto; padding: 12px 30px; font-size: 15px; }
+
+  /* Phone: black behind so the card in option 3 has a backdrop */
+  .phone { position: relative; width: 375px; height: 760px; border-radius: 44px; overflow: hidden; background: #000; isolation: isolate;
+    box-shadow: 0 0 0 8px #161616, 0 0 0 9px #2c2c2c, 0 24px 60px rgba(0,0,0,.6); -webkit-user-select: none; user-select: none; }
+
+  /* Home stand-in under the ringing screen (revealed by X or swipe down) */
+  .home { position: absolute; inset: 0; padding: 84px 24px 30px; display: flex; flex-direction: column; align-items: center; gap: 12px; background: var(--bg); }
+  .home .htitle { font-family: var(--display); font-weight: 800; font-size: 32px; letter-spacing: -.02em; }
+  .home .hled { margin: 18px 0 4px; }
+  .live { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 24px; font-size: 15px; transition: background .4s, color .4s; }
+  .live b { font-weight: 600; }
+  .live .ldot { width: 8px; height: 8px; border-radius: 4px; background: var(--gold); transition: background .4s; }
+  .live.ok { background: var(--lime); color: var(--lime-ink); }
+  .live.ok .ldot { background: var(--lime-ink); }
+  .hnote { text-align: center; }
+
+  .drag { position: absolute; inset: 0; z-index: 1; will-change: transform; }
+  .scr { position: absolute; inset: 0; border-radius: 44px; background: var(--bg); padding: 22px 20px 26px; display: flex; flex-direction: column;
+    overflow: hidden; isolation: isolate; transform-origin: 50% 0; transition: transform .55s var(--spring), border-radius .55s var(--spring), color .45s ease; }
+  .scr::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(170px 170px at 50% 275px, rgba(255,255,255,.06), transparent), repeating-linear-gradient(to bottom, rgba(255,255,255,.022) 0 1px, transparent 1px 6px); }
+  /* Option 3: after you slide, the screen becomes a card you can pull down (iOS sheet scale) */
+  .scr.card { transform: translateY(14px) scale(.955); border-radius: 38px; touch-action: none; cursor: grab; }
+
+  /* Green layer sits behind the content and in front of the dark background */
+  .green { position: absolute; inset: 0; z-index: -1; background: var(--lime); visibility: hidden; pointer-events: none; }
+  .green.go { visibility: visible; }
+  .green .crest { position: absolute; left: 0; top: -22px; width: 200%; height: 24px; animation: crest 1.1s linear infinite; }
+  @keyframes crest { to { transform: translateX(-50%); } }
+  @property --a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+  .o2 .green.go { background: conic-gradient(from 0deg at 50% var(--cy), var(--lime) var(--a), transparent calc(var(--a) + .5deg)); animation: sweep .85s cubic-bezier(.45,0,.2,1) forwards; }
+  @keyframes sweep { to { --a: 361deg; } }
+
+  .grab2 { position: absolute; top: 8px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: rgba(255,255,255,.3); opacity: 0; transition: opacity .3s, background .45s; }
+  .card .grab2 { opacity: 1; }
+  .x { position: absolute; top: 18px; right: 18px; z-index: 3; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; background: rgba(255,255,255,.1);
+    opacity: 0; transform: scale(.8); pointer-events: none; transition: opacity .25s ease, transform .4s var(--spring), background .45s; }
+  .afteron .x { opacity: 1; transform: none; pointer-events: auto; }
+  .x:active { transform: scale(.92); transition-duration: .08s; }
+
+  /* Ringing: only the alarm title, big */
+  .atitle { font-family: var(--display); font-weight: 800; font-size: 38px; letter-spacing: -.02em; line-height: 1.05; text-align: center; margin-top: 26px; }
+  .dialw { align-self: center; margin-top: 52px; position: relative; }
+  .o3 .dialw { transform-origin: 50% 100%; }
+  .ring { position: relative; width: 270px; height: 270px; }
+  .ring > i.b { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.09); transition: background .4s ease, box-shadow .4s ease; }
+  .ring > i.b.on { background: #fff; box-shadow: 0 0 4px rgba(255,255,255,.35); }
+  .ring.flash > i.b { background: rgba(255,255,255,.6); transition-duration: .05s; }
+  .ring > i.b.sw { background: var(--lime); box-shadow: 0 0 6px rgba(213,248,160,.8); }
+  .wv { position: absolute; left: -60px; top: -60px; width: 390px; height: 390px; pointer-events: none; transition: opacity .8s ease; }
+  .allup .wv { opacity: 0; }
+  .wave { position: absolute; inset: 36px; border-radius: 50%; border: 2px solid var(--lime); opacity: 0; pointer-events: none; }
+  .face { position: absolute; inset: 36px; border-radius: 50%; display: grid; place-items: center; transition: background .45s, border-color .45s, box-shadow .45s; }
+  .c { display: grid; place-items: center; }
+  .cl, .cg { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 10px; transition: opacity .3s ease, transform .45s var(--spring); }
+  .cg { opacity: 0; transform: scale(.85); }
+  .cg b { font-family: var(--display); font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+  .cg path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .cdone .cl { opacity: 0; transform: scale(.9); }
+  .cdone .cg { opacity: 1; transform: none; }
+  .cdone .cg path { animation: draw .35s .15s cubic-bezier(.65,0,.35,1) forwards; }
+  .ck { color: var(--lime); }
+  .afteron .ck { color: var(--sub); }
+  .wait { display: flex; gap: 8px; }
+  .wait .av { width: 28px; height: 28px; font-size: 10px; }
+
+  .chips { position: absolute; inset: 0; pointer-events: none; }
+  .chip { position: absolute; width: 28px; height: 28px; animation: chipPop .5s cubic-bezier(.34,1.56,.64,1) both; }
+  @keyframes chipPop { from { transform: scale(.4); opacity: 0; } }
+  .chip .av { width: 28px; height: 28px; font-size: 10px; box-shadow: 0 0 0 3px var(--bg); transition: background .35s, color .35s, box-shadow .45s; }
+  .chip.landing { visibility: hidden; animation: none; }
+  .chip.landed { animation: landed .5s cubic-bezier(.34,1.56,.64,1); }
+  .chip.landed .av { animation: ring 1s ease-out; }
+  .flyer .fini { font-size: 22px; }
+
+  .upline { text-align: center; font-size: 16px; color: var(--sub); margin-top: 52px; min-height: 22px; }
+  .upline b { color: #fff; font-weight: 600; transition: color .45s; }
+
+  /* Who's up list: collapses to "3 of 3 up" with a chevron */
+  .who { margin-top: 10px; }
+  .rowsw { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .5s var(--spring); }
+  .who.open .rowsw { grid-template-rows: 1fr; }
+  .rowsin { overflow: hidden; min-height: 0; padding: 0 4px; }
+  .o3 .rowsin { background: rgba(255,255,255,.06); border-radius: 18px; padding: 0 14px; transition: background .45s; }
+  .rowsin .row { padding: 10px 0; }
+  .rowsin.reveal .row { animation: rowIn .45s var(--spring) both; }
+  .rowsin.reveal .row:nth-child(2) { animation-delay: 40ms; } .rowsin.reveal .row:nth-child(3) { animation-delay: 80ms; }
+  .sum { display: none; align-items: center; gap: 6px; margin: 0 auto; min-height: 44px; padding: 0 14px; font-size: 15px; font-weight: 600; }
+  .sum svg { transition: transform .4s var(--spring); }
+  .who.open .sum svg { transform: rotate(180deg); }
+  .allup .sum { display: flex; animation: stageIn .4s .2s ease-out both; }
+  .allup .upline { display: none; }
+  .allup .who { margin-top: 40px; }
+
+  .hint { position: absolute; left: 0; right: 0; bottom: 30px; text-align: center; display: none; }
+  .o3 .afteron .hint { display: block; animation: stageIn .4s .3s ease-out both; }
+  .allup .hint { display: none !important; }
+  .nextb { position: absolute; left: 20px; right: 20px; bottom: 26px; width: auto; display: none; }
+  .allup .nextb { display: flex; animation: stageIn .4s .45s ease-out both; box-shadow: inset 0 0 0 1.5px rgba(29,42,12,.35); }
+
+  .slp { position: absolute; left: 20px; right: 20px; bottom: 26px; transition: opacity .25s ease-in; }
+  .slp.gone { opacity: 0; pointer-events: none; }
+  .slp .slider { margin-top: 0; }
+
+  /* Everyone's up: whole screen lime, dark ink on top */
+  .allup { color: var(--lime-ink); }
+  .allup .upline b { color: var(--lime-ink); }
+  .allup .ring > i.b { background: rgba(29,42,12,.14); box-shadow: none; }
+  .allup .ring > i.b.on, .allup .ring > i.b.sw { background: rgba(29,42,12,.5); }
+  .allup .face { background: rgba(255,255,255,.3); border-color: rgba(29,42,12,.12); box-shadow: none; }
+  .allup .chip .av { background: var(--lime-ink); color: var(--lime); box-shadow: 0 0 0 3px var(--lime); }
+  .allup .row { border-color: rgba(29,42,12,.14); }
+  .allup .row .tm, .allup .row .rank, .allup .row .nm small { color: rgba(29,42,12,.6); }
+  .allup .row .av.up { background: var(--lime-ink); color: var(--lime); }
+  .allup .x { background: rgba(29,42,12,.1); }
+  .allup .grab2 { background: rgba(29,42,12,.3); }
+  .o3 .allup .rowsin { background: rgba(29,42,12,.06); }
+
+  /* Micro-interactions */
+  :root { --out: cubic-bezier(.23, 1, .32, 1); }
+  .upline b, .ltxt b { display: inline-block; } /* so the count can tick with a transform */
+  /* Thumb grows a touch while held. Position uses the translate property so this scale stays centred on the thumb. */
+  .slider .thumb { transition: scale .2s var(--spring); }
+  .slider .thumb.held { scale: 1.06; }
+  .slp { transition: opacity .2s var(--out); }
+</style>
+</head>
+<body>
+<label class="hap" id="hap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+<div class="intro">
+  <h1>Ringing and everyone's up: 3 options</h1>
+  <p>Each phone rings, two teammates wake, you slide to stop, then you watch the last one get up and the screen turns green. If you leave a phone alone it slides itself. The sound waves around the dial go still where each person wakes. Sound and vibration come from the phone you touched last.</p>
+  <div class="bar"><button class="btn ghost" id="snd" aria-pressed="false">Play with sound</button></div>
+</div>
+<div class="row3" id="row"></div>
+<script>
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.addEventListener("touchstart", () => {}, { passive: true }); // iOS Safari only shows :active press states with a touch listener
+// zz phase from the page clock, so avatars rebuilt by render() keep drifting instead of restarting (37.8 s = both zz cycles line up)
+const zzPhase = () => `--zz-delay:-${((performance.now() / 1000) % 37.8).toFixed(2)}s`;
+const TAU = Math.PI * 2;
+
+// ---------- LED digits (from app.js) ----------
+const FONT = { 0: "01110100011001110101110011000101110", 1: "00100011000010000100001000010001110", 2: "01110100010000100010001000100011111",
+  3: "11111000100010000010000011000101110", 4: "00010001100101010010111110001000010", 5: "11111100001111000001000011000101110",
+  6: "00110010001000011110100011000101110", 7: "11111000010001000100010000100001000", 8: "01110100011000101110100011000101110",
+  9: "01110100011000101111000010001001100" };
+const digit = (ch) => `<div class="dig" style="${ch === ":" ? "--c:1" : ""}">${[...(ch === ":" ? "0010100" : FONT[ch])].map((b) => `<i class="${b === "1" ? "on" : ""}"></i>`).join("")}</div>`;
+const led = (text, d, g) => `<div class="led" style="--d:${d}px;--g:${g}px">${[...text].map(digit).join("")}</div>`;
+
+// ---------- haptics (iOS switch-checkbox trick from app.js + vibrate) ----------
+const hap = document.getElementById("hap");
+function haptic(p = 12) { try { hap.click(); } catch {} try { navigator.vibrate?.(p); } catch {} }
+
+// ---------- sound: original marimba-like ringtone, through an analyser that drives the waves ----------
+let actx = null, master = null, analyser = null, freq = null, soundOn = false, focus = 0;
+function marimba(f, t, vel = 1) {
+  // body: sine with a fast exponential decay; bar overtone near 4x that dies in ~80 ms (the wooden "tock")
+  [[f, .5 * vel, .55], [f * 3.93, .14 * vel, .08], [f * 2, .05 * vel, .2]].forEach(([fr, g, d]) => {
+    const o = actx.createOscillator(), a = actx.createGain();
+    o.type = "sine"; o.frequency.value = fr;
+    a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .004); a.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(a).connect(master); o.start(t); o.stop(t + d + .05);
+  });
+}
+// One bar per second; the burst bar (every 3 s) gets a longer phrase. [offset s, Hz, velocity]
+const TUNES = [
+  { n: [[0, 523, 1], [.18, 659, .8], [.36, 784, .9], [.54, 659, .7]], big: [[0, 523, 1], [.14, 659, .9], [.28, 784, 1], [.42, 1047, 1], [.6, 784, .8], [.74, 1047, 1]] },
+  { n: [[0, 587, 1], [.25, 880, .8], [.5, 740, .8]], big: [[0, 440, 1], [.12, 587, 1], [.24, 740, 1], [.36, 880, 1], [.48, 1175, 1], [.72, 880, .9]] },
+  { n: [[0, 880, .9], [.1, 880, .7], [.4, 659, .8]], big: [[0, 880, 1], [.09, 880, .8], [.18, 880, 1], [.4, 1109, 1], [.49, 1109, .8], [.58, 1319, 1]] },
+];
+function chime() { const t = actx.currentTime; [784, 988, 1175, 1568].forEach((f, i) => marimba(f, t + i * .09, .9)); }
+document.getElementById("snd").addEventListener("click", (e) => {
+  if (!actx) {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    master = actx.createGain(); master.gain.value = .5;
+    analyser = actx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = .6;
+    freq = new Uint8Array(analyser.frequencyBinCount);
+    master.connect(analyser); analyser.connect(actx.destination);
+  }
+  actx.resume();
+  soundOn = !soundOn;
+  e.currentTarget.classList.toggle("on", soundOn); e.currentTarget.setAttribute("aria-pressed", soundOn);
+  e.currentTarget.textContent = soundOn ? "Sound on" : "Play with sound";
+});
+
+// ---------- markup ----------
+const OPTS = [
+  ["Bell rattle", "The dial rattles like an old bell clock, with a big swing every 3 s. Thin sound bars ring the dial. After you slide, the team list sits under the dial. When the last person is up, green fills the circle, then blooms out to the edges."],
+  ["Shockwave", "A shudder plus a punch every 3 s that throws a ring of light off the dial. Sound ripples spread out. After you slide, sleepers wait inside the dial and jump onto the ring when they wake. The bulbs sweep green, then the screen fills like a clock hand."],
+  ["Table buzz", "The dial hops like a phone buzzing on a table and the slider nudges right to show the way. One wobbling line traces the sound. After you slide, the screen turns into a card you can pull down to home. Green rises from the bottom like a fill wave."],
+];
+const xSvg = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>`;
+const chev = `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>`;
+const arrow = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1d2a0c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+const check = (s, c = "#1d2a0c") => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.5 10 17 19 7"/></svg>`;
+const crest = `<svg class="crest" viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path fill="#d5f8a0" d="M0 12 Q12.5 0 25 12 T50 12 T75 12 T100 12 T125 12 T150 12 T175 12 T200 12 V24 H0Z"/></svg>`;
+const bulbs = [...Array(60)].map((_, i) => { const a = i * 6 * Math.PI / 180; return `<i class="b" style="left:${132 + 125 * Math.sin(a)}px;top:${132 - 125 * Math.cos(a)}px"></i>`; }).join("");
+const zz = `<span class="zz"><i>z</i><i>z</i><i>z</i></span>`;
+
+const tpl = (k) => `
+<div class="home">
+  <p class="kicker">Next alarm</p>
+  <h3 class="htitle">Leave for practice</h3>
+  <div class="hled">${led("6:45", 7, 2)}</div>
+  <p class="small">In 41 min</p>
+  <div class="live glass"><span class="ldot"></span><span class="ltxt"></span></div>
+  <p class="small hnote">Home stand-in. The pill is the Live Activity.</p>
+</div>
+<div class="drag"><div class="scr">
+  <div class="green">${k === 2 ? crest : ""}</div>
+  <span class="grab2"></span>
+  <button class="x" aria-label="Close">${xSvg}</button>
+  <h1 class="atitle">Morning lift</h1>
+  <div class="dialw"><div class="ring"><canvas class="wv" width="390" height="390"></canvas>${bulbs}<span class="wave"></span>
+    <div class="face glass"><div class="c">
+      <div class="cl">${led("6:00", 5, 2)}<span class="kicker ck">Ringing</span><div class="wait"></div></div>
+      <div class="cg">${check(30, "currentColor")}<b>Everyone's up</b></div>
+    </div></div>
+    <div class="chips"></div></div></div>
+  <p class="upline tnum" aria-live="polite"></p>
+  <div class="who"><button class="sum press" aria-expanded="false"><span class="sumt">3 of 3 up</span>${chev}</button><div class="rowsw"><div class="rowsin"></div></div></div>
+  <p class="hint small">Swipe down for home</p>
+  <button class="btn nextb press">See next alarm</button>
+  <div class="slp"><div class="slw"><div class="slider glass"><div class="fill"></div><span class="txt">Slide to stop</span><div class="thumb">${arrow}</div></div></div></div>
+</div></div>`;
+
+// ---------- one phone ----------
+const N = 120; // wave bins around the circle, 3 degrees each
+function mount(root, k) {
+  root.innerHTML = tpl(k);
+  const q = (s) => root.querySelector(s);
+  const scr = q(".scr"), drag = q(".drag"), dialw = q(".dialw"), ring = q(".ring"), chips = q(".chips"), upline = q(".upline"),
+    who = q(".who"), rowsin = q(".rowsin"), slp = q(".slp"), slw = q(".slw"), slider = q(".slider"), thumb = q(".thumb"), fill = q(".fill"),
+    txt = q(".txt"), home = q(".home"), green = q(".green"), wait = q(".wait"), ck = q(".ck"), live = q(".live"), wave = q(".wave"),
+    cv = q(".wv"), sum = q(".sum");
+  const bulbEls = [...ring.querySelectorAll(".b")];
+  const team = [
+    { id: "mk", name: "Maya Kim", ini: "MK", at: null },
+    { id: "jr", name: "Jordan Reyes", ini: "JR", at: null },
+    { id: "me", name: "You", ini: "SL", at: null },
+  ];
+  const me = team[2];
+  let greenAt = 0, phase = "ring", alive = true, raf = 0, lit = 0, lastBeat = 0, amp = 1, slAmp = 1, burstAt = -9, lastTouch = -99, closed = false;
+  const timers = [];
+  const later = (fn, ms) => timers.push(setTimeout(() => alive && fn(), ms));
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  const t0 = performance.now(), T = () => (performance.now() - t0) / 1000;
+  const upN = () => team.filter((p) => p.at != null).length;
+  const clockAt = (s) => `6:${String(Math.floor(s / 2)).padStart(2, "0")}`; // demo time: 1 s here = 30 s of morning
+  const mine = () => focus === k;
+
+  // A small spring integrator (same constants as app.js mountSlider). Drag 1:1, then hand velocity to the spring.
+  const mkSpring = (draw) => {
+    const s = { x: 0, v: 0, raf: 0 };
+    s.to = (target, K = 420, Z = .8, onRest) => {
+      cancelAnimationFrame(s.raf);
+      if (RM) { s.x = target; s.v = 0; draw(); onRest?.(); return; }
+      let tp = performance.now();
+      const step = (t) => {
+        if (!alive) return;
+        const dt = Math.min(.032, (t - tp) / 1000); tp = t;
+        s.v += (-K * (s.x - target) - 2 * Z * Math.sqrt(K) * s.v) * dt; s.x += s.v * dt; draw();
+        if (Math.abs(s.x - target) < .3 && Math.abs(s.v) < 4) { s.x = target; s.v = 0; draw(); onRest?.(); return; }
+        s.raf = requestAnimationFrame(step);
+      };
+      s.raf = requestAnimationFrame(step);
+    };
+    s.stop = () => cancelAnimationFrame(s.raf);
+    return s;
+  };
+
+  // ---------- slide to stop ----------
+  const max = slider.clientWidth - 72;
+  const S = mkSpring(() => { thumb.style.translate = `${S.x}px 0`; fill.style.width = `${Math.max(0, S.x) + 60}px`; txt.style.opacity = Math.max(0, 1 - S.x / (max * .45)); });
+  let dragging = false, grabX = 0, lastX = 0, lastT = 0, armed = false, done = false;
+  slider.addEventListener("pointerdown", (e) => {
+    if (done) return;
+    const r = thumb.getBoundingClientRect(); if (e.clientX < r.left - 12 || e.clientX > r.right + 12) return;
+    dragging = true; lastTouch = T(); S.stop(); slider.setPointerCapture(e.pointerId);
+    grabX = e.clientX - S.x; lastX = e.clientX; lastT = e.timeStamp; S.v = 0;
+    thumb.classList.add("held");
+  });
+  slider.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    let nx = e.clientX - grabX;
+    if (nx < 0) nx /= 3; if (nx > max) nx = max + (nx - max) / 4; // rubber band at both ends
+    S.v = ((e.clientX - lastX) / Math.max(1, e.timeStamp - lastT)) * 1000; lastX = e.clientX; lastT = e.timeStamp;
+    S.x = nx; thumb.style.translate = `${S.x}px 0`; fill.style.width = `${Math.max(0, S.x) + 60}px`; txt.style.opacity = Math.max(0, 1 - S.x / (max * .45));
+    const a = S.x > max * .92; if (a !== armed) { armed = a; haptic(); }
+  });
+  const release = () => {
+    if (!dragging) return; dragging = false; lastTouch = T();
+    thumb.classList.remove("held");
+    const projected = S.x + (S.v / 1000) * .998 / (1 - .998) * .25; // flick projection, as in app.js
+    if (S.x > max * .92 || (projected > max && S.x > max * .5)) finish(420, .8);
+    else S.to(0);
+  };
+  slider.addEventListener("pointerup", release); slider.addEventListener("pointercancel", release);
+  function finish(K, Z) {
+    done = true;
+    S.to(max, K, Z, () => { slider.classList.add("done"); thumb.innerHTML = check(26); haptic(18); later(slid, 120); });
+  }
+  const nudge = () => { if (!dragging && !done && S.x === 0 && !RM) { S.v = 420; S.to(0, 260, .7); } };
+
+  // ---------- chips on the ring + waveform freezing ----------
+  const vals = new Float32Array(N), frozen = new Array(N).fill(null);
+  function freezeAt(deg) {
+    const c = Math.round(deg / 3), t = T();
+    for (let d = -5; d <= 5; d++) { const i = ((c + d) % N + N) % N; if (!frozen[i]) frozen[i] = { v: vals[i], at: t }; }
+  }
+  function addChip(p, opts = {}) {
+    const prev = Math.max(-99, ...[...chips.children].map((c) => +c.dataset.deg));
+    let deg = Math.min(354, p.at * 12); if (deg < prev + 14) deg = prev + 14; // beads in wake order, never overlapping
+    const rad = deg * Math.PI / 180, c = document.createElement("div");
+    c.className = "chip" + (opts.landing ? " landing" : ""); c.dataset.deg = deg;
+    c.style.left = `${121 + 125 * Math.sin(rad)}px`; c.style.top = `${121 - 125 * Math.cos(rad)}px`;
+    c.innerHTML = `<span class="av${opts.gray ? "" : " up"}">${p.ini}</span>`;
+    chips.appendChild(c);
+    if (!opts.landing) freezeAt(deg);
+    return c;
+  }
+
+  function wake(p) {
+    if (p.at != null) return;
+    p.at = T();
+    const w = wait.querySelector(`[data-id="${p.id}"]`);
+    if (k === 1 && w && !RM) { // option 2: the sleeper jumps out of the dial onto the ring
+      const a = w.getBoundingClientRect(), c = addChip(p, { gray: true }), b = c.getBoundingClientRect();
+      c.style.animation = "none";
+      c.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px)` }, { transform: "none" }], { duration: 650, easing: "cubic-bezier(.34,1.3,.64,1)" });
+      later(() => c.firstChild.classList.add("up"), 250);
+    } else addChip(p);
+    if (mine()) haptic(20);
+    render(p.id);
+    if (upN() === 3) later(goGreen, 800);
+  }
+
+  // ---------- render text bits ----------
+  const row = (p, i, isNew) => `<div class="row${isNew ? " new" : ""}"><span class="rank">${i >= 0 ? i + 1 : ""}</span>${i >= 0
+    ? `<span class="av up">${p.ini}</span>` : `<span class="av asleep" style="${zzPhase()}">${p.ini}${zz}</span>`}
+    <span class="nm">${p.name}${i < 0 ? "<small>Still asleep</small>" : i === 0 ? "<small>First up</small>" : ""}</span><span class="tm${i === 0 ? " first" : ""}">${i >= 0 ? clockAt(p.at) : ""}</span></div>`;
+  let shownN = 0;
+  const tickUp = (b) => { if (!RM && b) b.animate([{ transform: "translateY(7px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.23,1,.32,1)" }); };
+  function render(newId) {
+    const n = upN(), sleepers = team.filter((p) => p.at == null), ups = team.filter((p) => p.at != null).sort((a, b) => a.at - b.at);
+    upline.innerHTML = `<b>${n}</b> of 3 up` + (k === 1 && phase === "after" && sleepers.length ? ` · waiting on ${sleepers.map((p) => p.name.split(" ")[0]).join(", ")}` : "");
+    ck.textContent = phase === "ring" ? "Ringing" : "You're up";
+    rowsin.innerHTML = [...ups.map((p, i) => row(p, i, p.id === newId)), ...sleepers.map((p) => row(p, -1))].join("");
+    wait.innerHTML = k === 1 && phase === "after" ? sleepers.map((p) => `<span class="av asleep" data-id="${p.id}" style="${zzPhase()}">${p.ini}${zz}</span>`).join("") : "";
+    q(".ltxt").innerHTML = n === 3 ? "Morning lift: <b>Everyone's up</b>" : `Morning lift: <b>${n} of 3 up</b>`;
+    live.classList.toggle("ok", n === 3);
+    if (n !== shownN) { if (shownN || n) { tickUp(upline.querySelector("b")); tickUp(q(".ltxt b")); } shownN = n; } // count ticks up, never jumps
+  }
+
+  // ---------- you slid ----------
+  async function slid() {
+    if (phase !== "ring") return;
+    phase = "after"; me.at = T();
+    const chip = addChip(me, { landing: true });
+    later(() => wake(team[1]), Math.max(6 - T(), 3.6) * 1000); // Jordan is the last one up
+    // The check mark on the thumb flies into your chip (simplified flyHome from app.js)
+    const pr = root.getBoundingClientRect(), r0 = thumb.getBoundingClientRect(), f = document.createElement("div");
+    f.className = "flyer";
+    f.style.cssText = `left:${r0.left - pr.left}px;top:${r0.top - pr.top}px;width:${r0.width}px;height:${r0.height}px`;
+    f.innerHTML = `<span class="fcheck">${check(28)}</span><span class="fini">${me.ini}</span>`;
+    root.appendChild(f); thumb.style.visibility = "hidden"; slp.classList.add("gone");
+    if (!RM) await f.animate([{ transform: "scale(1)" }, { transform: "scale(1.12)" }, { transform: "scale(.94)" }], { duration: 260, easing: "ease-in-out" }).finished;
+    f.classList.add("morph"); await pause(RM ? 0 : 160);
+    if (!alive) return;
+    const tr = chip.getBoundingClientRect(), dx = tr.left - r0.left, dy = tr.top - r0.top, sc = tr.width / r0.width;
+    await f.animate([{ transform: "translate(0,0) scale(1)" }, { transform: `translate(${dx * .45 + 30}px,${dy * .55}px) scale(${(1 + sc) / 2})`, offset: .55 },
+      { transform: `translate(${dx}px,${dy}px) scale(${sc})` }], { duration: RM ? 1 : 650, easing: "cubic-bezier(.32,.72,0,1)", fill: "forwards" }).finished;
+    if (!alive) return;
+    f.remove(); chip.classList.remove("landing"); chip.classList.add("landed"); freezeAt(+chip.dataset.deg); haptic();
+    // the waiting state for each option
+    scr.classList.add("afteron"); render();
+    if (k !== 1) { rowsin.classList.add("reveal"); who.classList.add("open"); sum.setAttribute("aria-expanded", "true"); later(() => rowsin.classList.remove("reveal"), 700); }
+    if (k === 2) { scr.classList.add("card"); dimHome(); }
+  }
+
+  // ---------- everyone's up ----------
+  function goGreen() {
+    if (phase === "green") return;
+    phase = "green"; greenAt = T();
+    for (let i = 0; i < N; i++) if (!frozen[i]) frozen[i] = { v: vals[i], at: T() };
+    if (mine()) { haptic([20, 60, 20]); if (soundOn && actx) chime(); }
+    const s = scr.getBoundingClientRect().width / scr.offsetWidth, rr = ring.getBoundingClientRect();
+    const cy = (rr.top + rr.height / 2 - scr.getBoundingClientRect().top) / s;
+    green.style.setProperty("--cy", cy + "px");
+    const center = () => q(".c").classList.add("cdone");
+    const flip = () => { scr.classList.add("allup"); who.classList.remove("open"); sum.setAttribute("aria-expanded", "false"); render(); };
+    green.classList.add("go");
+    if (RM) { green.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: "forwards" }); center(); flip(); return; }
+    if (k === 0) { // fill the circle, a breath, then bloom out to the edges
+      green.animate([
+        { clipPath: `circle(0px at 50% ${cy}px)`, easing: "cubic-bezier(.3,.7,.3,1)" },
+        { clipPath: `circle(99px at 50% ${cy}px)`, offset: .3 },
+        { clipPath: `circle(99px at 50% ${cy}px)`, offset: .42, easing: "cubic-bezier(.6,0,.2,1)" },
+        { clipPath: `circle(900px at 50% ${cy}px)` }], { duration: 1300, fill: "forwards" });
+      later(center, 380); later(flip, 760);
+      later(() => dialw.animate([{ transform: "scale(1)" }, { transform: "scale(1.04)" }, { transform: "scale(1)" }], { duration: 500, easing: "ease-out" }), 520);
+    } else if (k === 1) { // bulbs sweep around like a second hand, then the screen fills behind them
+      green.classList.remove("go");
+      bulbEls.forEach((b, i) => { b.style.transitionDelay = `${i * 10}ms`; b.classList.add("sw"); });
+      later(() => { green.classList.add("go"); center(); }, 650);
+      later(flip, 1100);
+      later(() => bulbEls.forEach((b) => (b.style.transitionDelay = "")), 1800);
+    } else { // fill wave rises from the bottom
+      green.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], { duration: 1400, easing: "cubic-bezier(.3,.6,.25,1)", fill: "forwards" });
+      later(center, 650); later(flip, 750);
+    }
+  }
+
+  // ---------- close: X, "See next alarm", or pull the card down (option 3) ----------
+  const D = mkSpring(() => { drag.style.transform = D.x ? `translateY(${D.x}px)` : ""; if (k === 2 && scr.classList.contains("card")) dimHome(); });
+  function dimHome() { home.style.filter = `brightness(${.45 + .55 * Math.min(1, Math.max(0, D.x) / 500)})`; }
+  function close(v0 = 0) {
+    if (closed) return; closed = true;
+    D.v = v0; D.to(root.clientHeight + 40, 170, 1);
+  }
+  q(".x").addEventListener("click", () => close());
+  q(".nextb").addEventListener("click", () => close());
+  sum.addEventListener("click", () => { const o = who.classList.toggle("open"); sum.setAttribute("aria-expanded", o); });
+  if (k === 2) {
+    let on = false, gy = 0, ly = 0, lt = 0;
+    scr.addEventListener("pointerdown", (e) => {
+      if (!scr.classList.contains("card") || closed || e.target.closest("button")) return;
+      on = true; D.stop(); scr.setPointerCapture(e.pointerId); gy = e.clientY - D.x; ly = e.clientY; lt = e.timeStamp; D.v = 0;
+    });
+    scr.addEventListener("pointermove", (e) => {
+      if (!on) return;
+      let ny = e.clientY - gy; if (ny < 0) ny /= 4; // rubber band upward
+      D.v = ((e.clientY - ly) / Math.max(1, e.timeStamp - lt)) * 1000; ly = e.clientY; lt = e.timeStamp;
+      D.x = ny; drag.style.transform = `translateY(${ny}px)`; dimHome();
+    });
+    const up = () => { if (!on) return; on = false; (D.x + D.v * .2 > 200 && D.v > -200) ? close(D.v) : D.to(0); };
+    scr.addEventListener("pointerup", up); scr.addEventListener("pointercancel", up);
+  }
+
+  // ---------- radial waves (canvas) ----------
+  const ctx = cv.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = 390 * dpr; cv.height = 390 * dpr; ctx.scale(dpr, dpr);
+  const notes = []; // sim signal: times the ringtone struck, so the fake waves pulse in time with the tune
+  function sample(t) {
+    const real = soundOn && analyser && mine() && phase === "ring";
+    if (real) analyser.getByteFrequencyData(freq);
+    let env = 0; for (const n of notes) if (t >= n[0]) env += n[1] * Math.exp(-(t - n[0]) * 5);
+    env = Math.min(1.1, env) * (phase === "ring" ? 1 : .45); // after you slide, the team's ring carries on quieter
+    for (let i = 0; i < N; i++) {
+      const deg = i * 3, u = deg <= 180 ? deg / 180 : (360 - deg) / 180; // mirror so the shape is symmetric
+      let v;
+      if (RM) v = .3;
+      else if (real) v = Math.pow(freq[1 + Math.floor(u * 46)] / 255, 1.4);
+      else v = env * (.35 + .65 * (1 - u)) * (.6 + .4 * Math.sin(u * 17 + t * 5)) * (.75 + .25 * Math.sin(deg * TAU / 120 - t * 2));
+      vals[i] += (v - vals[i]) * (RM ? 1 : .35);
+    }
+  }
+  function value(i, t) { // frozen bins ease to still over 350 ms, then hold
+    const f = frozen[i]; if (!f) return [vals[i], 1];
+    const p = RM ? 1 : Math.min(1, (t - f.at) / .35);
+    return [vals[i] + (f.v - vals[i]) * p, 1 - .6 * p];
+  }
+  const P = (r, deg) => [195 + r * Math.sin(deg * Math.PI / 180), 195 - r * Math.cos(deg * Math.PI / 180)];
+  function drawWaves(t) {
+    ctx.clearRect(0, 0, 390, 390); ctx.lineCap = "round";
+    if (k === 0) { // thin radial bars
+      ctx.lineWidth = 2;
+      for (let i = 0; i < N; i++) {
+        const [v, a] = value(i, t), [x1, y1] = P(145, i * 3), [x2, y2] = P(149 + v * 36, i * 3);
+        ctx.strokeStyle = `rgba(255,255,255,${(.2 + .6 * Math.min(1, v)) * a})`;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+    } else if (k === 1) { // concentric ripples travelling outward; frozen arcs hold one still, dim ripple
+      let e = 0, live = 0; for (let i = 0; i < N; i++) if (!frozen[i]) { e += vals[i]; live++; }
+      e = live ? e / live : 0; ctx.lineWidth = 1.5;
+      for (let j = 0; j < 3; j++) {
+        const p = RM ? j / 3 + .15 : (t * .55 + j / 3) % 1, r = 146 + p * 40;
+        ctx.strokeStyle = `rgba(255,255,255,${(1 - p) * (RM ? .35 : .15 + .7 * Math.min(1, e * 1.6))})`;
+        ctx.beginPath(); let pen = false;
+        for (let i = 0; i <= N; i++) {
+          const ii = i % N; if (frozen[ii] && (RM || t - frozen[ii].at > .35)) { pen = false; continue; }
+          const [x, y] = P(r + vals[ii] * 10 * (1 - p), ii * 3);
+          pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true;
+        }
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 2;
+      for (let i = 0; i < N; i++) if (frozen[i]) { // the still part: a quiet arc
+        const r = 150 + frozen[i].v * 6; ctx.beginPath(); ctx.arc(195, 195, r, (i * 3 - 91.5) * Math.PI / 180, (i * 3 - 88.5) * Math.PI / 180); ctx.stroke();
+      }
+    } else { // one continuous wobbling line
+      ctx.lineWidth = 2;
+      for (let i = 0; i < N; i++) {
+        const j = (i + 1) % N, [v1, a1] = value(i, t), [v2, a2] = value(j, t);
+        const [x1, y1] = P(148 + v1 * 30, i * 3), [x2, y2] = P(148 + v2 * 30, (i + 1) * 3);
+        ctx.strokeStyle = `rgba(255,255,255,${.75 * Math.min(a1, a2)})`;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+    }
+  }
+
+  // ---------- shake: constant shudder + a burst every 3 s; calmer while you drag ----------
+  function burst(t) {
+    burstAt = t;
+    if (mine()) haptic([50, 40, 50]);
+    if (RM) return;
+    if (k === 1) {
+      wave.animate([{ transform: "scale(1)", opacity: .7 }, { transform: "scale(1.55)", opacity: 0 }], { duration: 900, easing: "cubic-bezier(.2,.7,.3,1)" });
+      ring.classList.add("flash"); later(() => ring.classList.remove("flash"), 140);
+    }
+    if (k === 2) nudge();
+  }
+  function shake(t, b) {
+    if (amp < .004 && slAmp < .004) { if (dialw.style.transform) dialw.style.transform = slw.style.transform = ""; return; }
+    const s = Math.sin;
+    if (RM) { // reduced motion: a gentle pulse instead of shaking
+      const p = b < .9 ? s((b / .9) * Math.PI) : 0;
+      dialw.style.transform = `scale(${1 + .02 * p * amp})`; slw.style.transform = ""; return;
+    }
+    if (k === 0) {
+      const e = b < 1 ? Math.exp(-b * 4.5) : 0;
+      dialw.style.transform = `translateX(${amp * (.6 * s(t * TAU * 23) + 2 * e * s(b * TAU * 11 + 1))}px) rotate(${amp * (.5 * s(t * TAU * 17) + 6 * e * s(b * TAU * 11))}deg)`;
+      slw.style.transform = `translateX(${slAmp * (.5 * s(t * TAU * 21) + 5 * e * s(b * TAU * 11 + .5))}px)`;
+    } else if (k === 1) {
+      const e = b < 1.2 ? Math.exp(-b * 5) : 0, sc = 1 + amp * .07 * e * Math.cos(b * TAU * 2.4) * (1 - Math.exp(-b * 70));
+      dialw.style.transform = `translate(${amp * .8 * s(t * TAU * 27)}px,${amp * .6 * s(t * TAU * 31 + 1)}px) scale(${sc})`;
+      slw.style.transform = `translate(${slAmp * .6 * s(t * TAU * 25)}px,${-slAmp * 7 * e * Math.abs(s(b * TAU * 1.6))}px)`;
+    } else {
+      const e = b < 1.4 ? Math.exp(-b * 3) : 0, h = Math.abs(s(b * TAU * 2.4)), sq = amp * .05 * e * (1 - h);
+      dialw.style.transform = `translate(${amp * s(t * TAU * 30)}px,${-amp * 18 * e * h}px) scale(${1 + sq},${1 - sq})`;
+      slw.style.transform = `translateX(${slAmp * .7 * s(t * TAU * 29)}px)`;
+    }
+  }
+
+  // ---------- main loop ----------
+  function frame() {
+    if (!alive) return;
+    raf = requestAnimationFrame(frame);
+    const t = T();
+    if (phase !== "green") { const want = Math.min(60, Math.floor(t * 2) + 1); while (lit < want) bulbEls[lit++].classList.add("on"); }
+    const beat = Math.floor(t);
+    if (beat !== lastBeat) {
+      lastBeat = beat;
+      if (phase !== "green") {
+        const big = phase === "ring" && beat % 3 === 1, tune = big ? TUNES[k].big : TUNES[k].n;
+        tune.forEach(([o, , vel]) => notes.push([t + o, vel]));
+        while (notes.length > 20) notes.shift();
+        if (phase === "ring" && soundOn && actx && mine()) { const at = actx.currentTime + .02; tune.forEach(([o, f, vel]) => marimba(f, at + o, vel)); }
+        if (big) burst(t);
+      }
+    }
+    if (phase === "ring" && !dragging && !done && t > Math.max(9, lastTouch + 6)) finish(110, .95); // plays itself if left alone
+    amp += ((phase === "ring" ? (dragging ? .2 : 1) : 0) - amp) * .12;
+    slAmp += ((phase === "ring" && !dragging && !done ? 1 : 0) - slAmp) * .2;
+    shake(t, t - burstAt);
+    if (phase !== "green" || t - greenAt < 1) { sample(t); drawWaves(t); }
+    else if (amp < .004 && slAmp < .004) { cancelAnimationFrame(raf); raf = 0; } // all settled: no idle frames
+  }
+  render();
+  later(() => wake(team[0]), 2200);
+  raf = requestAnimationFrame(frame);
+  return { stop() { alive = false; timers.forEach(clearTimeout); cancelAnimationFrame(raf); S.stop(); D.stop(); } };
+}
+
+// ---------- page ----------
+document.getElementById("row").innerHTML = OPTS.map(([t, d], k) =>
+  `<div class="choice"><h2><span>${k + 1}</span>${t}</h2><p class="d">${d}</p><div class="phone o${k + 1}"></div><div class="ctl"><button class="btn ghost press" data-k="${k}">Replay</button></div></div>`).join("");
+const phonesEl = [...document.querySelectorAll(".phone")];
+const live = phonesEl.map((el, k) => mount(el, k));
+document.querySelectorAll(".choice").forEach((c, k) => c.addEventListener("pointerdown", () => (focus = k), true));
+document.querySelectorAll("[data-k]").forEach((b) => b.addEventListener("click", () => { const k = +b.dataset.k; live[k].stop(); live[k] = mount(phonesEl[k], k); }));
+</script>
+</body>
+</html>

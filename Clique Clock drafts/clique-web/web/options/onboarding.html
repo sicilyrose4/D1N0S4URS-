@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clique: Onboarding and joining, 3 options</title>
+<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<style>
+  /* Page frame: same format as week-options.html */
+  html, body { height: auto; overflow: auto; display: block; background: #0a0a0a; }
+  body { padding: 36px 28px 80px; }
+  .intro h1 { font-family: var(--display); font-size: 34px; letter-spacing: -.02em; }
+  .intro p { color: var(--sub); margin-top: 8px; font-size: 16px; max-width: 64ch; }
+  .row3 { display: flex; gap: 40px; flex-wrap: wrap; margin-top: 30px; }
+  .choice { display: flex; flex-direction: column; gap: 12px; }
+  .choice h2 { font-family: var(--display); font-size: 20px; } .choice h2 span { color: var(--lime); margin-right: 6px; }
+  .choice p.d { color: var(--sub); font-size: 14px; max-width: 375px; line-height: 1.4; }
+  .choice .demo { color: var(--muted); font-size: 13px; max-width: 375px; line-height: 1.4; }
+  .choice .demo b { color: var(--gold); font-weight: 700; }
+  .reset { align-self: flex-start; font-size: 13px; font-weight: 600; color: var(--sub); padding: 6px 12px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); }
+  .phone { position: relative; width: 375px; height: 760px; border-radius: 44px; overflow: hidden; background: var(--bg); isolation: isolate;
+    box-shadow: 0 0 0 8px #161616, 0 0 0 9px #2c2c2c, 0 24px 60px rgba(0,0,0,.6); }
+  .stage, .sstage { position: absolute; inset: 0; }
+
+  /* Screens inside the phone frame (no safe areas here, so fixed top room for a status bar) */
+  .phone .screen { padding: 22px 20px 22px; }
+  .phone .screen.split { padding: 0; }
+  .phone .tf { padding-top: 18px; }
+  .hrow { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+  .wordmark { font-family: var(--display); font-size: 14px; font-weight: 800; letter-spacing: .14em; }
+  .c { text-align: center; }
+  .phone .dial { margin: 0; }
+
+  /* Name fields: asterisk on first, "Optional" spelled out on last */
+  .req { color: var(--lime); margin-left: 3px; }
+  .optl { font-family: var(--body); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #6f6f6f; margin-left: 6px; }
+  .tf .field input { border-bottom-color: rgba(255,255,255,.22); }
+  .tf .label, .tf .optl { color: #a9a395; }
+  .field input::placeholder { color: rgba(255,255,255,.22); }
+  .field.bad input, .field.bad input:focus { border-bottom: 2px solid var(--red); padding-bottom: 9px; }
+  .err { transition: opacity .2s; }
+
+  /* Code entry, clean: flat cells, no glass (feedback: "no glass container") */
+  .cells.clean .cell { background: rgba(255,255,255,.06); }
+  .cells.big .cell { height: 74px; font-size: 32px; border-radius: 16px; }
+  .cells.gold .cell { background: rgba(230,209,153,.08); }
+
+  /* The team card is the join button */
+  .tcard { width: 100%; display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 22px; text-align: left; margin-top: 6px;
+    animation: rowIn .45s var(--spring) both; transition: transform .35s var(--spring), box-shadow .25s ease, background .25s ease; }
+  .tcard:active { transform: scale(.97); transition-duration: .1s; }
+  .tcard .tx { flex: 1; min-width: 0; }
+  .tcard b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tcard b { display: block; font-family: var(--display); font-size: 19px; font-weight: 800; }
+  .tcard small { display: block; font-size: 13px; color: var(--sub); margin-top: 3px; }
+  .tcard .go { height: 36px; min-width: 36px; padding: 0; border-radius: 18px; display: grid; place-items: center; background: var(--lime); color: var(--lime-ink);
+    font-family: var(--display); font-size: 15px; font-weight: 800; flex-shrink: 0; transition: min-width .3s var(--spring), padding .3s var(--spring); }
+  .tcard .go > svg { display: none; }
+  .tcard.sel { box-shadow: inset 0 0 0 2px var(--lime), 0 12px 40px rgba(0,0,0,.35); background: rgba(213,248,160,.1); }
+  .tcard.sel .go { min-width: 36px; padding: 0; } .tcard.sel .go span { display: none; } .tcard.sel .go > svg { display: block; animation: popIn .25s var(--pop) both; }
+  .tcard.full { flex-direction: column; align-items: flex-start; gap: 16px; padding: 20px; }
+  .tcard.full .go { width: 100%; height: 48px; border-radius: 24px; }
+  .tcard.full.sel .go { width: 100%; }
+
+  /* Home, no team: 3 ways to show the two big actions */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile { height: 116px; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left;
+    font-family: var(--display); font-size: 18px; font-weight: 800; line-height: 1.15; }
+  .tile .ic { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--lime); color: var(--lime-ink); }
+  .tile .ic.dark { background: rgba(255,255,255,.12); color: #fff; }
+  .bigrow { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 20px 2px; border-top: 1px solid var(--line);
+    font-family: var(--display); font-size: 30px; font-weight: 800; letter-spacing: -.02em; text-align: left; }
+  .bigrow:first-of-type { color: var(--lime); }
+  .bigrow svg { transition: transform .35s var(--spring); }
+  .bigrow:active svg { transform: translateX(4px); transition-duration: .1s; }
+
+  /* Home with a team: team title in its own container, glass tab bar, separate lime + */
+  .teamchip { display: inline-flex; align-items: center; gap: 10px; padding: 6px 16px 6px 6px; border-radius: 22px; font-family: var(--display); font-size: 16px; font-weight: 800; max-width: 100%; }
+  .teamchip .badge { width: 30px; height: 30px; border-radius: 10px; }
+  .nav { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .tabs { flex: 1; height: 62px; border-radius: 31px; display: flex; justify-content: space-around; align-items: center; padding: 0 8px; }
+  .tab { width: 60px; height: 48px; border-radius: 24px; display: grid; place-items: center; color: var(--muted); transition: color .2s, background .2s, transform .35s var(--spring); }
+  .tab.on { color: #fff; background: rgba(255,255,255,.1); }
+  .tab:active { transform: scale(.92); transition-duration: .08s; }
+  .plusbtn { width: 62px; height: 62px; border-radius: 50%; background: var(--lime); color: var(--lime-ink); display: grid; place-items: center; flex-shrink: 0;
+    box-shadow: 0 8px 24px rgba(213,248,160,.18); }
+  .addface { display: flex; flex-direction: column; align-items: center; gap: 12px; font-family: var(--display); font-size: 17px; font-weight: 800; }
+  .addface .plusc { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: var(--lime-ink); }
+  .ownerline { display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+  /* Bottom sheet for option 2 (springs up over the live dial) */
+  .oscrim { position: absolute; inset: 0; z-index: 25; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+  .oscrim.show { opacity: 1; pointer-events: auto; }
+  .osheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; height: var(--h, 88%); border-radius: 30px 30px 0 0; overflow: hidden; background: var(--bg);
+    transform: translateY(105%); transition: transform .5s var(--spring); box-shadow: 0 -10px 40px rgba(0,0,0,.5); }
+  .osheet.show { transform: none; }
+  .osheet .screen { border-radius: 30px 30px 0 0; }
+  .osheet::after { content: ""; position: absolute; top: 8px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: rgba(255,255,255,.25); z-index: 5; }
+  .tf .cancel { min-height: 44px; font-family: var(--display); font-size: 17px; font-weight: 600; color: #d8d3c8; padding-right: 12px; }
+
+  /* iOS confirm sheet (options 1 and 2): red destructive row */
+  .asheet { position: absolute; left: 8px; right: 8px; bottom: 10px; z-index: 45; transform: translateY(120%); transition: transform .32s cubic-bezier(.4,0,1,1); }
+  .asheet.show { transform: none; transition: transform .45s var(--spring); }
+  .acard { border-radius: 16px; overflow: hidden; background: rgba(46,46,46,.9); backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%); }
+  .acard .amsg { padding: 16px 22px; text-align: center; font-size: 13px; line-height: 1.4; color: var(--sub); border-bottom: .5px solid rgba(255,255,255,.14); }
+  .acard .amsg b { display: block; color: #fff; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .acard > button { width: 100%; min-height: 57px; font-size: 19px; transition: background .15s; }
+  .acard > button:active { background: rgba(255,255,255,.1); }
+  .acard .destr { color: var(--red); }
+  .acard.cancelc { margin-top: 8px; } .acard.cancelc button { font-weight: 600; }
+  /* Option 3: full-width sheet with a filled red button */
+  .asheet.fill { left: 0; right: 0; bottom: 0; }
+  .asheet.fill .acard { border-radius: 30px 30px 0 0; padding: 10px 20px 24px; display: flex; flex-direction: column; gap: 12px; background: rgba(30,30,30,.94); }
+  .asheet.fill .grab { margin: 0 auto 8px; }
+  .btn.red { background: var(--red); color: var(--red-ink); }
+
+  /* Undo toast */
+  .otoast { position: absolute; left: 16px; right: 16px; bottom: 98px; z-index: 50; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 18px; border-radius: 22px;
+    font-size: 15px; font-weight: 600; opacity: 0; transform: translateY(14px) scale(.96); pointer-events: none; transition: transform .22s ease-out, opacity .2s ease-out; }
+  .otoast.show { opacity: 1; transform: none; pointer-events: auto; transition: transform .45s var(--spring), opacity .2s ease-out; }
+  .otoast span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .otoast button { min-height: 40px; padding: 0 14px; border-radius: 20px; font-family: var(--display); font-weight: 800; color: var(--lime); }
+  .otoast button:empty { display: none; }
+
+  /* Option 3 transition: screens rise in place instead of sliding */
+  .rise-in { animation: riseIn .42s var(--spring) both; z-index: 2; }
+  @keyframes riseIn { from { opacity: 0; transform: translateY(18px); } }
+  .huge { font-size: 44px; }
+  .bigin { font-family: var(--display); font-size: 30px !important; font-weight: 800 !important; }
+  .opt .av { width: 40px; height: 40px; font-size: 14px; }
+
+  /* Micro-interactions */
+  :root { --out: cubic-bezier(.23, 1, .32, 1); } /* strong ease-out: exits start fast, never ease-in */
+  /* Owner picker rows dim on press like iOS list cells (a full-width row should not scale) */
+  .opt { transition: opacity .2s; }
+  .opt:active { opacity: .6; transition-duration: .05s; }
+  .otoast button { transition: transform .35s var(--spring), opacity .2s; }
+  .otoast button:active { transform: scale(.94); opacity: .7; transition-duration: .08s; }
+  /* Exits: faster than the spring entrances, back along the same path */
+  .osheet { transition: transform .3s var(--out); }
+  .osheet.show { transition: transform .5s var(--spring); }
+  .asheet { transition: transform .22s var(--out); }
+  /* Drag-to-dismiss zones: an invisible strip over the drawn grabber, and the whole red-button sheet in option 3 */
+  .ograb { position: absolute; top: 0; left: 30%; right: 30%; height: 30px; z-index: 6; touch-action: none; cursor: grab; }
+  .asheet.fill { touch-action: none; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Onboarding and joining: 3 options</h1>
+  <p>Each phone runs the whole new flow: welcome, your name, home with no team, join with a code, create a team, then Settings with Leave and Delete. All three follow the group's decisions; they differ in feel.</p>
+</div>
+<div class="row3" id="row"></div>
+
+<script>
+"use strict";
+// ---------- shared bits (LED font copied from app.js so the digits match the app) ----------
+document.addEventListener("touchstart", () => {}, { passive: true }); // iOS Safari only shows :active press states with a touch listener
+// Drag a sheet down to dismiss. Grabs from where it is on screen (even mid-animation), follows 1:1, rubber-bands upward,
+// closes past 110 px or on a flick, else springs back through the sheet's own CSS transition.
+function dragDismiss(sh, canStart, close) {
+  let g = null;
+  sh.addEventListener("pointerdown", (e) => {
+    if (e.button || !sh.classList.contains("show") || !canStart(e) || e.target.closest("button, input")) return;
+    const y = new DOMMatrix(getComputedStyle(sh).transform).m42;
+    g = { y0: e.clientY - y, dy: y, ly: e.clientY, lt: e.timeStamp, v: 0, id: e.pointerId };
+    sh.setPointerCapture(e.pointerId); sh.style.transition = "none"; sh.style.transform = `translateY(${y}px)`;
+  });
+  sh.addEventListener("pointermove", (e) => {
+    if (!g || e.pointerId !== g.id) return; g.dy = e.clientY - g.y0;
+    g.v = (e.clientY - g.ly) / Math.max(1, e.timeStamp - g.lt); g.ly = e.clientY; g.lt = e.timeStamp;
+    sh.style.transform = `translateY(${g.dy < 0 ? g.dy / 4 : g.dy}px)`;
+  });
+  const end = (e) => {
+    if (!g || e.pointerId !== g.id) return; const { dy, v } = g; g = null;
+    sh.style.transition = ""; sh.style.transform = ""; if (dy > 110 || v > 0.6) close();
+  };
+  sh.addEventListener("pointerup", end); sh.addEventListener("pointercancel", end);
+}
+const FONT = { 0: "01110100011001110101110011000101110", 1: "00100011000010000100001000010001110", 2: "01110100010000100010001000100011111",
+  3: "11111000100010000010000011000101110", 4: "00010001100101010010111110001000010", 5: "11111100001111000001000011000101110",
+  6: "00110010001000011110100011000101110", 7: "11111000010001000100010000100001000", 8: "01110100011000101110100011000101110",
+  9: "01110100011000101111000010001001100" };
+const digit = (ch) => `<div class="dig" style="${ch === ":" ? "--c:1" : ""}">${[...(ch === ":" ? "0010100" : FONT[ch])].map((b) => `<i class="${b === "1" ? "on" : ""}"></i>`).join("")}</div>`;
+const led = (text, d, g) => { const [hh, mm] = text.split(":"); return `<div class="led" style="--d:${d}px;--g:${g}px">${[...hh].map(digit).join("")}${digit(":")}${digit(mm[0])}${digit(mm[1])}</div>`; };
+const now12 = () => { const d = new Date(); return `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")}`; };
+const dateLine = () => { const d = new Date(); return `${d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase()} · ${d.getHours() < 12 ? "AM" : "PM"}`; };
+const live = (d, g) => `<div data-live data-d="${d}" data-g="${g}" data-t="${now12()}">${led(now12(), d, g)}</div>`;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const initialsOf = (n) => n.split(/[\s-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+const badge = (t, cls = "") => t.logo ? `<span class="badge logo ${cls}"><img src="${t.logo}" alt=""></span>` : `<span class="badge ${cls}">${esc(initialsOf(t.name))}</span>`;
+const svg = (p, w = 1.9, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I = {
+  back: `<svg width="10" height="17" viewBox="0 0 10 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 1.5 1.5 8.5l7 7"/></svg>`,
+  plus: svg('<path d="M12 5v14M5 12h14"/>', 2.6, 24),
+  arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>', 2.4, 28),
+  check: svg('<path d="M5 12.5 10 17 19 7"/>', 2.8, 20),
+  home: svg('<path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/>'),
+  cal: svg('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
+  gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+  code: svg('<rect x="3" y="7" width="18" height="10" rx="3"/><path d="M7.5 12h.01M10.5 12h.01M13.5 12h.01M16.5 12h.01"/>', 2.4),
+};
+const BACK = `<button class="back press" data-act="back">${I.back}Back</button>`;
+const BULBS = [...Array(60)].map((_, i) => { const a = (i * 6 * Math.PI) / 180; return `<i class="bulb" style="left:${147 + 140 * Math.sin(a)}px;top:${147 - 140 * Math.cos(a)}px"></i>`; }).join("");
+const dial = (center, isLive) => `<div class="dial${isLive ? " livedial" : ""}">${BULBS}<div class="face glass"><div class="center">${center}</div></div></div>`;
+// Live dial: LED digits show the current time, bulbs count the seconds (a quiet sign it is live).
+const liveCenter = () => `${live(6, 1.5)}<span class="kicker">${dateLine()}</span>`;
+
+// ---------- names ----------
+// ponytail: tiny demo block list; the real app checks a well-known word list on the server (team names too).
+const BLOCK = ["badword"];
+const tidy = (s) => s.normalize("NFC").replace(/\s+/g, " ").trim();
+const rude = (s) => { const f = s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]/g, ""); return BLOCK.some((w) => f.includes(w)); };
+// Letters from any language, joined by single spaces, hyphens, or apostrophes: "Mary Kate", "Anne-Marie", "José", "O'Neil".
+const NAME_OK = /^\p{L}[\p{L}\p{M}]*(?:[ '’-]\p{L}[\p{L}\p{M}]*)*$/u;
+function checkName(first, last) {
+  if (!first) return ["first", "Add your first name so your team knows who's up."];
+  if (rude(first)) return ["first", "Let's keep it friendly. Try a different name."];
+  if (!NAME_OK.test(first)) return ["first", "Use letters, spaces, hyphens, or apostrophes."];
+  if (last && rude(last)) return ["last", "Let's keep it friendly. Try a different name."];
+  if (last && !NAME_OK.test(last)) return ["last", "Use letters, spaces, hyphens, or apostrophes."];
+  return null;
+}
+function checkTeam(name) {
+  if (!name) return "Give your team a name.";
+  if (rude(name)) return "Let's keep it friendly. Try a different team name.";
+  return null;
+}
+// self-check
+["Mary Kate", "Anne-Marie", "José", "O'Neil", "Zoë"].forEach((n) => console.assert(!checkName(n, ""), "should pass", n));
+[["", ""], ["BadWord", ""], ["Bad-word", ""], ["Sam", "badword"], ["Sam2", ""], ["Sam--Lee", ""]].forEach(([f, l]) => console.assert(checkName(f, l), "should fail", f, l));
+
+// ---------- demo data ----------
+const WSB = { name: "Westside Baseball", code: "WSB482", owner: false, ownerName: "Dana Ortiz", count: 14 };
+const DEMO_MEMBERS = [["Ana Ruiz", "Editor"], ["Jordan Lee", "Member"], ["Sam Okafor", "Member"]];
+const genCode = () => { const L = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let c = ""; for (let i = 0; i < 3; i++) c += L[Math.floor(Math.random() * L.length)]; return c + String(Math.floor(100 + Math.random() * 900)); };
+
+// ---------- one phone ----------
+// opt 1 = stepped, 2 = home first with sheets, 3 = minimal full-bleed
+function Phone(root, opt) {
+  root.innerHTML = `<div class="stage"></div><div class="oscrim" data-act="scrim"></div>
+    <div class="osheet"><div class="sstage"></div><div class="ograb"></div></div>
+    <div class="asheet${opt === 3 ? " fill" : ""}"></div><div class="otoast glass" role="status"><span></span><button data-act="undo"></button></div>`;
+  const main = root.querySelector(".stage"), sstage = root.querySelector(".sstage"), sheet = root.querySelector(".osheet"),
+    scrim = root.querySelector(".oscrim"), asheet = root.querySelector(".asheet"), toastEl = root.querySelector(".otoast");
+  let S;
+  const reset = () => { S = { first: "", last: "", team: null, prev: null, logo: null, tname: "", stack: [], afterName: null, pick: null, confirm: null, sheetOpen: false }; };
+  const fwd = opt === 3 ? "rise" : "push";
+
+  const cells = (code = "", cls = "") => `<div class="cells ${cls}" id="cells">${cls.includes("gold") ? "" : `<input id="codein" maxlength="6" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Team code">`}${[0, 1, 2, 3, 4, 5].map((i) => `<div class="cell${!cls.includes("gold") && i === 0 ? " cur" : ""}">${esc(code[i] || "")}</div>`).join("")}</div>`;
+  const fields = (big) => `
+    <label class="field" id="f-first"><span class="label">First name<span class="req">*</span></span><input id="first" class="${big ? "bigin" : ""}" maxlength="30" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" placeholder="Mary Kate" value="${esc(S.first)}"></label>
+    <label class="field" id="f-last"><span class="label">Last name<span class="optl">Optional</span></span><input id="last" class="${big ? "bigin" : ""}" maxlength="30" autocomplete="family-name" autocapitalize="words" enterkeyhint="done" value="${esc(S.last)}"></label>
+    <p class="err" id="err" role="alert"></p>`;
+  const sheetTop = (label) => `<div class="topbar"><button class="cancel press" data-act="${label === "Back" ? "back" : "closeSheet"}">${label}</button><span></span></div>`;
+  const tabs = (on) => `<div class="nav"><div class="tabs glass">
+      <button class="tab${on === "home" ? " on" : ""}" data-act="tabHome" aria-label="Home">${I.home}</button>
+      <button class="tab" data-act="tabSchedule" aria-label="Schedule">${I.cal}</button>
+      <button class="tab${on === "settings" ? " on" : ""}" data-act="tabSettings" aria-label="Settings">${I.gear}</button></div>
+    ${S.team.owner ? `<button class="plusbtn press" data-act="addAlarm" aria-label="New alarm">${I.plus}</button>` : ""}</div>`;
+
+  // Each screen returns [classes, html]. inSheet = rendered inside option 2's sheet.
+  const SCR = {
+    welcome: () => opt === 1 ? ["split", `
+      <header class="tf lime grow">
+        <div class="brand">CLIQUE CLOCK</div>
+        <div class="spacer"></div>
+        ${live(9, 2.5)}
+        <div style="height:10px"></div>
+        <p class="display hero">Wake up<br>together.</p>
+      </header>
+      <div class="bd tight">
+        <button class="btn lime" data-act="start">Get started</button>
+        <p class="note">No password. This phone remembers you.</p>
+      </div>`] : ["", `
+      <div class="hrow"><span class="wordmark">CLIQUE CLOCK</span></div>
+      <div class="spacer"></div>
+      ${live(10, 2.5)}
+      <p class="kicker" style="margin-top:16px">${dateLine()}</p>
+      <div class="spacer"></div>
+      <p class="display huge">Wake up<br>together.</p>
+      <div style="height:28px"></div>
+      <button class="btn lime" data-act="start">Get started</button>
+      <button class="link press" data-act="haveCode">I have a team code</button>`],
+
+    name: (inSheet) => opt === 3 ? ["split", `
+      <header class="tf grow">
+        <div class="topbar">${BACK}<span></span></div>
+        <div style="height:12px"></div>
+        <p class="display huge">What should your team call you?</p>
+        <div style="height:18px"></div>
+        <div class="stack gap26" style="display:flex">${fields(true)}</div>
+        <div class="spacer"></div>
+        <button class="btn lime" data-act="saveName">Continue</button>
+      </header>`] : ["split", `
+      <header class="tf">
+        ${inSheet ? sheetTop("Cancel") : `<div class="topbar">${BACK}<span></span></div>`}
+        <div style="height:${inSheet ? 4 : 20}px"></div>
+        <p class="display h1">What should your team call you?</p>
+        <p class="sub">This is how you show up when the alarm rings.</p>
+      </header>
+      <div class="bd gap26">${fields(false)}<div class="spacer"></div>
+        <button class="btn lime" data-act="saveName">${S.afterName === "join" ? "Next" : "Continue"}</button></div>`],
+
+    home0: () => {
+      const hi = `<div class="hrow"><span class="kicker">Hi, ${esc(S.first)}</span></div>`;
+      if (opt === 1) return ["home", `${hi}<div class="spacer"></div>${dial(liveCenter(), true)}<div class="spacer"></div>
+        <p class="small c" style="margin-bottom:14px">You're not on a team yet.</p>
+        <div class="stack"><button class="btn lime" data-act="join">Join a team</button><button class="btn ghost" data-act="create">Create a team</button></div>`];
+      if (opt === 2) return ["home", `
+        <div class="hrow"><span class="wordmark">CLIQUE CLOCK</span></div>
+        <div class="spacer"></div>${dial(liveCenter(), true)}<div class="spacer"></div>
+        ${S.first ? `<p class="kicker c" style="margin-bottom:14px">Hi, ${esc(S.first)}. Pick one to start.</p>
+          <div class="tiles"><button class="tile glass press" data-act="join"><span class="ic">${I.code}</span>Join a<br>team</button>
+          <button class="tile glass press" data-act="create"><span class="ic dark">${I.plus}</span>Create a<br>team</button></div>`
+        : `<p class="display c" style="font-size:34px">Wake up together.</p><div style="height:22px"></div>
+          <button class="btn lime" data-act="start">Get started</button><button class="link press" data-act="haveCode">I have a team code</button>`}`];
+      return ["home", `${hi}<div class="spacer"></div>${dial(liveCenter(), true)}<div class="spacer"></div>
+        <button class="bigrow press" data-act="join">Join a team${I.arrow}</button>
+        <button class="bigrow press" data-act="create">Create a team${I.arrow}</button>`];
+    },
+
+    join: (inSheet) => {
+      const top = inSheet ? `<div class="hrow">${S.sstack.length ? BACK : `<button class="back press" data-act="closeSheet">Cancel</button>`}<span></span></div>` : `<div class="hrow">${BACK}<span></span></div>`;
+      return ["", `${top}
+        <div style="height:18px"></div>
+        <p class="display ${opt === 3 ? "huge" : "h1"}">${opt === 3 ? "Team code" : "Enter your team code"}</p>
+        <p class="lead" style="margin-top:8px">Ask your team's owner for the code.</p>
+        <div style="height:28px"></div>
+        ${cells("", opt === 3 ? "clean big" : "clean")}
+        <p class="err" id="err" role="alert" style="margin-top:12px"></p>
+        <div id="preview"></div>`];
+    },
+
+    create: (inSheet) => {
+      const body = `
+        <label class="field" id="f-tname"><span class="label">Team name<span class="req">*</span></span><input id="tname" class="${opt === 3 ? "bigin" : ""}" maxlength="40" autocapitalize="words" enterkeyhint="done" placeholder="Westside Baseball" value="${esc(S.tname)}"></label>
+        <button class="formrow logorow press" data-act="logo"><span class="label">Logo<span class="optl">Optional</span></span><span class="val" id="logoval">${logoVal()}</span></button>
+        <input type="file" accept="image/*" id="logofile" hidden>
+        <p class="err" id="err" role="alert"></p>
+        <div class="spacer"></div>
+        <button class="btn lime" data-act="createTeam">Create team</button>`;
+      if (opt === 3) return ["", `<div class="hrow">${BACK}<span></span></div><div style="height:18px"></div>
+        <p class="display huge">Name your team</p><p class="lead" style="margin:8px 0 26px">You'll be the owner. You can make others editors later.</p>
+        <div class="stack gap18" style="display:flex;flex:1">${body}</div>`];
+      return ["split", `<header class="tf">${inSheet ? sheetTop("Cancel") : `<div class="topbar">${BACK}<span></span></div>`}
+        <div style="height:${inSheet ? 4 : 20}px"></div><p class="display h1">Make a team</p>
+        <p class="sub">You'll be the owner. You can make others editors later.</p></header>
+        <div class="bd gap18">${body}</div>`];
+    },
+
+    code: () => {
+      const t = S.team, body = `
+        <p class="label">Team code</p>
+        ${cells(t.code, "gold cascade" + (opt === 3 ? " big" : ""))}
+        <p class="small">Anyone with this code can join. Share the invite link and they join with one tap, no typing.</p>
+        <div class="spacer"></div>
+        <button class="btn gold" data-act="share">Share invite</button>
+        <button class="btn ghost" data-act="done">Done</button>`;
+      if (opt === 3) return ["", `<div class="hrow"><span></span></div><div style="height:18px"></div>
+        <p class="display huge">${esc(t.name)}<br>is ready.</p><div style="height:26px"></div><div class="stack gap14" style="display:flex;flex:1">${body}</div>`];
+      return ["split", `<header class="tf"><div class="topbar"><span></span><span class="step">TEAM CREATED</span></div><div style="height:8px"></div>
+        <div class="sentline">${badge(t, "big")}<span><b class="display" style="font-size:24px">${esc(t.name)}</b><small>You're the owner</small></span></div></header>
+        <div class="bd gap14">${body}</div>`];
+    },
+
+    home: () => {
+      const t = S.team, top = `<div class="hrow"><span class="teamchip glass">${badge(t)}<span>${esc(t.name)}</span></span></div>`;
+      if (t.owner) return ["home", `${top}<div class="spacer"></div>
+        ${dial(`<button class="addface press" data-act="addAlarm"><span class="plusc">${I.plus}</span>Add your first alarm</button>`)}
+        <p class="small c" style="margin-top:16px">You and your editors set the alarms. Everyone else just wakes up.</p>
+        <div class="spacer"></div>${tabs("home")}`];
+      return ["home", `${top}<p class="kicker" style="margin:18px 2px 0">Morning lift</p><div class="spacer"></div>
+        ${dial(`${led("6:00", 6, 1.5)}<span class="kicker">TOMORROW · AM</span>`)}
+        <p class="small c" style="margin-top:16px">Owner ${esc(t.ownerName)} · ${t.count} members</p>
+        <div class="spacer"></div>${tabs("home")}`];
+    },
+
+    settings: () => {
+      const t = S.team;
+      return ["", `<div class="hrow"><span class="display" style="font-size:28px">Settings</span></div>
+        <p class="grouplabel">Team</p>
+        <div class="group"><div class="gi"><span>Name</span><span>${esc(t.name)}</span></div>
+          <div class="gi"><span>You are</span><span>${t.owner ? "Owner" : "Member"}</span></div>
+          <div class="gi"><span>Members</span><span>${t.owner ? DEMO_MEMBERS.length + 1 : t.count}</span></div></div>
+        <div class="group"><button class="gi danger press" data-act="leave">Leave team</button>${t.owner ? `<button class="gi danger press" data-act="delete">Delete team</button>` : ""}</div>
+        <p class="small" style="margin:10px 4px 0">${t.owner ? "You made this team. To leave, you first hand it to someone." : "Only the owner can delete the team."}</p>
+        <div class="spacer"></div>${tabs("settings")}`];
+    },
+
+    newowner: () => ["", `<div class="hrow">${BACK}<span></span></div><div style="height:14px"></div>
+      <p class="display h1">Pick a new owner</p>
+      <p class="lead" style="margin-top:8px">You made ${esc(S.team.name)}, so someone has to own it before you go. They'll set alarms and pick editors.</p>
+      <div style="margin-top:10px">${DEMO_MEMBERS.map(([n, r], i) => `<button class="opt${S.pick === i ? " sel" : ""}" data-act="pick" data-i="${i}"><span class="av">${initialsOf(n)}</span><span><b>${n}</b><small>${r}</small></span><i class="radio"></i></button>`).join("")}</div>
+      <p class="small" style="margin-top:12px">Demo: these people joined with your code.</p>
+      <div class="spacer"></div>
+      <button class="btn lime" data-act="handoff" ${S.pick === null ? "disabled" : ""}>Continue</button>`],
+  };
+  const logoVal = () => S.logo ? `<span class="badge logo"><img src="${S.logo}" alt=""></span> Change` : "Add";
+
+  // ---------- navigation ----------
+  const ANIMS = ["push-in", "push-out", "pop-in", "pop-out", "fade-in", "fade-out", "rise-in"];
+  function show(name, how, st = main) {
+    // A tap during a transition lands the previous one first, so screens never stack up or fight
+    clearTimeout(st._t);
+    [...st.children].forEach((c) => c !== st._cur && c.remove());
+    st._cur?.classList.remove(...ANIMS);
+    const inSheet = st === sstage, [cls, html] = SCR[name](inSheet);
+    const el = document.createElement("div");
+    el.className = `screen ${cls}`; el.innerHTML = html;
+    const old = st._cur; st._cur = el; st._name = name;
+    if (how === "pop" && old) st.insertBefore(el, old); else st.appendChild(el);
+    const A = { push: ["push-in", "push-out"], pop: ["pop-in", "pop-out"], fade: ["fade-in", null], rise: ["rise-in", "fade-out"] }[how];
+    if (old) {
+      if (A) { el.classList.add(A[0]); if (A[1]) old.classList.add(A[1]); st._t = setTimeout(() => { old.remove(); el.classList.remove(A[0]); }, 470); }
+      else old.remove();
+    }
+    mount(name, el);
+    tick();
+  }
+  const go = (name) => { S.stack.push(main._name); show(name, fwd); };
+  const back = () => { if (S.sheetOpen && S.sstack.length) return show(S.sstack.pop(), "pop", sstage); if (S.stack.length) show(S.stack.pop(), opt === 3 ? "fade" : "pop"); };
+  const sheetGo = (name) => { S.sstack.push(sstage._name); show(name, "push", sstage); };
+  function openSheet(name, h) {
+    S.sstack = []; sheet.style.setProperty("--h", h); sstage._cur = null; sstage.innerHTML = "";
+    show(name, "none", sstage); S.sheetOpen = true; sheet.classList.add("show"); scrim.classList.add("show");
+  }
+  function closeSheet() { S.sheetOpen = false; sheet.classList.remove("show"); if (!S.confirm) scrim.classList.remove("show"); }
+  const toHome = (msg, undo) => { if (S.sheetOpen) closeSheet(); S.stack = []; show(S.team ? "home" : "home0", "fade"); if (msg) toast(msg, undo); };
+
+  let tt;
+  function toast(msg, undo) {
+    toastEl.firstElementChild.textContent = msg; toastEl.lastElementChild.textContent = undo ? "Undo" : "";
+    toastEl.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove("show"), undo ? 5000 : 2200);
+  }
+  const shake = (el) => { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); };
+
+  function confirmSheet(kind) {
+    const t = S.team, who = S.pick !== null ? DEMO_MEMBERS[S.pick][0] : "";
+    const [title, msg, btn] = {
+      leave: [`Leave ${t.name}?`, "You'll stop getting its alarms. You can rejoin with the team code.", "Leave team"],
+      handoff: [`Leave ${t.name}?`, `${who} becomes the owner. You'll stop getting its alarms.`, "Leave team"],
+      delete: [`Delete ${t.name}?`, `Its alarms are removed for everyone on the team.`, "Delete team"],
+    }[kind];
+    S.confirm = kind;
+    asheet.innerHTML = opt === 3
+      ? `<div class="acard"><div class="grab"></div><p class="display" style="font-size:24px">${esc(title)}</p><p class="small" style="font-size:15px;margin-bottom:8px">${esc(msg)}</p>
+         <button class="btn red" data-act="confirmed">${btn}</button><button class="btn ghost" data-act="cancelConfirm">Cancel</button></div>`
+      : `<div class="acard"><p class="amsg"><b>${esc(title)}</b>${esc(msg)}</p><button class="destr" data-act="confirmed">${btn}</button></div>
+         <div class="acard cancelc"><button data-act="cancelConfirm">Cancel</button></div>`;
+    asheet.classList.add("show"); scrim.classList.add("show");
+  }
+  function closeConfirm() { S.confirm = null; asheet.classList.remove("show"); if (!S.sheetOpen) scrim.classList.remove("show"); }
+
+  function startName(after) {
+    S.afterName = after;
+    if (opt === 2) openSheet("name", "80%"); else go("name");
+  }
+  function openFlow(name) { if (opt === 2) openSheet(name, "88%"); else go(name); }
+
+  dragDismiss(sheet, (e) => e.target.classList.contains("ograb"), closeSheet);
+  if (opt === 3) dragDismiss(asheet, () => true, closeConfirm);
+
+  const ACT = {
+    start: () => startName(null),
+    haveCode: () => startName("join"),
+    back,
+    closeSheet,
+    scrim: () => (S.confirm ? closeConfirm() : closeSheet()),
+    saveName: (b) => {
+      const el = b.closest(".screen"), f = tidy(el.querySelector("#first").value), l = tidy(el.querySelector("#last").value), bad = checkName(f, l);
+      el.querySelectorAll(".field").forEach((x) => x.classList.remove("bad"));
+      if (bad) { const fl = el.querySelector(`#f-${bad[0]}`); fl.classList.add("bad"); shake(fl); el.querySelector("#err").textContent = bad[1]; return; }
+      S.first = f; S.last = l;
+      if (opt === 2) {
+        if (S.afterName === "join") return sheetGo("join");
+        closeSheet(); return show("home0", "fade");
+      }
+      S.stack = [];
+      if (S.afterName === "join") { show("home0", "none"); S.stack = ["home0"]; return show("join", fwd); }
+      show("home0", "fade");
+    },
+    join: () => openFlow("join"),
+    create: () => { S.tname = ""; S.logo = null; openFlow("create"); },
+    joinCard: (b) => {
+      if (b.classList.contains("sel")) return;
+      b.classList.add("sel");
+      setTimeout(() => { S.team = { ...WSB }; toHome(`You joined ${WSB.name}`); }, 520);
+    },
+    logo: (b) => b.closest(".screen").querySelector("#logofile").click(),
+    createTeam: (b) => {
+      const el = b.closest(".screen"), n = tidy(el.querySelector("#tname").value), bad = checkTeam(n), fl = el.querySelector("#f-tname");
+      fl.classList.toggle("bad", !!bad);
+      if (bad) { shake(fl); el.querySelector("#err").textContent = bad; return; }
+      S.team = { name: n, logo: S.logo, code: genCode(), owner: true };
+      if (opt === 2) sheetGo("code"); else { go("code"); S.stack = []; }
+    },
+    share: async () => {
+      const t = S.team, text = `Join ${t.name} on Clique. Team code: ${t.code}`;
+      try { if (navigator.share) { await navigator.share({ title: "Clique", text }); return; } } catch { return; }
+      try { await navigator.clipboard.writeText(text); toast("Invite copied"); } catch { toast(`Team code: ${t.code}`); }
+    },
+    done: () => toHome(),
+    addAlarm: () => toast("The alarm editor has its own options page"),
+    tabSchedule: () => toast("Schedule has its own options page"),
+    tabHome: () => { if (main._name !== "home") { S.stack = []; show("home", "fade"); } },
+    tabSettings: () => { if (main._name !== "settings") { S.stack = []; show("settings", "fade"); } },
+    leave: () => { if (S.team.owner) { S.pick = null; go("newowner"); } else confirmSheet("leave"); },
+    delete: () => confirmSheet("delete"),
+    pick: (b) => {
+      S.pick = +b.dataset.i;
+      b.parentElement.querySelectorAll(".opt").forEach((o) => o.classList.toggle("sel", o === b));
+      b.closest(".screen").querySelector("[data-act=handoff]").disabled = false;
+    },
+    handoff: () => confirmSheet("handoff"),
+    cancelConfirm: closeConfirm,
+    confirmed: () => {
+      const kind = S.confirm, name = S.team.name;
+      closeConfirm();
+      S.prev = S.team; S.team = null;
+      toHome(kind === "delete" ? `${name} deleted` : `You left ${name}`, true);
+    },
+    undo: () => {
+      if (!S.prev) return;
+      S.team = S.prev; S.prev = null; toastEl.classList.remove("show");
+      S.stack = []; show("home", "fade");
+    },
+  };
+
+  function mount(name, el) {
+    if (name === "name") {
+      const f = el.querySelector("#first"), l = el.querySelector("#last"), err = el.querySelector("#err");
+      f.addEventListener("keydown", (e) => e.key === "Enter" && l.focus());
+      l.addEventListener("keydown", (e) => e.key === "Enter" && el.querySelector("[data-act=saveName]").click());
+      [f, l].forEach((i) => i.addEventListener("input", () => { i.parentElement.classList.remove("bad"); err.textContent = ""; }));
+    }
+    if (name === "create") {
+      const n = el.querySelector("#tname");
+      n.addEventListener("input", () => { S.tname = n.value; n.parentElement.classList.remove("bad"); el.querySelector("#err").textContent = ""; });
+      n.addEventListener("keydown", (e) => e.key === "Enter" && el.querySelector("[data-act=createTeam]").click());
+      el.querySelector("#logofile").addEventListener("change", (e) => {
+        const file = e.target.files[0]; if (!file || !file.type.startsWith("image/")) return;
+        const r = new FileReader();
+        r.onload = () => { if (/^data:image\//.test(r.result)) { S.logo = r.result; el.querySelector("#logoval").innerHTML = logoVal(); } };
+        r.readAsDataURL(file);
+      });
+    }
+    if (name === "join") {
+      const inp = el.querySelector("#codein"), box = el.querySelector("#cells"), err = el.querySelector("#err"), prev = el.querySelector("#preview");
+      inp.addEventListener("input", () => {
+        const v = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6); inp.value = v;
+        box.querySelectorAll(".cell").forEach((c, i) => {
+          const ch = v[i] || "";
+          if (ch && c.textContent !== ch) { c.classList.remove("popin"); void c.offsetWidth; c.classList.add("popin"); }
+          c.textContent = ch; c.classList.toggle("cur", i === v.length);
+        });
+        err.textContent = ""; prev.innerHTML = "";
+        if (v.length < 6) return;
+        if (v !== WSB.code) { shake(box); err.textContent = "No team with that code. Check it with your team's owner."; return; }
+        inp.blur();
+        // The card is the button: one tap joins. Option 3 makes the whole card a tall target with the action inside it.
+        prev.innerHTML = `<button class="tcard glass${opt === 3 ? " full" : ""}" data-act="joinCard">
+          <span style="display:flex;gap:14px;align-items:center;flex:1;min-width:0;width:100%">${badge(WSB, "big")}<span class="tx"><b>${WSB.name}</b><small>Owner ${WSB.ownerName} · ${WSB.count} members</small></span></span>
+          <span class="go"><span aria-label="Join" style="display:grid">${opt === 3 ? "Join Westside Baseball" : svg('<path d="M5 12h14M13 6l6 6-6 6"/>', 2.6, 18)}</span>${I.check}</span></button>
+          <p class="small c" style="margin-top:12px">Is this your team? Tap it to join.</p>`;
+      });
+    }
+  }
+
+  root.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]");
+    if (b && root.contains(b) && !b.disabled) ACT[b.dataset.act](b);
+  });
+  this.restart = () => { reset(); closeConfirm(); closeSheet(); toastEl.classList.remove("show"); main._cur = null; main.innerHTML = ""; show(opt === 2 ? "home0" : "welcome", "none"); };
+  this.restart();
+}
+
+// ---------- live clock: one ticker for every phone ----------
+function tick() {
+  const t = now12(), sec = new Date().getSeconds();
+  document.querySelectorAll("[data-live]").forEach((el) => { if (el.dataset.t !== t) { el.dataset.t = t; el.innerHTML = led(t, +el.dataset.d, +el.dataset.g); } });
+  document.querySelectorAll(".livedial").forEach((d) => d.querySelectorAll(".bulb").forEach((b, i) => b.classList.toggle("on", i <= sec)));
+}
+setInterval(tick, 1000);
+
+// ---------- page ----------
+const OPTS = [
+  ["Stepped", "Classic steps with the gray textured header. Welcome has one button and no code link. Name, then home with the live clock and two big buttons. Join and Create slide in as their own screens."],
+  ["Home first", "You start on the live clock. Name, Join, and Create spring up as sheets over the dial, so home never goes away. Keeps the small \"I have a team code\" link for people who were sent one."],
+  ["Minimal", "Full-bleed and big type, no cards. Screens rise in place instead of sliding. Join and Create are two large rows. Leave and Delete confirm with a filled red button instead of an iOS action sheet."],
+];
+document.getElementById("row").innerHTML = OPTS.map(([t, d], k) => `<div class="choice"><h2><span>${k + 1}</span>${t}</h2><p class="d">${d}</p>
+  <div class="phone" id="p${k + 1}"></div>
+  <p class="demo">Team code <b>WSB482</b> works, anything else shakes. Type "badword" as a name to see the block. Create a team, then Settings, then Leave team to see the owner hand-off.</p>
+  <button class="reset press" data-reset="${k}">Restart this phone</button></div>`).join("");
+const phones = [1, 2, 3].map((o) => new Phone(document.getElementById(`p${o}`), o));
+document.querySelectorAll("[data-reset]").forEach((b) => b.addEventListener("click", () => phones[+b.dataset.reset].restart()));
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clique: design options</title>
+<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<style>
+  html, body { height: auto; overflow: auto; display: block; background: #0a0a0a; }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 22px 80px; }
+  .brand { display: flex; align-items: center; gap: 12px; font-family: var(--display); font-weight: 800; font-size: 18px; letter-spacing: .14em; }
+  h1 { font-family: var(--display); font-size: 40px; letter-spacing: -.02em; line-height: 1.1; margin-top: 26px; }
+  .lead { color: var(--sub); font-size: 17px; line-height: 1.5; margin-top: 10px; max-width: 60ch; }
+  ol { list-style: none; margin-top: 30px; display: flex; flex-direction: column; gap: 12px; padding: 0; }
+  a.card { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 22px; color: #fff; text-decoration: none; transition: transform .35s var(--spring); }
+  a.card:active { transform: scale(.98); transition-duration: .08s; }
+  .num { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-family: var(--display); font-weight: 800; background: var(--lime); color: var(--lime-ink); flex-shrink: 0; }
+  .card b { display: block; font-family: var(--display); font-size: 19px; }
+  .card small { display: block; color: var(--sub); font-size: 14px; margin-top: 3px; line-height: 1.4; }
+  .card .go { margin-left: auto; color: var(--sub); }
+  .done .num { background: var(--gold); color: var(--gold-ink); }
+  .foot { color: var(--muted); font-size: 14px; margin-top: 26px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="../logo.svg" width="30" height="30" alt="">CLIQUE</div>
+  <h1>Design options for the group</h1>
+  <p class="lead">Each page has 3 working options side by side. Tap and swipe them like the real app, then tell us which option you want for each area. Mixing parts of different options is fine.</p>
+  <ol>
+    <li><a class="card glass" href="home.html"><span class="num">1</span><span><b>Home with several alarms</b><small>Swipe between alarms, scrub the dots, edit pencil, the new bottom bar and lime +.</small></span><span class="go">›</span></a></li>
+    <li><a class="card glass" href="ringing.html"><span class="num">2</span><span><b>Ringing and Everyone’s up</b><small>Shaking dial, waves that go quiet as people wake, slide to stop, the green moment.</small></span><span class="go">›</span></a></li>
+    <li><a class="card glass" href="schedule.html"><span class="num">3</span><span><b>Schedule tab</b><small>List and Month, day cards, past days with who got up, delete with undo.</small></span><span class="go">›</span></a></li>
+    <li><a class="card glass" href="editor.html"><span class="num">4</span><span><b>Alarm editor</b><small>Weekly or Calendar, rings or info only, sounds, upload your own, record your voice.</small></span><span class="go">›</span></a></li>
+    <li><a class="card glass" href="onboarding.html"><span class="num">5</span><span><b>Onboarding and joining</b><small>Name, home with no team, join with a code, create a team, leave and delete safely.</small></span><span class="go">›</span></a></li>
+    <li><a class="card glass" href="day-overlay.html"><span class="num">6</span><span><b>New: Schedule day overlay</b><small>5 calmer ways to open a day from the Agenda.</small></span><span class="go">›</span></a></li>
+    <li><a class="card glass" href="editor2.html"><span class="num">7</span><span><b>New: Alarm editor, round 2</b><small>3 steps in our look. Bulb dial, wheels, or type it, with new AM / PM.</small></span><span class="go">›</span></a></li>
+    <li><a class="card glass" href="editor-r3.html"><span class="num">8</span><span><b>New: Alarm editor, round 3</b><small>LED dot wheels in the middle, Once or Repeat, sound drawer, 3 AM / PM styles.</small></span><span class="go">›</span></a></li>
+    <li><a class="card glass" href="day-overlay-r3.html"><span class="num">9</span><span><b>New: Day overlay, round 3</b><small>Option 5 refined: gradient card, time and title only, darker backdrop.</small></span><span class="go">›</span></a></li>
+    <li class="done"><a class="card glass" href="logo.html"><span class="num">✓</span><span><b>Logo (approved)</b><small>The C clock face and its loading animation.</small></span><span class="go">›</span></a></li>
+  </ol>
+  <p class="foot">Best on a laptop, since each page shows three phones. On a phone, the three options stack, so scroll down. Sounds only play after you tap a play button.</p>
+</main>
+</body>
+</html>

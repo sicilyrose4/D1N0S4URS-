@@ -8,6 +8,7 @@ Most up-to-date live prototype: https://sicilyrose4.github.io/team-alarm-tasks/
 - **Latest analytics snapshot:** [`analytics/latest.md`](analytics/latest.md)
 - **All user testing:** [`User testing/`](User%20testing)
 - **All prototypes:** [`Clique Clock drafts/`](Clique%20Clock%20drafts) (see [Prototypes](#prototypes) for which ones were tested)
+- **Clique (newest app):** https://clique-clock.vercel.app, and its design review pages: https://clique-clock.vercel.app/options/
 - **Instagram reel (posted 2026-11-24):** https://www.instagram.com/p/DgI4vuIh5hR/
 
 ## What we're designing
@@ -35,6 +36,7 @@ Teens/young adult athletes who are part of a team, and the coaches that lead the
 | 11-04 | 7 interviews with college students about their days, their groups, and what gets in the way of connecting ([`interviews/`](interviews)) | Sicily (3), Quin (2), Saj (2) |
 | 11-08 – 11-09 | Round 1 testing: a Figma question-and-answer app, and the first team alarm prototype ([`User testing/Round 1/`](User%20testing/Round%201)) | Quin, Sicily |
 | 11-09 | *Who's the Bot?*, a live phone party game we explored as a multiplayer prototype ([live](https://whos-the-bot.vercel.app)) | Nathan |
+| 11-10 | *Track clock*: a 3D running-track view of who woke up when ([`track-clock/`](Clique%20Clock%20drafts/track-clock)) | Nathan |
 | 11-11 | Multiplayer team alarm prototype goes live with a QR code ([`Alarm Prototype for 11-11/`](Clique%20Clock%20drafts/Alarm%20Prototype%20for%2011-11)); crit notes; risks and guardrails | Sicily, Nathan |
 | 11-12 | Settled on our focus: a shared alarm for team athletes and coaches | Team |
 | 11-16 | Round 2 testing of the alarm ([`User testing/Round 2/`](User%20testing/Round%202)) | Quin, Sicily |
@@ -47,6 +49,8 @@ Teens/young adult athletes who are part of a team, and the coaches that lead the
 | 11-29 | Instagram posts with the app link | 3 teammates |
 | 11-29 | Round 3 testing: live group test in 3 rounds ([`User testing/Round 3/`](User%20testing/Round%203)) | Saj |
 | 12-02 | *Roll Call*: a game-style design of the team alarm with XP, streaks, and trophies ([`roll-call/`](Clique%20Clock%20drafts/roll-call)) | Saj |
+| 12-02 | *Crew Clock* web prototype from the Figma flow ([`crew-clock-web/`](Clique%20Clock%20drafts/crew-clock-web)), then *Clique* V1, the live web app on a real server ([`clique-web/`](Clique%20Clock%20drafts/clique-web)) | Nathan |
+| 12-02 | Group feedback round on Clique V1, then 3 rounds of design review pages (home, ringing, schedule, alarm editor, onboarding, logo, day overlay, time picker). Picks are in [`feedback-2026-12-02.md`](Clique%20Clock%20drafts/clique-web/feedback-2026-12-02.md) | Team, Nathan |
 
 ## What we've learned
 
@@ -97,6 +101,9 @@ The Clique Clock prototypes are in [`Clique Clock drafts/`](Clique%20Clock%20dra
 | First team alarm | Sicily's first team alarm prototype | ✅ Round 1 (11-08 – 11-09) | [Claude artifact](https://claude.ai/artifact/AVyWuf59e2UNpBrXfcjGJt) |
 | Quin's variations | Restyled versions in Quin's Figma UI | Not tested yet | [`quin-alarm/`](Clique%20Clock%20drafts/quin-alarm) and branch `quin/clique-clock-ui` |
 | Roll Call | Saj's game-style design of the team alarm (XP, streaks, trophies) | Not tested yet | [`roll-call/`](Clique%20Clock%20drafts/roll-call) |
+| Clique (web app) | The newest version: owner and editors set alarms, everyone slides to stop, live "who's up", style C design. Real server (Supabase) | Group feedback round and design reviews (12-02) | https://clique-clock.vercel.app and [`clique-web/`](Clique%20Clock%20drafts/clique-web) |
+| Crew Clock (web) | The Figma "Crew Clock" flow as a phone web app on a local server, with a Lock Screen slide to stop | Used by the group 12-02 | [`crew-clock-web/`](Clique%20Clock%20drafts/crew-clock-web) |
+| Track clock | 3D running track that winds into a coil, with teammates placed where they woke up | Not tested | [`track-clock/`](Clique%20Clock%20drafts/track-clock) |
 
 Earlier explorations, before we settled on the alarm:
 
@@ -128,3 +135,7 @@ Earlier explorations, before we settled on the alarm:
   - `clique-clock/`: the iPhone app code
   - `quin-alarm/`: Quin's restyled copy of the 11-11 prototype
   - `roll-call/`: Saj's Roll Call screen designs
+  - `clique-web/`: the Clique web app, its server, the design review pages, and the group's picks
+  - `crew-clock-web/`: the Crew Clock web prototype
+  - `track-clock/`: the 3D track clock exploration
+  - `stopwatch-3d/`: Blender scripts for the iPhone app's 3D stopwatch and onboarding
