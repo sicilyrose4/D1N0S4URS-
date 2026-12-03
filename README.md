@@ -52,6 +52,7 @@ Teens/young adult athletes who are part of a team, and the coaches that lead the
 | 12-02 | *Crew Clock* web prototype from the Figma flow ([`crew-clock-web/`](Clique%20Clock%20drafts/crew-clock-web)), then *Clique* V1, the live web app on a real server ([`clique-web/`](Clique%20Clock%20drafts/clique-web)) | Nathan |
 | 12-02 | Group feedback round on Clique V1, then 3 rounds of design review pages (home, ringing, schedule, alarm editor, onboarding, logo, day overlay, time picker). Picks are in [`feedback-2026-12-02.md`](Clique%20Clock%20drafts/clique-web/feedback-2026-12-02.md) | Team, Nathan |
 | 12-02 | *Clique* V2: every group pick built into the live web app (home pager, ringing and Everyone's up, schedule tab and day overlay, 3-step alarm editor, sound drawer with trim, owner and editor roles, invite links). Two A/B versions for user testing: [A](https://clique-clock.vercel.app/?v=a&x=1) and [B](https://clique-clock.vercel.app/?v=b&x=2). Server update in [`supabase/migrations/`](Clique%20Clock%20drafts/clique-web/supabase/migrations) | Nathan |
+| 12-02 | *Clique Clock* iPhone app V2: rebuilt in SwiftUI to match the web app, same server, real alarms that ring through silent mode, push notifications ([`clique-clock/`](Clique%20Clock%20drafts/clique-clock)) | Nathan |
 
 ## What we've learned
 
@@ -98,7 +99,7 @@ The Clique Clock prototypes are in [`Clique Clock drafts/`](Clique%20Clock%20dra
 | Prototype | What it is | Tested | Where |
 |---|---|---|---|
 | **Team Alarm (live web app)** | The multiplayer web alarm | **🟢 Testing now:** public Instagram test (11-24, 11-29), live class session (11-26), Round 3 (11-29) | https://sicilyrose4.github.io/team-alarm-tasks/ (code in the `sicilyrose4/team-alarm-tasks` repo). QR code: [`Alarm Prototype for 11-11/`](Clique%20Clock%20drafts/Alarm%20Prototype%20for%2011-11) |
-| Clique Clock (iPhone) | SwiftUI app with real alarms (AlarmKit), widgets, and a Live Activity | ✅ Round 2 (11-16), on an Apple developer build | [`clique-clock/`](Clique%20Clock%20drafts/clique-clock) |
+| Clique Clock (iPhone) | SwiftUI app, V2 matches the Clique web app on the same server: real alarms (AlarmKit), push, widget | ✅ Round 2 (11-16) on V1; V2 headed to TestFlight (build 6) | [`clique-clock/`](Clique%20Clock%20drafts/clique-clock) |
 | First team alarm | Sicily's first team alarm prototype | ✅ Round 1 (11-08 – 11-09) | [Claude artifact](https://claude.ai/artifact/AVyWuf59e2UNpBrXfcjGJt) |
 | Quin's variations | Restyled versions in Quin's Figma UI | Not tested yet | [`quin-alarm/`](Clique%20Clock%20drafts/quin-alarm) and branch `quin/clique-clock-ui` |
 | Roll Call | Saj's game-style design of the team alarm (XP, streaks, trophies) | Not tested yet | [`roll-call/`](Clique%20Clock%20drafts/roll-call) |
