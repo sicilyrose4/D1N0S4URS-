@@ -51,6 +51,7 @@ Teens/young adult athletes who are part of a team, and the coaches that lead the
 | 12-02 | *Roll Call*: a game-style design of the team alarm with XP, streaks, and trophies ([`roll-call/`](Clique%20Clock%20drafts/roll-call)) | Saj |
 | 12-02 | *Crew Clock* web prototype from the Figma flow ([`crew-clock-web/`](Clique%20Clock%20drafts/crew-clock-web)), then *Clique* V1, the live web app on a real server ([`clique-web/`](Clique%20Clock%20drafts/clique-web)) | Nathan |
 | 12-02 | Group feedback round on Clique V1, then 3 rounds of design review pages (home, ringing, schedule, alarm editor, onboarding, logo, day overlay, time picker). Picks are in [`feedback-2026-12-02.md`](Clique%20Clock%20drafts/clique-web/feedback-2026-12-02.md) | Team, Nathan |
+| 12-02 | *Clique* V2: every group pick built into the live web app (home pager, ringing and Everyone's up, schedule tab and day overlay, 3-step alarm editor, sound drawer with trim, owner and editor roles, invite links). Two A/B versions for user testing: [A](https://clique-clock.vercel.app/?v=a&x=1) and [B](https://clique-clock.vercel.app/?v=b&x=2). Server update in [`supabase/migrations/`](Clique%20Clock%20drafts/clique-web/supabase/migrations) | Nathan |
 
 ## What we've learned
 
@@ -101,7 +102,7 @@ The Clique Clock prototypes are in [`Clique Clock drafts/`](Clique%20Clock%20dra
 | First team alarm | Sicily's first team alarm prototype | ✅ Round 1 (11-08 – 11-09) | [Claude artifact](https://claude.ai/artifact/AVyWuf59e2UNpBrXfcjGJt) |
 | Quin's variations | Restyled versions in Quin's Figma UI | Not tested yet | [`quin-alarm/`](Clique%20Clock%20drafts/quin-alarm) and branch `quin/clique-clock-ui` |
 | Roll Call | Saj's game-style design of the team alarm (XP, streaks, trophies) | Not tested yet | [`roll-call/`](Clique%20Clock%20drafts/roll-call) |
-| Clique (web app) | The newest version: owner and editors set alarms, everyone slides to stop, live "who's up", style C design. Real server (Supabase) | Group feedback round and design reviews (12-02) | https://clique-clock.vercel.app and [`clique-web/`](Clique%20Clock%20drafts/clique-web) |
+| Clique (web app) | The newest version (V2): many alarms per team, owner and editors set them, everyone slides to stop, live "who's up", schedule, sounds, style C design. Real server (Supabase). A and B versions for testing | Group feedback round and 3 design reviews (12-02); V2 ready to test | https://clique-clock.vercel.app and [`clique-web/`](Clique%20Clock%20drafts/clique-web) |
 | Crew Clock (web) | The Figma "Crew Clock" flow as a phone web app on a local server, with a Lock Screen slide to stop | Used by the group 12-02 | [`crew-clock-web/`](Clique%20Clock%20drafts/crew-clock-web) |
 | Track clock | 3D running track that winds into a coil, with teammates placed where they woke up | Not tested | [`track-clock/`](Clique%20Clock%20drafts/track-clock) |
 
