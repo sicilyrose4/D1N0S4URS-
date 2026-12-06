@@ -217,7 +217,7 @@
 .u-meshon .cqe .tf { position: relative; z-index: 2; }
 .u-mesh { position: absolute; left: 0; right: 0; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden;
   -webkit-mask: linear-gradient(to bottom, transparent 0, rgba(0,0,0,.25) 70px, rgba(0,0,0,.75) 160px, #000 240px); mask: linear-gradient(to bottom, transparent 0, rgba(0,0,0,.25) 70px, rgba(0,0,0,.75) 160px, #000 240px); }
-.u-mesh i {  --d: calc(1.3s * var(--slow)); --e: cubic-bezier(.45,0,.2,1);
+.u-mesh i {  --d: calc(1s * var(--slow)); --e: cubic-bezier(.87,0,.13,1); /* strong ease-in-out: slow start, fastest in the middle, soft landing */
   transition: --c1 var(--d) var(--e), --c2 var(--d) var(--e), --c3 var(--d) var(--e), --c4 var(--d) var(--e), --base var(--d) var(--e),
     --x1 var(--d) var(--e), --y1 var(--d) var(--e), --x2 var(--d) var(--e), --y2 var(--d) var(--e), --x3 var(--d) var(--e), --y3 var(--d) var(--e), --x4 var(--d) var(--e), --y4 var(--d) var(--e),
     --r1 var(--d) var(--e), --r2 var(--d) var(--e), --r3 var(--d) var(--e), --r4 var(--d) var(--e); }
@@ -250,3 +250,9 @@
 .u-ownopt { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,.07); color: #fff; text-align: left; }
 .u-ownopt svg:first-child { flex: none; width: 44px; height: 44px; padding: 9px; border-radius: 22px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.8); }
 .u-ownopt span { flex: 1; display: grid; gap: 2px; } .u-ownopt b { font-size: 16px; } .u-ownopt small { color: var(--sub); font-size: 13px; line-height: 1.3; }
+
+/* Round 6h: the pick is instant; only the backdrop catches up (1s, strong curve) */
+.u-meshon .u-tile .u-tbg, .u-meshon .u-tile::after, .u-meshon .u-tile { transition-duration: calc(.12s * var(--slow)) !important; }
+.u-mesh b { transition: opacity calc(1s * var(--slow)) cubic-bezier(.87,0,.13,1); }
+.u-tck2 { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 11px; background: #fff; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.u-tck2 svg path { stroke-dasharray: 1; stroke-dashoffset: 1; }

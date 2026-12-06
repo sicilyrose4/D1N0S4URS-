@@ -398,3 +398,35 @@ OPTS["n.9"] = async () => {
 for (const i of [5, 2, 8]) OPTS[`n.9-${i}`] = OPTS["n.9"];
 // Your own: a small sheet with the two ways in
 OPTS["n.10"] = async () => { await OPTS["n.9"](); ownSheet(); };
+
+// ================= Round 6h: instant pick, 1s strong-curve backdrop, drawn check =================
+const CHECK = `<span class="u-tck2"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M5 12.5 10 17 19 7"/></svg></span>`;
+const drawCheck = (tileEl, instant) => {
+  qa(".u-tile .u-tck, .u-tile .u-tck2").forEach((n) => n.remove());
+  const c = el(CHECK); tileEl.append(c); const path = q("path", c), k = SLOWX();
+  if (instant) { path.style.strokeDashoffset = 0; return; }
+  c.animate([{ transform: "scale(0)", opacity: 0 }, { transform: "scale(1.18)", opacity: 1, offset: .55 }, { transform: "scale(1)", opacity: 1 }], { duration: 380 * k, easing: "cubic-bezier(.34,1.56,.64,1)", fill: "both" });
+  path.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 300 * k, delay: 140 * k, easing: "cubic-bezier(.65,0,.35,1)", fill: "both" });
+};
+const pick3 = (tileEl, instant) => {
+  const scr = q(".cqe .scr"), name = q(".u-tnm", tileEl).textContent;
+  let box = q(".u-mesh", scr);
+  if (!box) { box = el(`<div class="u-mesh"><i></i><b></b></div>`); scr.prepend(box); const s = scr.getBoundingClientRect(), d = q(".u-rows3").getBoundingClientRect(); box.style.top = `${d.top - s.top + 40}px`; }
+  // 1) selection: instant
+  qa(".u-tile").forEach((n) => n.classList.remove("u-sel")); tileEl.classList.add("u-sel");
+  const hd = q(".u-shd b"); hd.textContent = name; hd.classList.remove("u-choose");
+  drawCheck(tileEl, instant);
+  // 2) backdrop: catches up over 1s on a strong ease-in-out
+  if (instant) box.classList.add("u-inst");
+  meshSet(box, name, tileEl);
+  if (instant) requestAnimationFrame(() => requestAnimationFrame(() => box.classList.remove("u-inst")));
+  if (!instant) { micro(tileEl, name); if (name === "Your own") setTimeout(ownSheet, 450 * SLOWX()); }
+};
+OPTS["n.11"] = async () => {
+  await soundGrid(null);
+  LOOK["Your own"].own = true;
+  qa(".u-tile").find((n) => q(".u-tnm", n).textContent === "Your own").classList.add("u-own");
+  lookTiles(); document.documentElement.classList.add("u-meshon");
+  qa(".u-tile").forEach((n) => n.addEventListener("click", () => pick3(n)));
+  pick3(qa(".u-tile")[0], true);
+};

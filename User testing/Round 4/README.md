@@ -30,3 +30,6 @@ Each change got 3 options, built on the real app with sample data (`boards/`). S
 | Name and details | `board-name.png`, then `board-n.png` | Name moves to step 3 (optional). Name, Location and Rings for share one box; sounds become half-circle picture cards |
 
 The flow from these picks is in `boards/board-flow.png`. Picks are summed up in `boards/board-picks.png`.
+
+## Final sound picker
+`sound-final-v2.mp4` is the version to build: 9 sound tiles, each on its own grainy gradient. The pick shows at once (lit glass, a check that draws itself in). The background gradient behind the screen catches up over 1 second on a strong ease-in-out curve. "Your own" is an outline that opens a sheet to record your voice or pick a song or video. Earlier rounds of this screen: `sound-tap.mp4`, `sound-window.mp4`, `sound-final.mp4`.

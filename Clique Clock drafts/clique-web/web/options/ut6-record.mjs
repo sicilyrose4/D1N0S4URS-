@@ -9,14 +9,14 @@ fs.mkdirSync(DIR, { recursive: true });
 const b = await chromium.launch({ channel: "chrome" });
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const p = await ctx.newPage();
-await p.goto("http://localhost:5191/options/ut6.html#editor.n.9");
+await p.goto("http://localhost:5191/options/ut6.html#editor.n.11");
 await p.waitForFunction(() => document.documentElement.dataset.ready === "1", null, { timeout: 15000 });
 await p.addStyleTag({ content: `:root { --slow: ${SLOW}; }` });
 await p.waitForTimeout(1000);
 const list = []; let n = 0, last = Date.now();
 const grab = async (ms) => { const end = Date.now() + ms; while (Date.now() < end) { const f = `f${String(n++).padStart(4, "0")}.jpg`; await p.screenshot({ path: `${DIR}/${f}`, type: "jpeg", quality: 86 }); const t = Date.now(); list.push([f, (t - last) / 1000 / SLOW]); last = t; } };
 await grab(800 * SLOW);
-for (const i of [5, 2, 7, 3, 6, 4, 1, 0, 8]) { await p.locator(".u-tile").nth(i).click(); last = Date.now(); await grab((i === 8 ? 2600 : 1600) * SLOW); }
+for (const i of [5, 2, 7, 3, 6, 4, 1, 0, 8]) { await p.locator(".u-tile").nth(i).click(); last = Date.now(); await grab((i === 8 ? 2600 : 1500) * SLOW); }
 const lines = list.map(([f], i) => `file '${f}'\nduration ${(list[i + 1]?.[1] ?? 0.033).toFixed(4)}`);
 fs.writeFileSync(`${DIR}/list.txt`, lines.join("\n") + `\nfile '${list.at(-1)[0]}'\n`);
 await b.close(); console.log("frames", n);
