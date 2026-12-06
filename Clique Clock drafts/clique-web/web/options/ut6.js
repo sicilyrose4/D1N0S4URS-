@@ -286,3 +286,39 @@ OPTS["n.7"] = async () => { // Classic Bell picked, glow spreads behind everythi
   radiate(qa(".u-tile")[+(OPT.split("-")[1] || 0)] || qa(".u-tile")[0], true);
 };
 for (const i of [0, 5, 2, 7]) OPTS[`n.7-${i}`] = OPTS["n.7"];
+
+// ================= Round 6f: the pick is one continuous gradient =================
+// The picked tile is a window: its gradient is drawn on one big box (the whole lower screen),
+// and the backdrop draws the same gradient on the same box, so the tile's colors carry on past its edges.
+const big = () => { // the shared box, in .scr coordinates
+  const scr = q(".cqe .scr").getBoundingClientRect(), g = q(".u-sgrid").getBoundingClientRect();
+  return { left: 0, top: g.top - scr.top - 70, width: scr.width, height: scr.bottom - g.top + 70, sl: scr.left, st: scr.top };
+};
+const pick = (tileEl, instant) => {
+  const scr = q(".cqe .scr"), R = big(), name = q(".u-tnm", tileEl).textContent, L = LOOK[name];
+  let box = q(".u-cont", scr);
+  if (!box) { box = el(`<div class="u-cont"><i></i><i></i><b></b></div>`); scr.prepend(box); }
+  Object.assign(box.style, { top: `${R.top}px`, height: `${R.height}px` });
+  const [a, b] = box.querySelectorAll("i"), next = a.classList.contains("on") ? b : a, prev = next === a ? b : a;
+  next.style.background = L.own ? "none" : L.bg; next.style.filter = `blur(${L.blur * 2.5}px) saturate(1.15)`;
+  if (instant) next.style.transition = prev.style.transition = "none";
+  next.classList.add("on"); prev.classList.remove("on"); box.classList.toggle("u-none", !!L.own);
+  qa(".u-tile").forEach((n) => { // reset every tile to its own look, then make the pick a window
+    const bg = q(".u-tbg", n), Ln = LOOK[q(".u-tnm", n).textContent];
+    n.classList.remove("on", "u-win"); bg.removeAttribute("style");
+    if (!Ln.own) { bg.style.background = Ln.bg; bg.style.filter = `blur(${Ln.blur}px) saturate(1.15)`; }
+  });
+  qa(".u-tile .u-tck").forEach((n) => n.remove());
+  tileEl.classList.add("on"); tileEl.append(el(`<span class="u-tck"></span>`));
+  if (!L.own) tileEl.classList.add("u-win"); // see-through: it shows the backdrop, so the two always match, even mid-fade
+  const hd = q(".u-shd b"); hd.textContent = name; hd.classList.remove("u-choose");
+};
+OPTS["n.8"] = async () => {
+  await soundGrid(null);
+  LOOK["Your own"].own = true;
+  qa(".u-tile").find((n) => q(".u-tnm", n).textContent === "Your own").classList.add("u-own");
+  lookTiles(); document.documentElement.classList.add("u-conton");
+  qa(".u-tile").forEach((n) => n.addEventListener("click", () => pick(n)));
+  pick(qa(".u-tile")[+(OPT.split("-")[1] || 0)] || qa(".u-tile")[0], true);
+};
+for (const i of [5, 2, 8]) OPTS[`n.8-${i}`] = OPTS["n.8"];
