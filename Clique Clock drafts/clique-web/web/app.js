@@ -177,7 +177,7 @@ const bulbRing = (size, r, cls = "bulb") => [...Array(60)].map((_, i) => { const
 const liveTime = () => { const d = new Date(now()); return { t: hm(d.getHours(), d.getMinutes()), ap: ampm(d.getHours()), date: `${["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][d.getDay()]} ${MONS[d.getMonth()].toUpperCase()} ${d.getDate()}` }; };
 const cells = (code, cls = "", input = true) => `<div class="cells ${cls}" id="cells">${input ? `<input id="codein" maxlength="6" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Team code">` : ""}${[0, 1, 2, 3, 4, 5].map((i) => `<div class="cell${input && i === code.length ? " cur" : ""}">${esc(code[i] || "")}</div>`).join("")}</div>`;
 const nameFields = (f, l, idp = "") => `
-  <label class="field" id="f-${idp}first"><span class="label">First name<span class="req">*</span></span><input id="${idp}first" maxlength="30" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" placeholder="Mary Kate" value="${esc(f)}"></label>
+  <label class="field" id="f-${idp}first"><span class="label">First name<span class="req">*</span></span><input id="${idp}first" maxlength="30" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" value="${esc(f)}"></label>
   <label class="field" id="f-${idp}last"><span class="label">Last name<span class="optl">Optional</span></span><input id="${idp}last" maxlength="30" autocomplete="family-name" autocapitalize="words" enterkeyhint="done" value="${esc(l)}"></label>
   <p class="err" id="${idp}err" role="alert"></p>`;
 // Letters from any language, single spaces, hyphens, apostrophes, periods: "Mary Kate", "Anne-Marie", "José", "O'Neil". The server checks the word list.
@@ -337,7 +337,7 @@ function homeAlarms() { // alarms that will ring or show, soonest first; a ringi
   const key = (a) => (ringInfo(a).active ? 0 : Date.parse(a.next || 0));
   return list.sort((a, b) => key(a) - key(b));
 }
-const tag = (a) => a.rings ? `<span class="tag ring">${I.bell}Rings</span>` : `<span class="tag info">${I.bellOff}${infoWord()}</span>`;
+const tag = (a) => a.rings ? `<span class="tag ring icon" role="img" aria-label="Rings">${I.bell}</span>` : `<span class="tag info">${I.bellOff}${infoWord()}</span>`;
 function homeHTML() {
   const A = homeAlarms();
   if (!A.length) {
@@ -351,8 +351,8 @@ function homeHTML() {
   return `<div class="vp" id="vp"><div class="htrack" id="track">${A.map((a, i) => `
     <section class="hpg" data-id="${a.id}" aria-label="${esc(a.title)}" ${i === homePos ? "" : 'aria-hidden="true"'}>
       <p class="meta2">${tag(a)}<span data-when="${a.id}"></span></p>
-      <div class="titlerow"><h2 class="atitle">${esc(a.title)}</h2>${canEdit() ? `<button class="editc glass press" data-act="editAlarm" data-v="${a.id}" aria-label="Edit ${esc(a.title)}">${I.pencil}</button>` : ""}</div>
-      <div class="dial${a.rings ? "" : " info"}" data-dial="${a.id}">${bulbRing(300, 140)}<div class="face glass"><div class="center">${led(hm(a.hour, a.minute), 5, 2)}<span class="kicker" data-cap="${a.id}"></span></div></div><div class="chips"></div></div>
+      <div class="titlerow"><h2 class="atitle">${esc(a.title)}</h2></div>
+      <div class="dial${a.rings ? "" : " info"}${canEdit() ? " tapedit" : ""}" data-dial="${a.id}"${canEdit() ? ` data-act="editAlarm" data-v="${a.id}"` : ""}>${bulbRing(300, 140)}<div class="face glass"><div class="center">${led(hm(a.hour, a.minute), 5, 2)}<span class="kicker" data-cap="${a.id}"></span></div></div><div class="chips"></div>${canEdit() ? `<button class="dedit press" data-act="editAlarm" data-v="${a.id}" aria-label="Edit ${esc(a.title)}">${I.pencil}Tap to edit</button>` : ""}</div>
       <div class="pgfoot" data-foot="${a.id}"></div>
     </section>`).join("")}</div></div>
     ${A.length > 1 ? `<div class="pdots" id="pdots" tabindex="0" role="slider" aria-label="Alarms" aria-valuemin="1" aria-valuemax="${A.length}" aria-valuenow="${homePos + 1}" aria-valuetext="${esc(A[homePos].title)}">${A.map(() => `<i></i>`).join("")}<span class="bub glass"></span></div>` : ""}`;
@@ -561,12 +561,13 @@ function updateRinging(fresh) {
   $(".sumt", el).textContent = `${n} of ${total} up`;
   const up = ri.people.filter((m) => wakeAt[m.id]).sort((x, y) => wakeAt[x.id] - wakeAt[y.id]), asleep = ri.people.filter((m) => !wakeAt[m.id]);
   const rows = up.map((m, i) => { const t = new Date(wakeAt[m.id]); const nw = !R.seen.has(m.id) && !fresh; R.seen.add(m.id);
-    return `<div class="row${nw ? " new" : ""}"><span class="rank">${i + 1}</span>${avatar(m, "up")}<span class="nm">${esc(fullName(m))}${isMe(m) ? " <small>You</small>" : i === 0 ? "<small>First up</small>" : ""}</span><span class="tm${i === 0 ? " first" : ""}">${fmtTime(t.getHours(), t.getMinutes())}</span></div>`; })
+    return `<div class="row${nw ? " new" : ""}"><span class="rank">${i + 1}</span>${avatar(m, "up")}<span class="nm">${esc(fullName(m))}${isMe(m) ? " <small>You</small>" : i === 0 ? "<small>First up</small>" : ""}</span><span class="tm two${i === 0 ? " first" : ""}">${t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" })}<small>${afterRing(wakeAt[m.id] - ri.start)} after ring</small></span></div>`; })
     .concat(asleep.map((m) => `<div class="row asleep"><span class="rank"></span>${avatar(m)}<span class="nm">${esc(fullName(m))}${isMe(m) ? " <small>You</small>" : "<small>Still asleep</small>"}</span><span class="tm"></span></div>`));
   const rs = $(".rowsin", el), html = rows.join("");
   if (rs.dataset.h !== html) { rs.dataset.h = html; rs.innerHTML = html; }
   if (total && n >= total && R.phase !== "ring" && !R.greenDone) goGreen();
 }
+const afterRing = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? `+${s}s` : `+${Math.floor(s / 60)}m ${s % 60}s`; };
 function freezeAt(deg) { if (!R) return; const c = Math.round(deg / 3), t = rt(); for (let d = -5; d <= 5; d++) { const i = ((c + d) % 120 + 120) % 120; if (!R.frozen[i]) R.frozen[i] = { v: R.vals[i], at: t }; } }
 const rt = () => (performance.now() - R.t0) / 1000;
 // Slide to stop: drag 1:1, rubber band at both ends, flick projection, spring back.

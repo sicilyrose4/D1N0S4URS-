@@ -276,3 +276,20 @@ button:focus-visible, [tabindex]:focus-visible, label:focus-visible { outline: 2
 .hpg .editc::before { display: none; }
 .hpg .editc svg { width: 22px; height: 22px; }
 @media (hover: hover) { .hpg .editc:hover { color: #fff; } }
+
+/* ===== Round 6 (user testing 6, approved Dec 6) ===== */
+/* Sign-up: the first-name field is a ready-to-type box */
+.screen.name #f-first input { height: 60px; padding: 0 18px; border: 0; border-radius: 16px; background: rgba(255,255,255,.07); caret-color: var(--lime);
+  box-shadow: inset 0 0 0 2px var(--lime), 0 0 0 5px rgba(213,248,160,.15); }
+.screen.name #f-first input:focus { border: 0; padding: 0 18px; }
+.screen.name #f-first.bad input { box-shadow: inset 0 0 0 2px var(--red); }
+/* Home: Rings is a bell icon; tap the dial to edit */
+.tag.icon { width: 30px; height: 30px; padding: 0; justify-content: center; border-radius: 15px; }
+.dial.tapedit { cursor: pointer; }
+.dedit { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 3; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px;
+  border-radius: 18px; background: var(--lime); color: var(--lime-ink); font-family: var(--display); font-size: 14px; font-weight: 800; white-space: nowrap; }
+.dedit svg { width: 15px; height: 15px; }
+.dial.ringing .dedit { display: none; }
+/* Ring list: wake time to the second, and how long after the ring */
+.row .tm.two { display: grid; justify-items: end; line-height: 1.2; }
+.row .tm.two small { color: var(--muted); font-size: 12px; font-weight: 500; }

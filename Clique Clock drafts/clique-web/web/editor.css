@@ -264,3 +264,113 @@
   .cqe .as:not(.show) .as-box { opacity: 0; }
   .cqe .track { transition: none; }
 }
+
+/* ===== Round 6 (user testing 6, approved Dec 6). Mockups: options/ut6.html#editor.t.5 / d.1 / n.11 ===== */
+.cqe:not(.quick) .track { position: relative; z-index: 1; }
+.cqe .tf { position: relative; z-index: 2; }
+.cqe .foot { position: relative; z-index: 3; }
+
+/* Step 1: numbers on a long curved path, bowing out like an hourglass */
+.cqe .tw.long { margin-top: clamp(0px, calc(100dvh - 800px), 38px); }
+.cqe .tw.long .cols { gap: 0; }
+.cqe .tw.long .lw { width: 150px; height: clamp(360px, calc(100dvh - 290px), 540px); }
+.cqe .tw.long .chv { display: none; }
+/* AM / PM: one grainy band, green blending into blue, along the bottom. The pick gets a white pill. */
+.cqe .apb { position: absolute; left: 0; right: 0; bottom: 0; height: 360px; z-index: 2; isolation: isolate; pointer-events: none;
+  display: grid; grid-template-columns: 1fr 1fr; align-items: end; padding: 0 22px calc(96px + var(--bot));
+  transition: opacity .35s var(--out), visibility 0s; }
+.cqe .apb::before, .cqe .apb::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  -webkit-mask: linear-gradient(to top, #000 0%, rgba(0,0,0,.55) 35%, transparent 100%); mask: linear-gradient(to top, #000 0%, rgba(0,0,0,.55) 35%, transparent 100%); }
+.cqe .apb::before { background: linear-gradient(90deg, rgba(213,248,160,.55), rgba(170,232,210,.42) 50%, rgba(124,214,255,.55)); }
+.cqe .apb::after { background: var(--grain); background-size: var(--grain-size, 128px); mix-blend-mode: soft-light; opacity: .4; }
+.cqe .apb button { justify-self: center; width: 112px; height: 54px; border-radius: 27px; pointer-events: auto; font-family: var(--display); font-size: 24px; font-weight: 800;
+  letter-spacing: .02em; color: rgba(255,255,255,.72); text-shadow: 0 1px 12px rgba(0,0,0,.35); transition: box-shadow .25s, color .25s, transform .35s var(--spring); }
+.cqe .apb button.on { color: #fff; box-shadow: inset 0 0 0 2px #fff; }
+.cqe .apb button:active { transform: scale(.95); transition-duration: .08s; }
+.cqe:not([data-step="time"]) .apb { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+
+/* Step 2: a lime dot under today */
+.cqe .cc.today { position: relative; }
+.cqe .cc.today::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 6px; height: 6px; margin-left: -3px; border-radius: 3px; background: var(--lime); }
+
+/* Step 3: Name, Location, Rings for in one box */
+.cqe .dbox .flab { min-width: 92px; }
+.cqe .dbox input { text-align: right; }
+.cqe .dbox [data-rfrow]:disabled { opacity: .45; }
+
+/* Sound tiles */
+.cqe .sgw { margin-top: 18px; }
+.cqe .shd { display: flex; justify-content: space-between; align-items: baseline; margin: 0 4px 10px; font-family: var(--display); font-size: 11px; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.8); text-shadow: 0 1px 8px rgba(0,0,0,.35); }
+.cqe .shd b { display: inline-block; font-size: 16px; letter-spacing: -.01em; text-transform: none; color: #fff; text-shadow: 0 1px 10px rgba(0,0,0,.35); }
+.cqe .sgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.cqe .stile { position: relative; aspect-ratio: 1; border-radius: 22px; overflow: hidden; isolation: isolate; color: #fff; display: grid; place-items: center;
+  transition: box-shadow .12s, background-color .12s; }
+.cqe .stile .tbg { position: absolute; inset: -18%; z-index: -2; transition: opacity .12s; }
+.cqe .stile .tgr { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .55; mix-blend-mode: overlay;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.cqe .stile:not(.own):not(.silent)::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--grain); background-size: var(--grain-size, 128px); mix-blend-mode: soft-light; opacity: .5; transition: opacity .12s; }
+.cqe .stile .tic { margin-top: -10px; filter: drop-shadow(0 2px 8px rgba(0,0,0,.35)); }
+.cqe .stile .tnm { position: absolute; left: 0; right: 0; bottom: 9px; text-align: center; font-family: var(--display); font-size: 12px; font-weight: 800; letter-spacing: -.01em; text-shadow: 0 1px 6px rgba(0,0,0,.4); }
+.cqe .stile.own { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.85); }
+.cqe .stile.own.sel { box-shadow: inset 0 0 0 2.5px #fff; background: rgba(255,255,255,.08); }
+/* the pick: no stroke, a lit glass window onto the backdrop, lifted, with a check */
+.cqe:not(.quick) .stile.sel:not(.own):not(.silent) { background-color: rgba(255,255,255,.07); -webkit-backdrop-filter: brightness(1.1) saturate(1.2); backdrop-filter: brightness(1.1) saturate(1.2);
+  box-shadow: 0 14px 30px -12px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.35); }
+.cqe:not(.quick) .stile.sel:not(.own):not(.silent) .tbg, .cqe:not(.quick) .stile.sel:not(.own):not(.silent)::after { opacity: 0; }
+.cqe.quick .stile.sel:not(.own):not(.silent) { box-shadow: inset 0 0 0 3px #fff; }
+.cqe .stile .tck { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 11px; background: #fff; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.cqe .stile .tck path { stroke-dasharray: 1; stroke-dashoffset: 0; }
+/* Silent: a slim row under the grid. It becomes a reminder: on the schedule, no ring. */
+.cqe .stile.silent { aspect-ratio: auto; width: 100%; margin-top: 10px; min-height: 58px; padding: 10px 44px 10px 16px; display: flex; align-items: center; gap: 12px; border-radius: 18px;
+  background: var(--surface, #1e1e1e); text-align: left; }
+.cqe .stile.silent .tic { margin: 0; color: var(--sub); }
+.cqe .stile.silent .tnm { position: static; text-align: left; font-size: 15px; text-shadow: none; display: grid; gap: 1px; }
+.cqe .stile.silent .tnm small { font-family: var(--body, inherit); font-size: 12.5px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.cqe .stile.silent.sel { box-shadow: inset 0 0 0 2.5px #fff; }
+.cqe .stile.silent.sel .tic { color: #fff; }
+.cqe .stile.silent .tck { top: 50%; right: 14px; margin-top: -11px; }
+.cqe .pg-det { padding-bottom: 12px; }
+
+/* The backdrop: one mesh of 4 orbs. Registered properties let it morph; it catches up gently (2 s, ease-in-out sine, orbs 0.12 s apart). */
+@property --c1 { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --c2 { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --c3 { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --c4 { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --base { syntax: "<color>"; inherits: false; initial-value: #121212; }
+@property --x1 { syntax: "<percentage>"; inherits: false; initial-value: 50%; } @property --y1 { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+@property --x2 { syntax: "<percentage>"; inherits: false; initial-value: 50%; } @property --y2 { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+@property --x3 { syntax: "<percentage>"; inherits: false; initial-value: 50%; } @property --y3 { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+@property --x4 { syntax: "<percentage>"; inherits: false; initial-value: 50%; } @property --y4 { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+@property --r1 { syntax: "<percentage>"; inherits: false; initial-value: 50%; } @property --r2 { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+@property --r3 { syntax: "<percentage>"; inherits: false; initial-value: 50%; } @property --r4 { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+.cqe .smesh { position: absolute; left: 0; right: 0; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity .45s var(--out);
+  -webkit-mask: linear-gradient(to bottom, transparent 0, rgba(0,0,0,.25) 70px, rgba(0,0,0,.75) 160px, #000 240px); mask: linear-gradient(to bottom, transparent 0, rgba(0,0,0,.25) 70px, rgba(0,0,0,.75) 160px, #000 240px); }
+.cqe[data-step="det"] .smesh { opacity: 1; transition-delay: .15s; }
+.cqe .smesh i { position: absolute; inset: -40px; filter: blur(34px) saturate(1.15); --d: 2s; --e: cubic-bezier(.37,0,.63,1);
+  background:
+    radial-gradient(var(--r1) var(--r1) at var(--x1) var(--y1), var(--c1), transparent 72%),
+    radial-gradient(var(--r2) var(--r2) at var(--x2) var(--y2), var(--c2), transparent 72%),
+    radial-gradient(var(--r3) var(--r3) at var(--x3) var(--y3), var(--c3), transparent 72%),
+    radial-gradient(var(--r4) var(--r4) at var(--x4) var(--y4), var(--c4), transparent 72%),
+    var(--base);
+  transition: --c1 var(--d) var(--e), --c2 var(--d) var(--e) .12s, --c3 var(--d) var(--e) .24s, --c4 var(--d) var(--e) .36s, --base var(--d) var(--e) .18s,
+    --x1 var(--d) var(--e), --y1 var(--d) var(--e), --x2 var(--d) var(--e) .12s, --y2 var(--d) var(--e) .12s, --x3 var(--d) var(--e) .24s, --y3 var(--d) var(--e) .24s, --x4 var(--d) var(--e) .36s, --y4 var(--d) var(--e) .36s,
+    --r1 var(--d) var(--e), --r2 var(--d) var(--e) .12s, --r3 var(--d) var(--e) .24s, --r4 var(--d) var(--e) .36s; }
+.cqe .smesh.inst i { transition: none; }
+.cqe .smesh b { position: absolute; inset: 0; background: var(--grain); background-size: var(--grain-size, 128px); mix-blend-mode: soft-light; opacity: .45; transition: opacity 2s cubic-bezier(.37,0,.63,1); }
+.cqe .smesh.none b { opacity: 0; }
+
+/* Your own: a small sheet with the two ways in */
+.cqe .snd.osh { height: auto; max-height: 88%; }
+.cqe .osb { display: grid; gap: 10px; padding: 0 20px calc(28px + var(--bot)); overflow-y: auto; }
+.cqe .osb > p { color: var(--sub); margin: -4px 2px 6px; }
+.cqe .oopt { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,.07); color: #fff; text-align: left; }
+.cqe .oopt > svg:first-child { flex: none; width: 44px; height: 44px; padding: 9px; border-radius: 22px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.8); }
+.cqe .oopt span { flex: 1; display: grid; gap: 2px; } .cqe .oopt b { font-size: 16px; } .cqe .oopt small { color: var(--sub); font-size: 13px; line-height: 1.3; }
+.cqe .osb .sec { margin: 12px 4px 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cqe .smesh i { transition: none; }
+}
+.cqe.quick .dbox { margin-top: 22px; }

@@ -289,7 +289,10 @@ async function encodeClip({ buf, a, b }) {
 // Higher values sit above the centre. Content follows the finger 1:1, a flick carries on,
 // releasing eases onto the nearest value. Tap a faded value to jump to it.
 function makeWheel(host, o) {
-  const pool = [...Array(7)].map(() => { const d = document.createElement("div"); d.className = "it"; host.append(d); return d; });
+  // o.vis: how far from the centre values still show; the long path (round 6) shows 4 each side, shrinking and fading slower
+  const vis = o.vis || 2.6, shrink = o.shrink ?? 0.26, fade = o.fade ?? 0.3, minS = o.minS ?? 0.38, minO = o.minO ?? 0;
+  const pool = [...Array(Math.ceil(vis) * 2 + 1)].map(() => { const d = document.createElement("div"); d.className = "it"; host.append(d); return d; });
+  const half = (pool.length - 1) / 2;
   const w = { pos: o.get(), raf: 0 };
   const rub = (p) => p;
   w.val = () => { const i = Math.round(w.pos); return ((i % o.n) + o.n) % o.n; };
@@ -298,11 +301,11 @@ function makeWheel(host, o) {
   w.draw = () => {
     const base = Math.round(w.pos);
     pool.forEach((node, i) => {
-      const idx = base + i - 3, d = idx - w.pos, ad = Math.abs(d), v = ((idx % o.n) + o.n) % o.n;
-      if (ad > 2.6) { node.style.opacity = 0; node.dataset.v = ""; return; }
+      const idx = base + i - half, d = idx - w.pos, ad = Math.abs(d), v = ((idx % o.n) + o.n) % o.n;
+      if (ad > vis) { node.style.opacity = 0; node.dataset.v = ""; return; }
       if (node.dataset.v !== String(v)) { node.dataset.v = v; node.innerHTML = o.fmt(v); }
-      node.style.transform = `translate(-50%,-50%) translate(${o.side * o.curve * d * d}px, ${-d * o.row}px) scale(${Math.max(0.38, 1 - 0.26 * ad)})`;
-      node.style.opacity = Math.max(0, 1 - 0.3 * ad);
+      node.style.transform = `translate(-50%,-50%) translate(${o.side * o.curve * d * d}px, ${-d * o.row}px) scale(${Math.max(minS, 1 - shrink * ad)})`;
+      node.style.opacity = Math.max(minO, 1 - fade * ad);
       node.classList.toggle("c", ad < 0.5);
     });
     host.setAttribute("aria-valuetext", o.label(w.val()));
@@ -358,7 +361,33 @@ const tg = (k, label) => `<button class="tg" role="switch" data-tg="${k}" aria-l
 const wcol = (k, label, max) => `<div class="wcol"><button class="chv" data-st="${k}:1" aria-label="${label} up">${IC.up}</button>
   <div class="lw" data-w="${k}" role="spinbutton" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}"></div>
   <button class="chv" data-st="${k}:-1" aria-label="${label} down">${IC.down}</button></div>`;
-const HERO = { time: "Name and time", day: "Day", det: "Details" };
+// Round 6 sound tiles (approved Dec 6, options/ut6.js). [name, icon, tile gradient, tile blur, backdrop mesh: base + 4 orbs [color, x%, y%, size%]]
+// Orb 1 is moved onto the tapped tile, so the colour flows out from it.
+const ti = (d) => svg(d, 30, 1.9);
+const TILES = {
+  bell: ["Classic Bell", ti('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>'), "radial-gradient(120% 90% at 0% 0%, #d5f8a0 0%, transparent 55%), radial-gradient(90% 120% at 100% 100%, #0e6e8c 0%, transparent 60%), linear-gradient(160deg, #1fd1b5, #062a27)", 10,
+    ["#06302b", ["#c9f58c", 0, 0, 62], ["#1fd1b5", 80, 35, 70], ["#0e6e8c", 85, 95, 80], ["#2fa37a", 15, 90, 60]]],
+  marimba: ["Marimba", ti('<path d="M4 7h3v9H4zM9 7h3v7H9zM14 7h3v5h-3zM19 7h1.5v3H19M3 19h18"/>'), "radial-gradient(38% 38% at 78% 22%, #ffd27a, transparent 70%), linear-gradient(115deg, #ffb347 0%, #ff4e6a 46%, #a0306a 72%, #3a0d2e 100%)", 2,
+    ["#3a0d2e", ["#ffb347", 0, 0, 58], ["#ff4e6a", 78, 30, 70], ["#a0306a", 30, 95, 75], ["#ffd27a", 90, 85, 45]]],
+  radar: ["Radar Ping", ti('<circle cx="12" cy="12" r="2"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>'), "conic-gradient(from 210deg at 30% 70%, #00e5ff, #6c3bff 35%, #07081f 60%, #2a1a8a 80%, #00e5ff)", 8,
+    ["#07081f", ["#00e5ff", 0, 0, 55], ["#6c3bff", 20, 60, 75], ["#2a1a8a", 85, 90, 70], ["#00b3ff", 90, 25, 40]]],
+  buzzer: ["Buzzer", ti('<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>'), "radial-gradient(48% 48% at 38% 42%, #ffb347, transparent 72%), radial-gradient(52% 52% at 64% 62%, #ff2d2d, transparent 72%), radial-gradient(60% 50% at 20% 100%, #8a0f1f, transparent 70%), #2a0606", 0,
+    ["#2a0606", ["#ffb347", 0, 0, 55], ["#ff2d2d", 65, 55, 70], ["#8a0f1f", 15, 95, 70], ["#ff7a2d", 90, 15, 45]]],
+  stadium: ["Stadium Horn", ti('<path d="M4 10v4h3l6 4V6L7 10zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'), "linear-gradient(180deg, #ffcc33 0%, #ff8a3d 18%, #2b5bff 55%, #0a1236 100%)", 4,
+    ["#0a1236", ["#ffcc33", 0, 0, 55], ["#2b5bff", 50, 70, 85], ["#ff8a3d", 90, 20, 45], ["#1b2f8f", 10, 95, 70]]],
+  airhorn: ["Air Horn", ti('<path d="M3 10h4l9-5v14l-9-5H3zM7 14v4a2 2 0 0 0 2 2h1"/>'), "radial-gradient(70% 60% at 82% 18%, #ffe259, transparent 65%), radial-gradient(85% 80% at 8% 92%, #ff3cac, transparent 70%), #784ba0", 18,
+    ["#4a2470", ["#ff3cac", 0, 0, 65], ["#ffe259", 88, 85, 60], ["#784ba0", 20, 85, 75], ["#ff7ad0", 85, 20, 50]]],
+  chimes: ["Wind Chimes", ti('<path d="M4 4h16M7 4v9M12 4v13M17 4v7"/><rect x="5.6" y="13" width="2.8" height="4" rx="1"/><rect x="10.6" y="17" width="2.8" height="3.5" rx="1"/><rect x="15.6" y="11" width="2.8" height="4" rx="1"/>'), "radial-gradient(45% 35% at 70% 30%, rgba(255,255,255,.7), transparent 70%), linear-gradient(90deg, #a8ffe0, #c3a6ff 52%, #6a5acd)", 6,
+    ["#2b2460", ["#a8ffe0", 0, 0, 60], ["#c3a6ff", 75, 40, 70], ["#6a5acd", 30, 95, 75], ["#e8fff6", 90, 90, 40]]],
+  sunrise: ["Sunrise", ti('<path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 6v3M5 10.5l1.8 1.5M19 10.5 17.2 12M8.5 21h7"/>'), "radial-gradient(95% 72% at 50% 112%, #ffe6a8 0%, #ffb88c 24%, #de6262 52%, #2c1240 100%)", 3,
+    ["#2c1240", ["#ffb88c", 0, 0, 55], ["#de6262", 50, 85, 80], ["#ffe6a8", 50, 105, 50], ["#7a2f6a", 90, 20, 55]]],
+  own: ["Your own", ti('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>')],
+  silent: ["Silent", svg('<path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 10.5V16l1.5 2H8M10 20.5a2 2 0 0 0 4 0M4 4l16 16"/>', 24, 1.9)],
+};
+const DARK = ["#121212", ...[0, 1, 2, 3].map(() => ["#12121200", 50, 50, 40])]; // Your own / Silent: the backdrop fades to plain dark
+const ICON_MOVE = { bell: "swing", chimes: "swing", radar: "pulse", own: "pulse" };
+const tileHTML = (id) => { const [n, ic, bg, blur] = TILES[id];
+  return `<button class="stile${bg ? "" : " own"}" role="radio" aria-checked="false" data-tile="${id}">${bg ? `<span class="tbg" style="background:${bg};filter:blur(${blur}px) saturate(1.15)"></span><span class="tgr"></span>` : ""}<span class="tic">${ic}</span><span class="tnm">${n}</span></button>`; };
 
 // ---------- the editor ----------
 const ROLE = { owner: "Owner", editor: "Editor" };
@@ -398,28 +427,26 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
   const monthsFrom = (k) => { const a = parse(today), b = parse(k); return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth(); };
   s.cm = clamp(monthsFrom(firstDate), 0, 11);
 
-  const sndRow = (attr = "") => `<button class="frow press" data-act="sound" ${attr}><span class="flab">Sound</span><span class="fval"><span data-snd></span>${IC.chev}</span></button>`;
-  const ringing = A
-    ? `<p class="lab">Ringing</p>${seg("kind", [["alarm", "Alarm"], ["rem", esc(iw)]], `Alarm or ${esc(iw.toLowerCase())}`)}
-       <p class="small help" data-remhelp>${word[0].toUpperCase() + word.slice(1)} shows on the schedule, no sound.</p>
-       <div class="grp" data-sndrow><button class="frow press" data-act="ppl" data-rfrow><span class="flab">Rings for</span><span class="fval"><span class="fstack" data-faces></span>${IC.chev}</span></button>${sndRow()}</div>
-       <p class="err" data-err="det" role="alert"></p>`
-    : `<p class="lab">Ringing</p><div class="grp">
-        <div class="frow"><span class="flab">Rings<small data-ringsub></small></span>${tg("rings", "Rings")}</div>
-        <div class="frow" data-merow><span class="flab">Ring me too<small>Turn off if you're up early anyway.</small></span>${tg("me", "Ring me too")}</div>
-        ${sndRow("data-sndrow")}</div>`;
+  // Round 6: the name is optional and lives in one box on the last step with Location and Rings for; the sound is a grid of tiles.
   const PAGES = {
-    time: `<p class="lab">Title<em aria-hidden="true">*</em></p><div class="grp"><label class="frow"><input data-in="title" maxlength="40" placeholder="Morning lift" autocomplete="off" enterkeyhint="${quick ? "done" : "next"}" aria-label="Title" aria-required="true" aria-describedby="cqe-terr"></label></div><p class="err" id="cqe-terr" data-err="time" role="alert"></p>
-      <p class="lab">Time<em aria-hidden="true">*</em></p>
+    time: quick ? `<p class="lab">Time</p>
       <div class="tw"><div class="cols">${wcol("h", "Hour", 11)}<div class="colon">${CQ.led(":", 6, 2.3)}</div>${wcol("m", "Minute", 59)}</div>
-        <div class="ap" role="radiogroup" aria-label="AM or PM"><button role="radio" data-ap="0" aria-label="AM">${CQ.led("AM", 3.6, 1.6)}</button><button role="radio" data-ap="1" aria-label="PM">${CQ.led("PM", 3.6, 1.6)}</button></div></div>`,
+        <div class="ap" role="radiogroup" aria-label="AM or PM"><button role="radio" data-ap="0" aria-label="AM">${CQ.led("AM", 3.6, 1.6)}</button><button role="radio" data-ap="1" aria-label="PM">${CQ.led("PM", 3.6, 1.6)}</button></div></div>`
+      : `<div class="tw long"><div class="cols">${wcol("h", "Hour", 11)}<div class="colon">${CQ.led(":", 6, 2.3)}</div>${wcol("m", "Minute", 59)}</div></div>`,
     day: `${seg("rmode", [["once", "Once"], ["rep", "Repeat"]], "Once or repeat")}
       <div class="pn" data-pn="once"><div class="calhd"><button class="press" data-cm="-1" aria-label="Previous month">${IC.left}</button><b data-cml aria-live="polite"></b><button class="press" data-cm="1" aria-label="Next month">${IC.right}</button></div>
         <div class="wk" aria-hidden="true">${"MTWTFSS".split("").map((c) => `<span>${c}</span>`).join("")}</div><div class="cg" data-cg></div></div>
       <div class="pn" data-pn="rep"><div class="wdays">${WEEK.map((d) => `<button class="day" data-dow="${d}" aria-label="${DOW[d]}">${DOW[d][0]}</button>`).join("")}</div><p class="repsum" data-repsum></p></div>
       <p class="err" data-err="day" role="alert"></p>`,
-    det: `<p class="lab">Location</p><div class="grp"><label class="frow"><input data-in="loc" maxlength="40" placeholder="Optional" autocomplete="off" aria-label="Location"></label></div>
-      ${ringing}
+    det: `<div class="grp dbox">
+        <label class="frow"><span class="flab">Name</span><input data-in="title" maxlength="40" placeholder="Optional" autocomplete="off" enterkeyhint="next" aria-label="Name, optional"></label>
+        <label class="frow"><span class="flab">Location</span><input data-in="loc" maxlength="40" placeholder="Optional" autocomplete="off" enterkeyhint="done" aria-label="Location, optional"></label>
+        ${A ? `<button class="frow press" data-act="ppl" data-rfrow><span class="flab">Rings for</span><span class="fval"><span class="fstack" data-faces></span>${IC.chev}</span></button>`
+          : `<div class="frow" data-merow><span class="flab">Ring me too<small>Turn off if you're up early anyway.</small></span>${tg("me", "Ring me too")}</div>`}</div>
+      <p class="err" data-err="det" role="alert"></p>
+      <div class="sgw"><p class="shd"><span>Sound</span><b data-snd aria-live="polite"></b></p>
+        <div class="sgrid" role="radiogroup" aria-label="Sound">${Object.keys(TILES).filter((k) => k !== "silent").map(tileHTML).join("")}</div>
+        <button class="stile silent" role="radio" aria-checked="false" data-tile="silent"><span class="tic">${TILES.silent[1]}</span><span class="tnm">Silent<small>${esc(word[0].toUpperCase() + word.slice(1))}, no ring</small></span></button></div>
       ${alarm ? `<button class="del press" data-act="del">Delete alarm</button>` : ""}`,
   };
   const sheetHd = (title, act, label) => `<div class="snd-hd"><div class="grab"></div><div class="snd-bar"><span></span><b class="display">${title}</b><button class="done press" data-act="${act}">${label}</button></div></div>`;
@@ -431,15 +458,21 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
       <div class="qs"><div class="qs-hd"><div class="grab"></div><div class="qs-bar"><span></span><b class="display">Edit alarm</b><button class="qx press" data-act="cancel" aria-label="Close">${IC.x}</button></div></div>
         <div class="qs-body noscroll">${PAGES.time}<p class="lab">Day</p>${PAGES.day}${PAGES.det}</div>
         <div class="foot"><button class="btn lime" data-act="next">Save</button></div></div>`
-    : `<div class="scr">
+    : `<div class="scr"><div class="smesh" aria-hidden="true"><i></i><b></b></div>
     <header class="tf"><div class="topbar"><button class="back press" data-act="cancel">Cancel</button><span class="step" data-stepn></span></div>
       <p class="display hero" data-hero></p><div class="progress" aria-hidden="true"><i></i><i></i><i></i></div></header>
     <div class="track" style="--s:0">${order.map((k) => `<div class="pg pg-${k} noscroll" data-pg="${k}">${PAGES[k]}</div>`).join("")}</div>
+    <div class="apb" role="radiogroup" aria-label="AM or PM"><button role="radio" data-ap="0">AM</button><button role="radio" data-ap="1">PM</button></div>
     <div class="foot first"><button class="btn ghost" data-act="prev" tabindex="-1">Back</button><button class="btn lime" data-act="next">Next</button></div></div>
   <div class="donev" aria-live="polite"><div class="check">${IC.bigcheck}</div><p class="display h1">Alarm set</p><p class="lead" data-dones></p><button class="btn lime press" data-act="done">Done</button></div>`) + `
   <div class="scrim" data-act="sclose"></div>
   <div class="snd ppl glass" role="dialog" aria-modal="true" aria-label="Rings for" inert>${sheetHd("Rings for", "pclose", "Done")}
     <div class="spn on noscroll" data-plist></div></div>
+  <div class="snd osh glass" role="dialog" aria-modal="true" aria-label="Your own sound" inert>${sheetHd("Your own sound", "oclose", "Close")}
+    <div class="osb"><p class="small">Up to 30 seconds. Everyone on the team hears it.</p>
+      <button class="oopt press" data-act="orec">${TILES.own[1]}<span><b>Record your voice</b><small>Tap, talk, done</small></span>${IC.chev}</button>
+      <button class="oopt press" data-act="ofile">${ti('<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>')}<span><b>Pick a song or video</b><small>From your phone. We keep only the sound, then you trim it.</small></span>${IC.chev}</button>
+      <div data-omine></div></div></div>
   <div class="snd ssnd glass" role="dialog" aria-modal="true" aria-label="Sound" inert>${sheetHd("Sound", "ssave", "Save")}
     ${seg("stab", [["def", "Default"], ["file", "Your file"], ["rec", "Record"]], "Sound source")}
     <div class="spn on noscroll" data-spn="def"><div data-deflist></div><div data-mylist></div></div>
@@ -467,10 +500,12 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
 
   // Wheels (a little shorter in the quick sheet so the whole form scrolls less)
   const big = (str) => CQ.led(str, 6, 2.3);
+  // the 3-step editor uses the long curved path: 4 values each side, bowing out like an hourglass
+  const shape = quick ? { row: 60, curve: 8 } : { row: 62, curve: 6.5, vis: 4.6, shrink: 0.12, fade: 0.21, minS: 0.3, minO: 0.08 };
   const W = {
-    h: makeWheel($('[data-w="h"]', L), { n: 12, row: 60, curve: 8, side: -1, get: () => s.h % 12,
+    h: makeWheel($('[data-w="h"]', L), { n: 12, ...shape, side: -1, get: () => s.h % 12,
       fmt: (v) => big(pad(v || 12)), label: (v) => `${v || 12} o'clock`, set: (v) => { s.h = v + (s.h >= 12 ? 12 : 0); sync(); } }),
-    m: makeWheel($('[data-w="m"]', L), { n: 60, row: 60, curve: 8, side: 1, get: () => s.m,
+    m: makeWheel($('[data-w="m"]', L), { n: 60, ...shape, side: 1, get: () => s.m,
       fmt: (v) => big(pad(v)), label: (v) => `${v} minutes`, set: (v) => { s.m = v; sync(); } }),
   };
   const setAp = (pm) => { if ((s.h >= 12) === pm) return; s.h = (s.h % 12) + (pm ? 12 : 0); CQ.haptic(); sync(); };
@@ -501,11 +536,22 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
       : "<span>No one</span>";
     row.setAttribute("aria-label", `Rings for: ${all ? "everyone" : `${on.length} of ${people.length} people`}`);
   }
+  // Headings say when it rings: "Tomorrow, Dec 7" on the day step, "Tomorrow at 7:30 AM" on the last one.
+  const dayWord = (long) => {
+    if (s.mode === "rep") return s.days.length ? CQ.daysText({ days: s.days, dates: [], paused: [] }) : "Pick the days";
+    const ds = [...s.dates].sort();
+    if (ds.length !== 1) return ds.length ? `${ds.length} days` : "Pick a day";
+    const k = ds[0], md = parse(k).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    const rel = k === today ? "Today" : k === addDays(today, 1) ? "Tomorrow" : "";
+    return rel ? (long ? `${rel}, ${md}` : rel) : shortDay(k);
+  };
+  const heroFor = (key) => key === "time" ? "Set alarm" : key === "day" ? dayWord(true) : `${dayWord(false)} at ${CQ.fmtTime(s.h, s.m)}`;
   function sync() {
     if (!quick) {
       const key = order[s.step];
+      L.dataset.step = key;
       $("[data-stepn]", L).textContent = `STEP ${s.step + 1} OF 3`;
-      $("[data-hero]", L).textContent = HERO[key];
+      $("[data-hero]", L).textContent = heroFor(key);
       $$(".progress i", L).forEach((b, i) => b.classList.toggle("on", i <= s.step));
       $(".track", L).style.setProperty("--s", s.step);
       $$("[data-pg]", L).forEach((p, i) => (p.inert = i !== s.step)); // off-screen pages stay out of the tab order
@@ -520,24 +566,83 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
     $$("[data-dow]", L).forEach((b) => { const on = s.days.includes(+b.dataset.dow); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
     $("[data-repsum]", L).textContent = s.days.length ? "" : "Pick the days it repeats";
     $$("[data-tg]", L).forEach((b) => { const on = !!s[b.dataset.tg]; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
-    if (A) { setSeg($('[data-seg="kind"]', L), s.rings ? "alarm" : "rem"); $("[data-remhelp]", L).hidden = s.rings; faces(); }
-    else {
-      $("[data-ringsub]", L).textContent = s.rings ? "Everyone's phone rings" : `Off: ${word}. It shows on the schedule, no sound.`;
-      $("[data-merow]", L).hidden = !s.rings;
-    }
-    $("[data-sndrow]", L).hidden = !s.rings;
-    $("[data-snd]", L).textContent = CQSounds.name(s.sound);
+    if (A) { faces(); const rf = $("[data-rfrow]", L); rf.disabled = !s.rings; if (!s.rings) $("[data-faces]", L).innerHTML = "<span>No one, it's silent</span>"; }
+    else $("[data-merow]", L).hidden = !s.rings;
+    markTiles();
   }
+  // ---------- sound tiles ----------
+  const tileId = () => { const k = String(s.sound).split(":")[1];
+    return !s.rings ? "silent" : String(s.sound).startsWith("custom:") ? "own" : TILES[k] ? k : "bell"; };
+  let meshOn = false;
+  function markTiles(fresh) {
+    const id = tileId();
+    $$("[data-tile]", L).forEach((t) => {
+      const on = t.dataset.tile === id; t.classList.toggle("sel", on); t.setAttribute("aria-checked", on);
+      const ck = $(".tck", t);
+      if (on && !ck) t.insertAdjacentHTML("beforeend", `<span class="tck" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M5 12.5 10 17 19 7"/></svg></span>`);
+      if (!on && ck) ck.remove();
+    });
+    $("[data-snd]", L).textContent = id === "own" ? CQSounds.name(s.sound) : TILES[id][0];
+    if (!quick && order[s.step] === "det") meshTo(id, fresh);
+  }
+  // The backdrop: one mesh of 4 orbs; registered CSS properties let it morph from one sound into the next.
+  function meshTo(id, fresh) {
+    const box = $(".smesh", L), t = $(`[data-tile="${id}"]`, L), m = $("i", box);
+    const sb = $(".scr", L).getBoundingClientRect(), db = $(".dbox", L).getBoundingClientRect();
+    box.style.top = `${db.top - sb.top + 40}px`; // starts inside the details box, so it fades up softly behind it
+    const b = box.getBoundingClientRect(), r = t.getBoundingClientRect();
+    const [base, ...orbs] = TILES[id][4] || DARK;
+    if (!meshOn || fresh) box.classList.add("inst");
+    m.style.setProperty("--base", base);
+    orbs.forEach(([c, x, y, rr], i) => {
+      if (i === 0 && TILES[id][4]) { x = ((r.left - t.closest(".pg").getBoundingClientRect().left + r.width / 2) / b.width) * 100; /* measured inside the page, so the sliding track doesn't matter */ y = ((r.top + r.height / 2 - b.top) / b.height) * 100; }
+      m.style.setProperty(`--c${i + 1}`, c); m.style.setProperty(`--x${i + 1}`, `${x}%`); m.style.setProperty(`--y${i + 1}`, `${y}%`); m.style.setProperty(`--r${i + 1}`, `${rr}%`);
+    });
+    box.classList.toggle("none", !TILES[id][4]);
+    if (box.classList.contains("inst")) requestAnimationFrame(() => requestAnimationFrame(() => box.classList.remove("inst")));
+    meshOn = true;
+  }
+  // Tap: the pick is instant (glass, check drawn in, name slides up); the backdrop catches up over 2 s.
+  function micro(t, id) {
+    if (CQ.RM) return;
+    t.animate([{ transform: "scale(1)" }, { transform: "scale(.92)", offset: .18 }, { transform: "scale(1.05)", offset: .55 }, { transform: "scale(1)" }], { duration: 620, easing: "cubic-bezier(.23,1,.32,1)" });
+    const ic = $(".tic", t), mv = ICON_MOVE[id] || "hop";
+    ic.animate(mv === "swing" ? [{ transform: "rotate(0)" }, { transform: "rotate(-16deg)" }, { transform: "rotate(12deg)" }, { transform: "rotate(-6deg)" }, { transform: "rotate(0)" }]
+      : mv === "pulse" ? [{ transform: "scale(1)" }, { transform: "scale(1.25)" }, { transform: "scale(.95)" }, { transform: "scale(1)" }]
+      : [{ transform: "translateY(0)" }, { transform: "translateY(-7px)" }, { transform: "translateY(1px)" }, { transform: "translateY(0)" }], { duration: 700, easing: "ease-out" });
+    const ck = $(".tck", t);
+    if (ck) { ck.animate([{ transform: "scale(0)", opacity: 0 }, { transform: "scale(1.18)", opacity: 1, offset: .55 }, { transform: "scale(1)", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.34,1.56,.64,1)", fill: "both" });
+      $("path", ck).animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 300, delay: 140, easing: "cubic-bezier(.65,0,.35,1)", fill: "both" }); }
+    $("[data-snd]", L).animate([{ transform: "translateY(10px)", opacity: 0, filter: "blur(4px)" }, { transform: "none", opacity: 1, filter: "blur(0)" }], { duration: 420, easing: "cubic-bezier(.23,1,.32,1)" });
+  }
+  function pickTile(id, t) {
+    CQ.haptic();
+    if (id === "own") { if (!CQ.RM) t.animate([{ transform: "scale(1)" }, { transform: "scale(.92)", offset: .3 }, { transform: "scale(1)" }], { duration: 360, easing: "cubic-bezier(.23,1,.32,1)" }); return openOwn(true); }
+    const was = tileId();
+    if (id === "silent") { stop(); s.rings = false; }
+    else { if (!s.rings) s.ringTouched = true; s.rings = true; s.sound = `default:${id}`; preview(s.sound, null); }
+    setErr("det", ""); sync();
+    if (was !== id) micro(t, id);
+  }
+  function openOwn(on) {
+    const osh = $(".osh", L);
+    showSheet(osh, on);
+    if (on) {
+      $("[data-omine]", L).innerHTML = ""; // the team's saved sounds, to reuse one
+      loadLib().then((l) => { if (closing || !l.length) return;
+        $("[data-omine]", L).innerHTML = `<p class="sec">Your team's sounds</p><div class="grp">${l.map((x) => `<button class="frow press" data-pick="custom:${esc(x.id)}"><span class="flab">${esc(x.name)}</span>${String(s.sound) === `custom:${x.id}` ? IC.tick : ""}</button>`).join("")}</div>`; });
+      setTimeout(() => $(".done", osh).focus({ preventScroll: true }), 50);
+    } else $('[data-tile="own"]', L)?.focus({ preventScroll: true });
+  }
+  const setTab = (k) => { setSeg($('[data-seg="stab"]', L), k); $$("[data-spn]", L).forEach((p) => p.classList.toggle("on", p.dataset.spn === k)); stop(); if (k !== "rec" && rec?.state === "recording") rec.stop(); };
   function setErr(k, msg) {
     const el = $(`[data-err="${k}"]`, L); if (!el) return;
     el.textContent = msg;
-    if (k === "time") { const r = $('[data-in="title"]', L).closest(".frow"); r.classList.toggle("bad", !!msg); r.firstElementChild.setAttribute("aria-invalid", !!msg); if (msg && !CQ.RM) { r.classList.remove("shake"); void r.offsetWidth; r.classList.add("shake"); } }
     if (msg) CQ.haptic();
   }
   const valid = (key) => {
-    if (key === "time" && !s.title.trim()) { setErr("time", "Give the alarm a name"); return false; }
     if (key === "day" && !(s.mode === "once" ? s.dates.length : s.days.length)) { setErr("day", s.mode === "once" ? "Pick at least one date" : "Pick at least one day"); return false; }
-    if (key === "det" && A && s.rings && people.length && !s.ringFor.size) { setErr("det", "Pick at least one person, or make it a reminder"); return false; }
+    if (key === "det" && A && s.rings && people.length && !s.ringFor.size) { setErr("det", "Pick at least one person, or pick Silent"); return false; }
     return true;
   };
   const go = (n) => { s.step = n; sync(); };
@@ -561,9 +666,9 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
   function openSound(on) {
     showSheet(snd, on);
     if (on) { renderSounds(); loadLib().then(() => !closing && (renderSounds(), sync())); setTimeout(() => $(".done", snd).focus({ preventScroll: true }), 50); }
-    else { stop(); if (rec?.state === "recording") rec.stop(); $('[data-act="sound"]', L)?.focus({ preventScroll: true }); }
+    else { stop(); if (rec?.state === "recording") rec.stop(); $('[data-tile="own"]', L)?.focus({ preventScroll: true }); }
   }
-  const useRef = (ref, name) => { s.sound = ref; sync(); markPick(); if (name) { openSound(false); CQ.toast(`Sound set to “${short(name)}”`); } };
+  const useRef = (ref, name) => { if (!s.rings) s.ringTouched = true; s.rings = true; s.sound = ref; sync(); markPick(); if (name) { openSound(false); CQ.toast(`Sound set to “${short(name)}”`); } };
   // People drawer: "Everyone" on top, then one row per person, radio on the left.
   function renderPpl() {
     const row = (who, av, name, sub, tag) => `<button class="pr" role="checkbox" aria-checked="false" data-who="${esc(who)}"><span class="rad">${IC.tick}</span>${av}<span class="pr-n">${name}${sub ? `<small>${sub}</small>` : ""}</span>${tag ? `<span class="rtag">${tag}</span>` : ""}</button>`;
@@ -712,7 +817,7 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
     saving = true; nx.disabled = true; nx.innerHTML = `<span class="spin" aria-hidden="true"></span>${quick ? "Saving" : "Setting alarm"}`;
     const p_team = teamId();
     // every field is sent explicitly: null means "keep the current value" on the server ("" clears location)
-    const base = { p_team, p_title: s.title.trim(), p_hour: s.h, p_minute: s.m, p_location: s.loc.trim(), p_rings: s.rings, p_sound: s.sound,
+    const base = { p_team, p_title: s.title.trim() || "Alarm", /* the name is optional; the server needs one */ p_hour: s.h, p_minute: s.m, p_location: s.loc.trim(), p_rings: s.rings, p_sound: s.sound,
       // A: the people list (Reminder sends null so the choice survives a flip back); B: the "Ring me too" switch
       // An existing alarm only sends the list once the people were touched, so people who joined later aren't muted by a title edit.
       ...(A ? { p_ring_me: null, p_ring_for: s.rings && people.length && (!alarm || s.ringTouched) ? [...s.ringFor] : null } : { p_ring_me: s.me }) };
@@ -766,6 +871,7 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
     if (L.chooser) return L.chooser(-1);
     if (isOpen(ppl)) return openPpl(false);
     if (isOpen(snd)) return openSound(false);
+    if (isOpen($(".osh", L))) return openOwn(false);
     if ($(".donev", L)?.classList.contains("show")) return close();
     if (!L.asking) cancel();
   }
@@ -776,7 +882,8 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
     const k = e.target.dataset.in; if (!k) return;
     s[k] = e.target.value; if (k === "title" && s.title.trim()) setErr("time", "");
   });
-  $('[data-in="title"]', L).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); if (!quick) $('[data-act="next"]', L).click(); } });
+  $('[data-in="title"]', L).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $('[data-in="loc"]', L).focus(); } });
+  $('[data-in="loc"]', L).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
   L.addEventListener("keydown", (e) => {
     const r = e.target.closest?.(".sr"); if (r && e.target === r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); useRef(r.dataset.pick); }
   });
@@ -790,13 +897,13 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
     pb.textContent = has ? "Choose a different file" : "Choose audio or video"; pb.classList.toggle("lime", !has); pb.classList.toggle("ghost", has);
   });
   L.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-act],[data-tg],[data-st],[data-ap],[data-rmode],[data-kind],[data-who],[data-date],[data-dow],[data-cm],[data-stab],[data-play],[data-pick]");
+    const t = e.target.closest("[data-act],[data-tg],[data-st],[data-ap],[data-rmode],[data-tile],[data-who],[data-date],[data-dow],[data-cm],[data-stab],[data-play],[data-pick]");
     if (!t || saving) return;
     const d = t.dataset;
     if (d.st) { const [k, n] = d.st.split(":"); return W[k].step(+n); }
     if (d.ap) return setAp(d.ap === "1");
     if (d.tg) { s[d.tg] = !s[d.tg]; CQ.haptic(); return sync(); }
-    if (d.kind) { if (d.kind === "alarm" && !s.rings) s.ringTouched = true; s.rings = d.kind === "alarm"; setErr("det", ""); return sync(); }
+    if (d.tile) return pickTile(d.tile, t);
     if (d.who) return toggleWho(d.who);
     if (d.rmode) {
       const was = s.mode; s.mode = d.rmode;
@@ -807,14 +914,17 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
     if (d.date) { const k = d.date; s.dates = s.dates.includes(k) ? s.dates.filter((x) => x !== k) : [...s.dates, k]; s.popK = k; setErr("day", ""); return sync(); }
     if (d.dow) { const n = +d.dow; s.days = s.days.includes(n) ? s.days.filter((x) => x !== n) : [...s.days, n]; setErr("day", ""); return sync(); }
     if (d.cm) { s.cm = clamp(s.cm + +d.cm, 0, 11); return sync(); }
-    if (d.stab) { setSeg($('[data-seg="stab"]', L), d.stab); $$("[data-spn]", L).forEach((p) => p.classList.toggle("on", p.dataset.spn === d.stab)); stop(); if (d.stab !== "rec" && rec?.state === "recording") rec.stop(); return; }
+    if (d.stab) return setTab(d.stab);
     if (d.play) return preview(d.play, t);
-    if (d.pick) return useRef(d.pick);
+    if (d.pick) { useRef(d.pick); if (isOpen($(".osh", L))) openOwn(false); return; }
     switch (d.act) {
       case "sound": return openSound(true);
       case "ppl": return openPpl(true);
       case "pclose": return openPpl(false);
-      case "sclose": return isOpen(ppl) ? openPpl(false) : openSound(false);
+      case "sclose": return isOpen(ppl) ? openPpl(false) : isOpen($(".osh", L)) ? openOwn(false) : openSound(false);
+      case "oclose": return openOwn(false);
+      case "orec": openOwn(false); openSound(true); return setTab("rec");
+      case "ofile": openOwn(false); openSound(true); setTab("file"); return $("[data-file]", L).click();
       case "ssave": return saveSound();
       case "pick": return $("[data-file]", L).click();
       case "usefile": return useClip(FP, fname, t);
