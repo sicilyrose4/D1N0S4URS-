@@ -256,3 +256,12 @@
 .u-mesh b { transition: opacity calc(1s * var(--slow)) cubic-bezier(.87,0,.13,1); }
 .u-tck2 { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 11px; background: #fff; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
 .u-tck2 svg path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+/* Round 6i: very gentle catch-up, 2s on an ease-in-out-sine curve, softer orbs */
+.u-meshon .u-mesh i { --d: calc(2s * var(--slow)) !important; --e: cubic-bezier(.37,0,.63,1) !important; filter: blur(34px) saturate(1.15); }
+.u-meshon .u-mesh b { transition: opacity calc(2s * var(--slow)) cubic-bezier(.37,0,.63,1); }
+/* the orbs hand off one after another, so the new color flows in instead of all mixing at once */
+.u-meshon .u-mesh i { transition-delay:
+  0s, calc(.12s * var(--slow)), calc(.24s * var(--slow)), calc(.36s * var(--slow)), calc(.18s * var(--slow)),
+  0s, 0s, calc(.12s * var(--slow)), calc(.12s * var(--slow)), calc(.24s * var(--slow)), calc(.24s * var(--slow)), calc(.36s * var(--slow)), calc(.36s * var(--slow)),
+  0s, calc(.12s * var(--slow)), calc(.24s * var(--slow)), calc(.36s * var(--slow)); }
