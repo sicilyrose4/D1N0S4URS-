@@ -199,3 +199,54 @@
 /* the picked tile is see-through: the backdrop behind it IS its gradient */
 .u-conton .u-tile.u-win .u-tbg, .u-conton .u-tile.u-win::after { opacity: 0; }
 .u-conton .u-tile .u-tbg, .u-conton .u-tile::after { transition: opacity .9s cubic-bezier(.23,1,.32,1); }
+
+/* ===== Round 6g: morphing mesh backdrop ===== */
+@property --c1 { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --c2 { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --c3 { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --c4 { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --base { syntax: "<color>"; inherits: false; initial-value: #121212; }
+@property --x1 { syntax: "<percentage>"; inherits: false; initial-value: 50%; } @property --y1 { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+@property --x2 { syntax: "<percentage>"; inherits: false; initial-value: 50%; } @property --y2 { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+@property --x3 { syntax: "<percentage>"; inherits: false; initial-value: 50%; } @property --y3 { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+@property --x4 { syntax: "<percentage>"; inherits: false; initial-value: 50%; } @property --y4 { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+@property --r1 { syntax: "<percentage>"; inherits: false; initial-value: 50%; } @property --r2 { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+@property --r3 { syntax: "<percentage>"; inherits: false; initial-value: 50%; } @property --r4 { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+:root { --slow: 1; }
+.u-meshon .cqe .track, .u-meshon .cqe .foot { position: relative; z-index: 1; }
+.u-meshon .cqe .tf { position: relative; z-index: 2; }
+.u-mesh { position: absolute; left: 0; right: 0; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  -webkit-mask: linear-gradient(to bottom, transparent 0, rgba(0,0,0,.25) 70px, rgba(0,0,0,.75) 160px, #000 240px); mask: linear-gradient(to bottom, transparent 0, rgba(0,0,0,.25) 70px, rgba(0,0,0,.75) 160px, #000 240px); }
+.u-mesh i {  --d: calc(1.3s * var(--slow)); --e: cubic-bezier(.45,0,.2,1);
+  transition: --c1 var(--d) var(--e), --c2 var(--d) var(--e), --c3 var(--d) var(--e), --c4 var(--d) var(--e), --base var(--d) var(--e),
+    --x1 var(--d) var(--e), --y1 var(--d) var(--e), --x2 var(--d) var(--e), --y2 var(--d) var(--e), --x3 var(--d) var(--e), --y3 var(--d) var(--e), --x4 var(--d) var(--e), --y4 var(--d) var(--e),
+    --r1 var(--d) var(--e), --r2 var(--d) var(--e), --r3 var(--d) var(--e), --r4 var(--d) var(--e); }
+.u-mesh.u-inst i { transition: none; }
+.u-mesh i { position: absolute; inset: -40px; filter: blur(26px) saturate(1.15);
+  background:
+    radial-gradient(var(--r1) var(--r1) at var(--x1) var(--y1), var(--c1), transparent 72%),
+    radial-gradient(var(--r2) var(--r2) at var(--x2) var(--y2), var(--c2), transparent 72%),
+    radial-gradient(var(--r3) var(--r3) at var(--x3) var(--y3), var(--c3), transparent 72%),
+    radial-gradient(var(--r4) var(--r4) at var(--x4) var(--y4), var(--c4), transparent 72%),
+    var(--base); }
+.u-mesh b { position: absolute; inset: 0; background: var(--grain); background-size: var(--grain-size); mix-blend-mode: soft-light; opacity: .45; transition: opacity calc(1.3s * var(--slow)); }
+.u-mesh.u-none b { opacity: 0; }
+.u-meshon .u-shd { color: rgba(255,255,255,.8); text-shadow: 0 1px 8px rgba(0,0,0,.35); }
+.u-meshon .u-shd b { display: inline-block; text-shadow: 0 1px 10px rgba(0,0,0,.35); }
+/* the pick: no stroke. A lit glass window onto the mesh, lifted, with a check */
+.u-meshon .u-tile .u-tbg, .u-meshon .u-tile::after { transition: opacity calc(.7s * var(--slow)) cubic-bezier(.23,1,.32,1); }
+.u-meshon .u-tile { transition: box-shadow calc(.6s * var(--slow)), background-color calc(.6s * var(--slow)); }
+.u-meshon .u-tile.u-sel:not(.u-own) .u-tbg, .u-meshon .u-tile.u-sel:not(.u-own)::after { opacity: 0; }
+.u-meshon .u-tile.u-sel:not(.u-own) { background-color: rgba(255,255,255,.07); -webkit-backdrop-filter: brightness(1.1) saturate(1.2); backdrop-filter: brightness(1.1) saturate(1.2);
+  box-shadow: 0 14px 30px -12px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.35); }
+.u-meshon .u-tile.u-own.u-sel { box-shadow: inset 0 0 0 2.5px #fff; background: rgba(255,255,255,.08); }
+.u-tck { box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+/* Your own sheet */
+.u-scrim { position: absolute; inset: 0; z-index: 5; background: rgba(0,0,0,.45); }
+.u-ownsheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 10px 20px 34px; border-radius: 28px 28px 0 0; background: #1c1c1c;
+  box-shadow: 0 -10px 40px rgba(0,0,0,.5); display: grid; gap: 10px; }
+.u-ownsheet .grab { justify-self: center; width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.25); margin-bottom: 8px; }
+.u-ownsheet > b { font-size: 22px; } .u-ownsheet > p { color: var(--sub); font-size: 14px; margin: -4px 0 6px; }
+.u-ownopt { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,.07); color: #fff; text-align: left; }
+.u-ownopt svg:first-child { flex: none; width: 44px; height: 44px; padding: 9px; border-radius: 22px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.8); }
+.u-ownopt span { flex: 1; display: grid; gap: 2px; } .u-ownopt b { font-size: 16px; } .u-ownopt small { color: var(--sub); font-size: 13px; line-height: 1.3; }

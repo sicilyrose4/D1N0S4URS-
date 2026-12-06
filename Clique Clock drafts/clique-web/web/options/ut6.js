@@ -322,3 +322,79 @@ OPTS["n.8"] = async () => {
   pick(qa(".u-tile")[+(OPT.split("-")[1] || 0)] || qa(".u-tile")[0], true);
 };
 for (const i of [5, 2, 8]) OPTS[`n.8-${i}`] = OPTS["n.8"];
+
+// ================= Round 6g: morphing mesh, glass pick, micro-interactions =================
+// The backdrop is ONE mesh (4 color orbs on a base). Each sound sets the orbs' colors, spots and sizes,
+// and CSS transitions the registered properties, so the gradient morphs from one sound into the next.
+const SLOWX = () => +(getComputedStyle(document.documentElement).getPropertyValue("--slow") || 1);
+const MESH = { // base, then 4 orbs: [color, x%, y%, size%]. Orb 1 is moved to sit on the tapped tile.
+  "Classic Bell": ["#06302b", ["#c9f58c", 0, 0, 62], ["#1fd1b5", 80, 35, 70], ["#0e6e8c", 85, 95, 80], ["#2fa37a", 15, 90, 60]],
+  "Marimba":      ["#3a0d2e", ["#ffb347", 0, 0, 58], ["#ff4e6a", 78, 30, 70], ["#a0306a", 30, 95, 75], ["#ffd27a", 90, 85, 45]],
+  "Radar Ping":   ["#07081f", ["#00e5ff", 0, 0, 55], ["#6c3bff", 20, 60, 75], ["#2a1a8a", 85, 90, 70], ["#00b3ff", 90, 25, 40]],
+  "Buzzer":       ["#2a0606", ["#ffb347", 0, 0, 55], ["#ff2d2d", 65, 55, 70], ["#8a0f1f", 15, 95, 70], ["#ff7a2d", 90, 15, 45]],
+  "Stadium Horn": ["#0a1236", ["#ffcc33", 0, 0, 55], ["#2b5bff", 50, 70, 85], ["#ff8a3d", 90, 20, 45], ["#1b2f8f", 10, 95, 70]],
+  "Air Horn":     ["#4a2470", ["#ff3cac", 0, 0, 65], ["#ffe259", 88, 85, 60], ["#784ba0", 20, 85, 75], ["#ff7ad0", 85, 20, 50]],
+  "Wind Chimes":  ["#2b2460", ["#a8ffe0", 0, 0, 60], ["#c3a6ff", 75, 40, 70], ["#6a5acd", 30, 95, 75], ["#e8fff6", 90, 90, 40]],
+  "Sunrise":      ["#2c1240", ["#ffb88c", 0, 0, 55], ["#de6262", 50, 85, 80], ["#ffe6a8", 50, 105, 50], ["#7a2f6a", 90, 20, 55]],
+  "Your own":     ["#121212", ["#12121200", 0, 0, 40], ["#12121200", 50, 50, 40], ["#12121200", 50, 90, 40], ["#12121200", 90, 20, 40]],
+};
+const meshSet = (box, name, tileEl) => {
+  const [base, ...orbs] = MESH[name], b = box.getBoundingClientRect(), t = tileEl.getBoundingClientRect(), m = box.querySelector("i");
+  const tx = ((t.left + t.width / 2 - b.left) / b.width) * 100, ty = ((t.top + t.height / 2 - b.top) / b.height) * 100;
+  m.style.setProperty("--base", base);
+  orbs.forEach(([c, x, y, r], i) => {
+    if (i === 0) { x = tx; y = ty; }
+    m.style.setProperty(`--c${i + 1}`, c); m.style.setProperty(`--x${i + 1}`, `${x}%`); m.style.setProperty(`--y${i + 1}`, `${y}%`); m.style.setProperty(`--r${i + 1}`, `${r}%`);
+  });
+  box.classList.toggle("u-none", name === "Your own");
+};
+const ICON_MOVE = { "Classic Bell": "swing", "Wind Chimes": "swing", "Radar Ping": "pulse", "Your own": "pulse" };
+const micro = (tileEl, name) => {
+  const k = SLOWX(), sp = "cubic-bezier(.34,1.56,.64,1)";
+  tileEl.animate([{ transform: "scale(1)" }, { transform: "scale(.92)", offset: .18 }, { transform: "scale(1.05)", offset: .55 }, { transform: "scale(1)" }], { duration: 620 * k, easing: "cubic-bezier(.23,1,.32,1)" });
+  const ic = q(".u-tic", tileEl), mv = ICON_MOVE[name] || "hop";
+  ic.animate(mv === "swing" ? [{ transform: "rotate(0)" }, { transform: "rotate(-16deg)" }, { transform: "rotate(12deg)" }, { transform: "rotate(-6deg)" }, { transform: "rotate(0)" }]
+    : mv === "pulse" ? [{ transform: "scale(1)" }, { transform: "scale(1.25)" }, { transform: "scale(.95)" }, { transform: "scale(1)" }]
+    : [{ transform: "translateY(0)" }, { transform: "translateY(-7px)" }, { transform: "translateY(1px)" }, { transform: "translateY(0)" }], { duration: 700 * k, easing: "ease-out" });
+  const ck = q(".u-tck", tileEl); ck?.animate([{ transform: "scale(0) rotate(-45deg)", opacity: 0 }, { transform: "scale(1.2) rotate(0)", opacity: 1, offset: .6 }, { transform: "scale(1)", opacity: 1 }], { duration: 480 * k, easing: sp });
+  const hd = q(".u-shd b"); hd.animate([{ transform: "translateY(10px)", opacity: 0, filter: "blur(4px)" }, { transform: "none", opacity: 1, filter: "blur(0)" }], { duration: 420 * k, easing: "cubic-bezier(.23,1,.32,1)" });
+};
+const pick2 = (tileEl, instant) => {
+  const scr = q(".cqe .scr"), name = q(".u-tnm", tileEl).textContent;
+  let box = q(".u-mesh", scr);
+  if (!box) {
+    box = el(`<div class="u-mesh"><i></i><b></b></div>`); scr.prepend(box);
+    const s = scr.getBoundingClientRect(), d = q(".u-rows3").getBoundingClientRect();
+    box.style.top = `${d.top - s.top + 40}px`; // starts inside the details box so it fades up underneath it
+  }
+  if (instant) box.classList.add("u-inst");
+  meshSet(box, name, tileEl);
+  if (instant) requestAnimationFrame(() => requestAnimationFrame(() => box.classList.remove("u-inst")));
+  qa(".u-tile").forEach((n) => n.classList.remove("u-sel"));
+  qa(".u-tile .u-tck").forEach((n) => n.remove());
+  tileEl.classList.add("u-sel"); tileEl.append(el(`<span class="u-tck"></span>`));
+  const hd = q(".u-shd b"); hd.textContent = name; hd.classList.remove("u-choose");
+  if (!instant) micro(tileEl, name);
+  if (!instant && name === "Your own") setTimeout(ownSheet, 450 * SLOWX());
+};
+const ownSheet = () => {
+  const scr = q(".cqe .scr"), k = SLOWX();
+  const sc = el(`<div class="u-scrim"></div>`), sh = el(`<div class="u-ownsheet">
+    <div class="grab"></div><b class="display">Your own sound</b><p>Up to 30 seconds. Everyone on the team hears it.</p>
+    <button class="u-ownopt">${sv('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>')}<span><b>Record your voice</b><small>Tap, talk, done</small></span>${ICHEV}</button>
+    <button class="u-ownopt">${sv('<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>')}<span><b>Pick a song or video</b><small>From your phone. We keep only the sound, then you trim it.</small></span>${ICHEV}</button></div>`);
+  scr.append(sc, sh);
+  sc.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 * k, fill: "both" });
+  sh.animate([{ transform: "translateY(105%)" }, { transform: "none" }], { duration: 520 * k, easing: "cubic-bezier(.32,.72,0,1)", fill: "both" });
+};
+OPTS["n.9"] = async () => {
+  await soundGrid(null);
+  LOOK["Your own"].own = true;
+  qa(".u-tile").find((n) => q(".u-tnm", n).textContent === "Your own").classList.add("u-own");
+  lookTiles(); document.documentElement.classList.add("u-meshon");
+  qa(".u-tile").forEach((n) => n.addEventListener("click", () => pick2(n)));
+  pick2(qa(".u-tile")[+(OPT.split("-")[1] || 0)] || qa(".u-tile")[0], true);
+};
+for (const i of [5, 2, 8]) OPTS[`n.9-${i}`] = OPTS["n.9"];
+// Your own: a small sheet with the two ways in
+OPTS["n.10"] = async () => { await OPTS["n.9"](); ownSheet(); };
