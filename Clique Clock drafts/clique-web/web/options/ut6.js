@@ -220,3 +220,34 @@ OPTS["n.4"] = async () => {
     </div>
     <div class="u-sdots"><i class="on"></i><i></i><i></i><i></i></div></div>`));
 };
+
+// ================= Round 6d: 9 sound tiles with grainy mesh gradients =================
+const sv = (p) => `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const SOUNDS = [ // name, icon, base, three color blobs
+  ["Classic Bell", sv('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>'), "#062a27", "#d5f8a0", "#1fd1b5", "#0e6e8c"],
+  ["Marimba", sv('<path d="M4 7h3v9H4zM9 7h3v7H9zM14 7h3v5h-3zM19 7h1.5v3H19M3 19h18"/>'), "#3a0d2e", "#ffb347", "#ff4e6a", "#a0306a"],
+  ["Radar Ping", sv('<circle cx="12" cy="12" r="2"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>'), "#07081f", "#00e5ff", "#6c3bff", "#2a1a8a"],
+  ["Buzzer", sv('<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>'), "#2a0606", "#ff2d2d", "#ffb347", "#8a0f1f"],
+  ["Stadium Horn", sv('<path d="M4 10v4h3l6 4V6L7 10zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'), "#0a1236", "#2b5bff", "#ffcc33", "#1b2f8f"],
+  ["Air Horn", sv('<path d="M3 10h4l9-5v14l-9-5H3zM7 14v4a2 2 0 0 0 2 2h1"/>'), "#2b0f3d", "#ff3cac", "#ffe259", "#784ba0"],
+  ["Wind Chimes", sv('<path d="M4 4h16M7 4v9M12 4v13M17 4v7"/><rect x="5.6" y="13" width="2.8" height="4" rx="1"/><rect x="10.6" y="17" width="2.8" height="3.5" rx="1"/><rect x="15.6" y="11" width="2.8" height="4" rx="1"/>'), "#251d4d", "#c3a6ff", "#a8ffe0", "#6a5acd"],
+  ["Sunrise", sv('<path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 6v3M5 10.5l1.8 1.5M19 10.5 17.2 12M8.5 21h7"/>'), "#2c1240", "#ffb88c", "#de6262", "#ff7a3d"],
+  ["Your own", sv('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'), "#141418", "#e0e0e0", "#8ec5fc", "#e0c3fc"],
+];
+const tile = ([n, ic, base, a, b, c], on) => `<button class="u-tile${on ? " on" : ""}" style="--base:${base};--a:${a};--b:${b};--c:${c}">
+  <span class="u-tbg"></span><span class="u-tgr"></span><span class="u-tic">${ic}</span><span class="u-tnm">${n}</span>${on ? `<span class="u-tck">${IPEN(0).replace(/<path.*<\/svg>/, "")}</span>` : ""}</button>`;
+const soundGrid = async (sel) => {
+  await toStep(2); setHero("Tomorrow at 7:30 AM");
+  const pg = q(".cqe .pg-det"); [...pg.children].forEach((c) => (c.style.display = "none"));
+  const faces = ["NW", "GH", "KR"].map((x) => `<span class="av">${x}</span>`).join("");
+  pg.prepend(el(`<div class="grp u-rows3">
+    <div class="frow"><span class="flab">Name</span><span class="fval u-dim">Optional ${ICHEV}</span></div>
+    <div class="frow"><span class="flab">Location</span><span class="fval u-dim">Optional ${ICHEV}</span></div>
+    <div class="frow"><span class="flab">Rings for</span><span class="fval"><span class="fstack"><span class="faces">${faces}</span></span>Everyone ${ICHEV}</span></div></div>`));
+  pg.append(el(`<div class="u-sgrid-wrap"><p class="u-shd"><span>Sound</span><b class="${sel == null ? "u-choose" : ""}">${sel == null ? "Choose sound" : SOUNDS[sel][0]}</b></p>
+    <div class="u-sgrid">${SOUNDS.map((s, i) => tile(s, i === sel)).join("")}</div></div>`));
+};
+OPTS["n.5"] = () => soundGrid(0);      // Classic Bell picked
+OPTS["n.6"] = () => soundGrid(null);   // nothing picked yet
+// Step 1 with "Set alarm" as the heading
+OPTS["t.5"] = async () => { await OPTS["t.4"](); setHero("Set alarm"); };
