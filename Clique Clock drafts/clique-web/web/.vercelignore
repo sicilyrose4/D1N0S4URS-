@@ -1,3 +1,4 @@
 .env*
 options/ut6-png
 options/ut6-shoot.mjs
+options/ut6-record.mjs

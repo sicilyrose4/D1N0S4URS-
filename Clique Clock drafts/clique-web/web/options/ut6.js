@@ -251,3 +251,38 @@ OPTS["n.5"] = () => soundGrid(0);      // Classic Bell picked
 OPTS["n.6"] = () => soundGrid(null);   // nothing picked yet
 // Step 1 with "Set alarm" as the heading
 OPTS["t.5"] = async () => { await OPTS["t.4"](); setHero("Set alarm"); };
+
+// ================= Round 6e: unique tile gradients + the pick radiates behind everything =================
+// Each sound: its own recipe (orb spots, blur, linear / radial / conic), and two glow colors for the backdrop.
+const LOOK = {
+  "Classic Bell": { blur: 10, g: ["#b7f07a", "#1fbfae"], bg: "radial-gradient(120% 90% at 0% 0%, #d5f8a0 0%, transparent 55%), radial-gradient(90% 120% at 100% 100%, #0e6e8c 0%, transparent 60%), linear-gradient(160deg, #1fd1b5, #062a27)" },
+  "Marimba":      { blur: 2,  g: ["#ff9f45", "#ff4e6a"], bg: "radial-gradient(38% 38% at 78% 22%, #ffd27a, transparent 70%), linear-gradient(115deg, #ffb347 0%, #ff4e6a 46%, #a0306a 72%, #3a0d2e 100%)" },
+  "Radar Ping":   { blur: 8,  g: ["#00d9ff", "#6c3bff"], bg: "conic-gradient(from 210deg at 30% 70%, #00e5ff, #6c3bff 35%, #07081f 60%, #2a1a8a 80%, #00e5ff)" },
+  "Buzzer":       { blur: 0,  g: ["#ff3b2d", "#ffae42"], bg: "radial-gradient(48% 48% at 38% 42%, #ffb347, transparent 72%), radial-gradient(52% 52% at 64% 62%, #ff2d2d, transparent 72%), radial-gradient(60% 50% at 20% 100%, #8a0f1f, transparent 70%), #2a0606" },
+  "Stadium Horn": { blur: 4,  g: ["#2b5bff", "#ffcc33"], bg: "linear-gradient(180deg, #ffcc33 0%, #ff8a3d 18%, #2b5bff 55%, #0a1236 100%)" },
+  "Air Horn":     { blur: 18, g: ["#ff3cac", "#ffe259"], bg: "radial-gradient(70% 60% at 82% 18%, #ffe259, transparent 65%), radial-gradient(85% 80% at 8% 92%, #ff3cac, transparent 70%), #784ba0" },
+  "Wind Chimes":  { blur: 6,  g: ["#a8ffe0", "#c3a6ff"], bg: "radial-gradient(45% 35% at 70% 30%, rgba(255,255,255,.7), transparent 70%), linear-gradient(90deg, #a8ffe0, #c3a6ff 52%, #6a5acd)" },
+  "Sunrise":      { blur: 3,  g: ["#ffb88c", "#de6262"], bg: "radial-gradient(95% 72% at 50% 112%, #ffe6a8 0%, #ffb88c 24%, #de6262 52%, #2c1240 100%)" },
+  "Your own":     { blur: 14, g: ["#8ec5fc", "#e0c3fc"], bg: "conic-gradient(from 90deg at 60% 40%, #e0e0e0, #8ec5fc, #e0c3fc, #8a8a8a, #e0e0e0)" },
+};
+const radiate = (tileEl, instant) => {
+  const scr = q(".cqe .scr"); let box = q(".u-rad", scr);
+  if (!box) { box = el(`<div class="u-rad"><i></i><i></i><b></b></div>`); scr.prepend(box); }
+  const name = q(".u-tnm", tileEl).textContent, [c1, c2] = LOOK[name].g;
+  const s = scr.getBoundingClientRect(), t = tileEl.getBoundingClientRect();
+  const x = ((t.left + t.width / 2 - s.left) / s.width) * 100, y = ((t.top + t.height / 2 - s.top) / s.height) * 100;
+  const [a, b] = box.querySelectorAll("i"), next = a.classList.contains("on") ? b : a, prev = next === a ? b : a;
+  next.style.background = `radial-gradient(85% 55% at ${x}% ${y}%, ${c1} 0%, ${c1}aa 22%, ${c1}33 48%, transparent 72%), radial-gradient(120% 45% at ${100 - x * 0.6}% 104%, ${c2} 0%, ${c2}88 35%, transparent 75%)`;
+  if (instant) { next.style.transition = prev.style.transition = "none"; }
+  next.classList.add("on"); prev.classList.remove("on");
+  qa(".u-tile").forEach((n) => n.classList.toggle("on", n === tileEl));
+  qa(".u-tile .u-tck").forEach((n) => n.remove()); tileEl.append(el(`<span class="u-tck"></span>`));
+  const hd = q(".u-shd b"); hd.textContent = name; hd.classList.remove("u-choose");
+};
+const lookTiles = () => qa(".u-tile").forEach((n) => { const L = LOOK[q(".u-tnm", n).textContent]; const bg = q(".u-tbg", n); bg.style.background = L.bg; bg.style.filter = `blur(${L.blur}px) saturate(1.15)`; });
+OPTS["n.7"] = async () => { // Classic Bell picked, glow spreads behind everything
+  await soundGrid(null); lookTiles(); document.documentElement.classList.add("u-radon");
+  qa(".u-tile").forEach((n) => n.addEventListener("click", () => radiate(n)));
+  radiate(qa(".u-tile")[+(OPT.split("-")[1] || 0)] || qa(".u-tile")[0], true);
+};
+for (const i of [0, 5, 2, 7]) OPTS[`n.7-${i}`] = OPTS["n.7"];
