@@ -1,0 +1,222 @@
+// Round 6 mockups: opens the scene, then applies one option. Hash: #scene.change.option
+const [SCENE, CHANGE, OPT] = location.hash.slice(1).split(".");
+const KEY = CHANGE ? `${CHANGE}.${OPT}` : "";
+document.documentElement.dataset.opt = KEY;
+const q = (s, r = document) => r.querySelector(s), qa = (s, r = document) => [...r.querySelectorAll(s)];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = fn(); if (v) return v; await wait(50); } };
+const OPTS = {};
+
+(async () => {
+  await until(() => !q("#bootload"));
+  if (SCENE === "editor") { await wait(300); CQEditor.open({ alarm: null, date: null }); await until(() => q(".cqe.show")); }
+  if (SCENE === "edit") { await wait(300); q('[data-act="editAlarm"]')?.click(); await until(() => q(".cqe.show")); }
+  if (SCENE === "ring") { const s = await until(() => q(".layer.ring .sum")); await wait(400); }
+  await wait(500);
+  if (OPTS[KEY]) await OPTS[KEY]();
+  document.activeElement?.blur();
+  document.documentElement.dataset.ready = "1";
+})();
+
+// ---------- helpers ----------
+const E = () => q(".cqe");
+const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+const after = (ref, html) => { const n = el(html); ref.after(n); return n; };
+const before = (ref, html) => { const n = el(html); ref.before(n); return n; };
+const timeLab = () => qa(".cqe .pg-time .lab")[1];
+const titleLab = () => qa(".cqe .pg-time .lab")[0];
+const setHero = (t) => { const h = q(".cqe [data-hero]"); if (h) h.textContent = t; };
+const ICAL = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>`;
+const IBELL = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>`;
+const IPEN = (s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>`;
+const ICHEV = `<svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 6.5 6.5l-5 5"/></svg>`;
+const setHourLed = (center) => { // show the hour wheel as 24-hour numbers around `center`
+  const its = qa('.cqe [data-w="h"] .it[data-v]').filter((n) => n.dataset.v !== "");
+  its.forEach((n, i) => { const v = (center + i - 2 + 24) % 24; n.innerHTML = CQ.led(String(v).padStart(2, "0"), 6, 2.3); });
+};
+const hideAp = () => { const a = q(".cqe .ap"); if (a) a.style.display = "none"; };
+
+// ---------- 1. AM / PM and military time (editor) ----------
+OPTS["time.1"] = async () => { // big AM/PM switch above the numbers
+  hideAp();
+  after(timeLab(), `<div class="u-seg"><button>AM</button><button class="on">PM</button></div>`);
+};
+OPTS["time.2"] = async () => { // AM/PM sits right beside the minutes
+  const ap = q(".cqe .ap"); ap.classList.add("u-side");
+  ap.innerHTML = `<button>AM</button><button class="on">PM</button>`;
+  q(".cqe .tw").classList.add("u-row");
+};
+OPTS["time.3"] = async () => { // 24-hour clock, with a 12H / 24H switch
+  hideAp(); setHourLed(19);
+  const lab = timeLab(); lab.classList.add("u-labrow"); lab.innerHTML = "Time";
+  lab.append(el(`<span class="u-mini"><button>12H</button><button class="on">24H</button></span>`));
+};
+
+// ---------- 2. Name is optional (editor) ----------
+OPTS["name.1"] = async () => { // time first, name below and optional
+  setHero("Set the time");
+  const tl = titleLab(), grp = tl.nextElementSibling, err = grp.nextElementSibling, tlab = timeLab();
+  tl.innerHTML = `Name <span class="u-opt">Optional</span>`;
+  q('.cqe [data-in="title"]').placeholder = "Add a name";
+  q(".cqe .tw").after(tl, grp, err);
+  q(".cqe .tw").classList.add("u-tight");
+  tlab.innerHTML = "Time";
+};
+OPTS["name.2"] = async () => { // no name field; it names itself, tap to rename
+  setHero("Set the time");
+  const tl = titleLab(), grp = tl.nextElementSibling;
+  tl.style.display = grp.style.display = "none";
+  timeLab().innerHTML = "Time";
+  after(q(".cqe .tw"), `<button class="u-autoname">${IPEN(15)}<span>Called <b>7:30 AM alarm</b></span><em>Rename</em></button>`);
+};
+OPTS["name.3"] = async () => { // one page: time, then simple rows, then Set alarm
+  setHero("New alarm"); q(".cqe .progress").style.visibility = "hidden"; q(".cqe [data-stepn]").textContent = "";
+  const tl = titleLab(), grp = tl.nextElementSibling;
+  tl.style.display = grp.style.display = "none";
+  timeLab().innerHTML = "Time";
+  q(".cqe .tw").classList.add("u-tight");
+  after(q(".cqe .tw"), `<div class="grp u-rows">
+    <div class="frow"><span class="flab">Day</span><span class="fval">Tomorrow ${ICHEV}</span></div>
+    <div class="frow"><span class="flab">Name</span><span class="fval u-dim">Optional ${ICHEV}</span></div>
+    <div class="frow"><span class="flab">Rings for</span><span class="fval">Everyone ${ICHEV}</span></div></div>`);
+  const f = q(".cqe .foot"); f.classList.add("u-one"); q('[data-act="next"]', f).textContent = "Set alarm";
+};
+
+// ---------- 3. Clear about which day it rings (editor) ----------
+OPTS["day.1"] = async () => { // a sentence under the time that always says when it rings
+  after(q(".cqe .tw"), `<button class="u-when">${ICAL}<span>Rings <b>tomorrow</b> · Mon, Dec 7</span>${ICHEV}</button>`);
+  q(".cqe .tw").classList.add("u-tight");
+};
+OPTS["day.2"] = async () => { // pick the day right on the time screen
+  q(".cqe .tw").classList.add("u-tight");
+  after(q(".cqe .tw"), `<div><p class="lab">Day</p><div class="u-chips"><button>Today</button><button class="on">Tomorrow</button><button>${ICAL}Pick</button><button>Repeat</button></div></div>`);
+};
+OPTS["day.3"] = async () => { // smart default: next time it can ring, with a live countdown
+  const its = qa('.cqe [data-w="h"] .it[data-v]').filter((n) => n.dataset.v !== "");
+  its.forEach((n, i) => { n.innerHTML = CQ.led(String([12, 1, 2, 3, 4][i]).padStart(2, "0"), 6, 2.3); }); // center 02
+  const mits = qa('.cqe [data-w="m"] .it[data-v]').filter((n) => n.dataset.v !== "");
+  mits.forEach((n, i) => { n.innerHTML = CQ.led(String(45 + i).padStart(2, "0"), 6, 2.3); }); // center 47
+  q('.cqe .ap [data-ap="1"]')?.click();
+  q(".cqe .tw").classList.add("u-tight");
+  after(q(".cqe .tw"), `<div class="u-count"><b>Today</b><span>Rings in 1 min</span></div>`);
+};
+
+// ---------- 4. Sign-up name field (welcome -> name) ----------
+OPTS["su.1"] = async () => { document.documentElement.classList.add("u-su1"); const i = q("#first"); i.placeholder = "Type your first name"; };
+OPTS["su.2"] = async () => {
+  document.documentElement.classList.add("u-su2"); const i = q("#first"); i.placeholder = "";
+  const f = q("#f-first"); f.append(el(`<span class="u-caret"></span>`));
+  after(f, `<p class="u-hint">Type your name so your team knows who’s up.</p>`);
+};
+OPTS["su.3"] = async () => {
+  document.documentElement.classList.add("u-su3"); const i = q("#first"); i.placeholder = "Your name";
+  q("#f-first").append(el(`<span class="u-pen">${IPEN(20)}</span>`));
+  const c = qa("button").find((b) => /Continue/.test(b.textContent)); if (c) { c.textContent = "Type your name to continue"; c.classList.add("u-off"); }
+};
+
+// ---------- 5. Edit button on the home screen ----------
+const ringIcon = () => { const t = q(".hpg .tag.ring"); if (t) { t.innerHTML = IBELL; t.classList.add("u-icon"); t.setAttribute("aria-label", "Rings"); } };
+OPTS["ed.1"] = async () => { // a real "Edit alarm" button under the title
+  ringIcon(); const b = q(".hpg .editc"); b.style.display = "none";
+  after(q(".hpg .titlerow"), `<div class="u-editrow"><button class="u-editpill">${IPEN(16)}Edit alarm</button></div>`);
+};
+OPTS["ed.2"] = async () => { // the pencil gets a ring and size, top right
+  ringIcon(); const b = q(".hpg .editc"); b.classList.add("u-ring"); b.innerHTML = IPEN(20);
+  document.documentElement.classList.add("u-ed2");
+};
+OPTS["ed.3"] = async () => { // tap the clock to edit
+  ringIcon(); q(".hpg .editc").style.display = "none";
+  const d = q(".hpg .dial"); d.classList.add("u-tapdial");
+  d.append(el(`<span class="u-dialedit">${IPEN(15)}Tap to edit</span>`));
+};
+
+// ---------- 6. Exact wake time when you tap a person (ring screen) ----------
+const wakeStr = (i = 0) => { const d = new Date(CQ.st.alarms[0].ring.wakes[i].at); return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" }); };
+const rows = () => qa(".layer.ring .row:not(.asleep)");
+const sec = (row, s) => { const tm = q(".tm", row); const [hm, ap] = tm.textContent.split(" "); return `${hm}:${String(s).padStart(2, "0")} ${ap}`; };
+OPTS["pr.1"] = async () => { // seconds right in the list
+  q(".layer.ring .sum").click(); await wait(700);
+  const r = rows(); [[r[0], 0, "+9s"], [r[1], 1, "+41s"]].forEach(([row, i, d]) => { const tm = q(".tm", row); tm.innerHTML = `${wakeStr(i)}<small class="u-d">${d} after ring</small>`; tm.classList.add("u-two"); });
+};
+OPTS["pr.2"] = async () => { // tap a row and it opens a small card
+  q(".layer.ring .sum").click(); await wait(700);
+  const r = rows()[0]; r.classList.add("u-open");
+  after(r, `<div class="u-card"><div><small>Up at</small><b>${wakeStr(0)}</b></div><div><small>After it rang</small><b>9.4 sec</b></div><div><small>Place</small><b>1st of 4</b></div></div>`);
+};
+OPTS["pr.3"] = async () => { // tap a face on the clock for a bubble
+  const c = q(".layer.ring .chip"); c.classList.add("u-sel");
+  const r = c.getBoundingClientRect();
+  document.body.append(el(`<div class="u-bub" style="left:${r.left + r.width / 2}px;top:${r.bottom + 10}px"><b>Kat Rivera</b><span>Up at ${wakeStr()}</span><span class="u-l">9.4 sec after it rang · 1st</span></div>`));
+};
+
+// ================= Round 6b (Nathan's sketch, Dec 6) =================
+const toStep = async (n) => { // fill the title so Next is allowed, then walk to step n (0-based)
+  const t = q('.cqe [data-in="title"]'); t.value = "x"; t.dispatchEvent(new Event("input", { bubbles: true }));
+  for (let i = 0; i < n; i++) { q('.cqe [data-act="next"]').click(); await wait(700); }
+};
+const killTitle = () => { const tl = titleLab(); if (!tl) return; const g = tl.nextElementSibling, e = g.nextElementSibling; [tl, g, e].forEach((n) => (n.style.display = "none")); };
+// Long curved path: 9 numbers per column, each column bows out at the ends like the sketch's orange lines.
+const longWheel = (w, vals, dir, { step = 66, bow = 4, shrink = 0.1 } = {}) => {
+  const lw = q(`.cqe [data-w="${w}"]`); lw.innerHTML = ""; lw.classList.add("u-long");
+  vals.forEach((v, i) => {
+    const d = i - 4, a = Math.abs(d);
+    const it = el(`<div class="it${d ? "" : " c"}">${CQ.led(String(v).padStart(2, "0"), 6, 2.3)}</div>`);
+    it.style.transform = `translate(-50%,-50%) translate(${dir * bow * d * d}px, ${-d * step}px) scale(${Math.max(0.3, 1 - shrink * a)})`;
+    it.style.opacity = Math.max(0.08, 1 - 0.21 * a);
+    lw.append(it);
+  });
+};
+const longTime = (o) => {
+  killTitle(); setHero("Set the time"); timeLab().style.display = "none";
+  qa(".cqe .chv").forEach((c) => (c.style.visibility = "hidden"));
+  longWheel("h", [3, 4, 5, 6, 7, 8, 9, 10, 11], -1, o); // index 0 sits at the bottom
+  longWheel("m", [26, 27, 28, 29, 30, 31, 32, 33, 34], 1, o);
+  q(".cqe .tw").classList.add("u-longtw"); hideAp();
+};
+const glow = (cls, sel = "pm") => q(".cqe .scr").append(el(`<div class="u-apg ${cls}" data-sel="${sel}"><button class="am">AM</button><button class="pm">PM</button></div>`));
+
+OPTS["t.1"] = async () => { longTime(); glow("g1"); };              // corner glows, chosen one bright
+OPTS["t.2"] = async () => { longTime(); glow("g2"); };              // both glows full, chosen one gets a ring
+OPTS["t.3"] = async () => { longTime({ step: 62, bow: 6.5, shrink: 0.12 }); glow("g3"); }; // stronger oval, one blended band
+
+// Step 2: today dot + the chosen day in the big heading
+const dotToday = () => { const t = q(".cqe .cc.today"); if (t) t.classList.add("u-dot"); };
+OPTS["d.1"] = async () => { await toStep(1); dotToday(); setHero("Tomorrow, Dec 7"); };
+OPTS["d.2"] = async () => { await toStep(1); dotToday(); setHero("Rings tomorrow");
+  q(".cqe .tf .hero").after(el(`<p class="u-herosub">Monday, December 7 at 7:30 AM</p>`)); };
+OPTS["d.3"] = async () => { await toStep(1); dotToday(); setHero("Mon, Dec 7");
+  q(".cqe .calhd").classList.add("u-calhd"); q(".cqe .calhd b").after(el(`<span class="u-todaychip"><i></i>Today</span>`)); };
+
+// Step 3: the name lives here
+const nameField = (lab, ph) => el(`<div><p class="lab">${lab}</p><div class="grp"><label class="frow"><input class="u-namein" placeholder="${ph}" autocomplete="off"></label></div></div>`);
+OPTS["n.1"] = async () => { await toStep(2); setHero("Name it"); q(".cqe .pg-det").prepend(nameField(`Name <span class="u-opt">Optional</span>`, "7:30 AM alarm")); };
+OPTS["n.2"] = async () => { await toStep(2); setHero("Tomorrow at 7:30 AM"); q(".cqe .pg-det").prepend(nameField(`Name <span class="u-opt">Optional</span>`, "Add a name")); };
+OPTS["n.3"] = async () => { await toStep(2); const h = q(".cqe .tf .hero"); h.innerHTML = `<span class="u-hname">Add a name</span>${IPEN(22)}`; h.classList.add("u-heroin");
+  q(".cqe .tf .hero").after(el(`<p class="u-herosub">Optional · Tomorrow at 7:30 AM</p>`)); };
+
+// Sign-up pick: ready to type, no hint line
+OPTS["su.4"] = async () => { document.documentElement.classList.add("u-su2"); q("#first").placeholder = ""; q("#f-first").append(el(`<span class="u-caret"></span>`)); };
+
+OPTS["d.0"] = async () => { await toStep(1); };
+OPTS["n.0"] = async () => { await toStep(2); };
+
+// ================= Round 6c (Dec 6, second sketch) =================
+// Time: one blended band with grain, the pick marked with a white pill
+OPTS["t.4"] = async () => { longTime({ step: 62, bow: 6.5, shrink: 0.12 }); glow("g3 g4"); };
+// Step 3: Name, Location, Rings for in one box with chevrons; sounds as half-circle cards at the bottom
+OPTS["n.4"] = async () => {
+  await toStep(2); setHero("Tomorrow at 7:30 AM");
+  const pg = q(".cqe .pg-det"); [...pg.children].forEach((c) => (c.style.display = "none"));
+  const faces = ["NW", "GH", "KR"].map((x) => `<span class="av">${x}</span>`).join("");
+  pg.prepend(el(`<div class="grp u-rows3">
+    <div class="frow"><span class="flab">Name</span><span class="fval u-dim">Optional ${ICHEV}</span></div>
+    <div class="frow"><span class="flab">Location</span><span class="fval u-dim">Optional ${ICHEV}</span></div>
+    <div class="frow"><span class="flab">Rings for</span><span class="fval"><span class="fstack"><span class="faces">${faces}</span></span>Everyone ${ICHEV}</span></div></div>`));
+  q(".cqe .scr").append(el(`<div class="u-snd">
+    <p class="u-sndlab">Sound<b>Classic Bell</b></p>
+    <div class="u-domes">
+      <div class="u-dome on" style="--c1:rgba(150,220,70,.75);--c2:rgba(40,120,130,.6)"><img src="ut6-img/bell.webp" alt="Classic Bell"></div>
+      <div class="u-dome" style="--c1:rgba(140,210,60,.6);--c2:rgba(40,110,130,.55)"><img src="ut6-img/marimba.webp" alt="Marimba"></div>
+    </div>
+    <div class="u-sdots"><i class="on"></i><i></i><i></i><i></i></div></div>`));
+};

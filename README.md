@@ -54,6 +54,7 @@ Teens/young adult athletes who are part of a team, and the coaches that lead the
 | 12-02 | *Clique* V2: every group pick built into the live web app (home pager, ringing and Everyone's up, schedule tab and day overlay, 3-step alarm editor, sound drawer with trim, owner and editor roles, invite links). Two A/B versions for user testing: [A](https://clique-clock.vercel.app/?v=a&x=1) and [B](https://clique-clock.vercel.app/?v=b&x=2). Server update in [`supabase/migrations/`](Clique%20Clock%20drafts/clique-web/supabase/migrations) | Nathan |
 | 12-02 | *Clique Clock* iPhone app V2: rebuilt in SwiftUI to match the web app, same server, real alarms that ring through silent mode, push notifications ([`clique-clock/`](Clique%20Clock%20drafts/clique-clock)) | Nathan |
 | 12-03 | Clique round 5 from Nathan's notes (web and iPhone build 7): quick edit panel, Alarm or Reminder with a "Rings for" people picker, TikTok-style sound trim, grain on gradients ([noise tuner](https://clique-clock.vercel.app/options/noise-tuner.html)), new top bar, peek at the next alarm, new app icon. Plan and reviews in [`clique-web/`](Clique%20Clock%20drafts/clique-web) | Nathan |
+| 12-06 | Round 4 testing: two real groups used the live Clique web app. 6 changes found, each with 3 options built on the real app, then picks and a new alarm flow ([`User testing/Round 4/`](User%20testing/Round%204)) | Nathan, team |
 
 ## What we've learned
 
@@ -83,6 +84,12 @@ Multiplayer feels real when a design gives people an identity (avatars, names, c
 - **Showing the last person up in red feels like punishment,** even though they're awake.
 - **Live multiplayer didn't work in the Apple developer build,** so we moved the test to the web prototype.
 - *"I would hate this but it would work lol."*
+
+### Round 4 testing (12-06)
+- **Setting an alarm was the hard part.** AM / PM sat low on the screen, the name was required, and alarms saved for tomorrow without saying so. One group expected 24-hour time.
+- **Sign-up's sample name looked filled in,** and the owner couldn't find Edit on home.
+- **People tapped teammates to see exact wake times,** down to the second.
+- **The everyone's-up screen was the favorite.** Picks and the new alarm flow are in [`board-flow.png`](User%20testing/Round%204/boards/board-flow.png).
 
 ### Round 3 testing (11-29)
 - **Sync is the blocker.** Phones that fall back to the second sync server can't see the others, so players got "Couldn't find a team" for a correct code. Teams, cancellations, and approved excuses also vanish whenever the coach's page is closed.
@@ -129,7 +136,7 @@ Earlier explorations, before we settled on the alarm:
 - `numbers.md`: tally toward 100 people reached and 5+ people in one live session
 - `3 multiplayer notes/`: each person's notes on 3 multiplayer apps
 - `interviews/`: one file per interview
-- `User testing/`: notes and takeaways from every round of prototype testing (`Round 1/`, `Round 2/`, `Round 3/`)
+- `User testing/`: notes and takeaways from every round of prototype testing (`Round 1/` to `Round 4/`)
 - `Crit notes/`: feedback from class critique
 - `team-alarm-risks.md`: risks and guardrails
 - `analytics/`: usage dashboard, snapshot script, and latest numbers
