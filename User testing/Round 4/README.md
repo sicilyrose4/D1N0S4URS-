@@ -27,7 +27,7 @@ Each change got 3 options, built on the real app with sample data (`boards/`). S
 | Exact wake time | `board-pr.png` | Option 1, seconds in the list |
 | Time screen | `board-time.png`, then `board-t.png` | No title; numbers on a long curved path; one blended green-to-blue band with grain; pill AM / PM |
 | Day | `board-day.png`, then `board-d.png` | The heading is the day, with a dot on today |
-| Name and details | `board-name.png`, then `board-n.png` | Name moves to step 3 (optional). Name, Location and Rings for share one box; sounds become half-circle picture cards |
+| Name and details | `board-name.png`, then `board-n.png` | Name moves to step 3 (optional). Name, Location and Rings for share one box; sound is a grid of 9 gradient tiles (see Final sound picker) |
 
 The flow from these picks is in `boards/board-flow.png`. Picks are summed up in `boards/board-picks.png`.
 
