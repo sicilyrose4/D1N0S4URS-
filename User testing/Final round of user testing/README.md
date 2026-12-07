@@ -1,6 +1,6 @@
 # Final round of user testing
 
-Groups of students used the live Clique web app on their own phones. One person made a team, everyone else joined with a code, the "coach" set an alarm for about a minute out, and the group waited for it to ring together. We asked people to say out loud what they were doing.
+Groups of students used the Clique web app on their own phones. One person made a team, everyone else joined with a code, the "coach" set an alarm for about a minute out, and the group waited for it to ring together. We asked people to say out loud what they were doing.
 
 - `photos/`: 17 photos from five sessions (a group of cadets in uniform, two tables of friends, an arts/design group that made a team called "KU Arts", and a studio group).
 - `videos/`: 9 phone videos, about 10 minutes in all. The audio was transcribed with Whisper (large-v3-turbo) to pull the quotes below.
@@ -32,7 +32,7 @@ Groups of students used the live Clique web app on their own phones. One person 
 6. **The wait felt long.** "That's a good long minute." "This is like the most awkward." Nothing on the screen fills the gap between setting the alarm and the ring.
 7. **Handing off ownership surprised people.** When the owner left, the next person became owner with no warning: "Whoa… So now you're the owner. Oh, why, okay."
 
-## What I see in the recordings (not said out loud)
+## What is noticed in the recordings (not said out loud)
 
 - **The same timing bugs as Round 4.** The "saved for tomorrow" and "can't find PM" problems both came up in [Round 4](../Round%204/README.md) too. These sessions show the problem is real and repeatable, not one person's mistake.
 - **Team names aren't filtered.** Two groups typed joke or crude team names on purpose ("you can try inappropriate words… it might error"). Nothing stopped them. For an app aimed at high school teams and coaches, names need a filter or a coach's approval.
