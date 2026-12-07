@@ -197,9 +197,29 @@ All in [round2/](round2). They use the real app on a 390 x 844 phone screen, wit
 - Every tap on an app button sends a custom event named after the action (for example `newAlarm`, `tab:schedule`, `sound:bell`, `menu:delete`) with the screen it happened on. No names, titles or ids are sent.
 - Checked on the live link: a page view and a tap event both reached Vercel. See them under Analytics, Events in the Vercel dashboard.
 
+## Final picks (Dec 7) and the plan for the next version (r10)
+
+Nathan approved everything in round 2, with these picks:
+- Schedule list cards: **B, sound color**. Hold menu with the lighter blur: approved.
+- Swipe to delete: **option 3**, swipe away and an Undo row appears.
+- Add Alarm page: **option 2**, glass face with a lime sweep, "Next in the chain", "Add Alarm" pill.
+- Team dropdown: approved (push down + dim).
+- Sound tiles: approved. Set alarm uses 3 x 3 (2 pages), edit uses 3 x 2 (3 pages).
+- Edit page and location drawer: approved.
+- Team photo burst: liked, but the dots cover the words under the logo. **On hold** for now.
+
+**r10 build order** (each one checked in the phone preview first):
+1. Dial counts down, glide, AM / PM tint, no default day, beep fix.
+2. Sound pages with Silent as a tile, and the 8 new sounds (gradients, moving icons, and audio still to make).
+3. Team dropdown push + dim, Add Alarm page (option 2), schedule cards (B) with hold menu and swipe-to-delete (3).
+4. Edit page (2 boxes + 3 x 2 tiles) with the Alarm, Date and Location drawers, and place suggestions from Photon.
+5. Nathan reviews the preview, then deploy as `?r=10`, sync to GitHub, and check on a real phone.
+
+Code to start from: `Clique Clock drafts/clique-web/mockups-dec7/`.
+
 ## Open questions
 
-1. Burst (B) is picked. Which other places should use it (alarm set, joined a team, "I'm up")?
+1. Burst (B) is picked, but on hold. Which other places should use it (alarm set, joined a team, "I'm up")?
 2. Sound tiles: 3 x 3 or 3 x 2? Are the 8 new sound names right?
 7. List cards: A, B, C or D?
 8. Swipe to delete: 1, 2 or 3?
