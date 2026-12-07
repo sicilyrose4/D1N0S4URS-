@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clique Clock: 3 ways to show the week</title>
+<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  html, body { height: auto; overflow: auto; display: block; background: #0a0a0a; }
+  body { padding: 36px 28px 80px; }
+  .intro h1 { font-family: var(--display); font-size: 34px; letter-spacing: -.02em; }
+  .intro p { color: var(--sub); margin-top: 8px; font-size: 16px; max-width: 64ch; }
+  .row3 { display: flex; gap: 40px; flex-wrap: wrap; margin-top: 30px; }
+  .choice { display: flex; flex-direction: column; gap: 12px; }
+  .choice h2 { font-family: var(--display); font-size: 20px; } .choice h2 span { color: var(--lime); margin-right: 6px; }
+  .choice p.d { color: var(--sub); font-size: 14px; max-width: 360px; line-height: 1.4; }
+  .phone { position: relative; width: 375px; height: 760px; border-radius: 44px; overflow: hidden; background: var(--bg); isolation: isolate; padding: 22px 20px;
+    display: flex; flex-direction: column; box-shadow: 0 0 0 8px #161616, 0 0 0 9px #2c2c2c, 0 24px 60px rgba(0,0,0,.6); }
+  .phone::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(160px 160px at 50% 300px, rgba(255,255,255,.06), transparent), repeating-linear-gradient(to bottom, rgba(255,255,255,.022) 0 1px, transparent 1px 6px); }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .ttl { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+  .tb { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 12px; color: #2a1f0a; background: var(--gold); }
+  .kick { font-family: var(--display); font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--sub); margin: 16px 2px 0; }
+  .ring { position: relative; width: 270px; height: 270px; margin: 18px auto 0; }
+  .ring > i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.09); }
+  .ring .face { position: absolute; inset: 36px; border-radius: 50%; display: grid; place-items: center; }
+  .ring .face .c { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .grow { flex: 1; }
+  .alarmic { width: 13px; height: 13px; }
+
+  /* Option 1: compact Figma strip (letter, date, alarm icon, today underline) */
+  .w1 { display: flex; justify-content: space-between; margin-top: 26px; padding: 0 2px; }
+  .w1 .d { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 40px; padding-bottom: 9px; position: relative; }
+  .w1 .d small { font-family: var(--display); font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--muted); }
+  .w1 .d b { font-family: var(--display); font-size: 19px; font-weight: 800; color: #bbb; }
+  .w1 .d .alarmic { color: var(--gold); visibility: hidden; }
+  .w1 .d.has .alarmic { visibility: visible; }
+  .w1 .d.today small, .w1 .d.today b { color: #fff; }
+  .w1 .d.today::after { content: ""; position: absolute; bottom: 0; left: 8px; right: 8px; height: 3px; border-radius: 2px; background: var(--lime); }
+  .w1 .d.past b, .w1 .d.past small { opacity: .45; }
+  .w1 .d.past .alarmic { opacity: .45; }
+
+  /* Option 2: LED day bulbs (one bulb per day, scoreboard style) */
+  .w2 { display: flex; justify-content: center; gap: 14px; margin-top: 26px; }
+  .w2 .d { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .w2 .d small { font-family: var(--display); font-size: 12px; font-weight: 700; color: var(--muted); }
+  .w2 .d i { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.08); }
+  .w2 .d.has i { background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.45); }
+  .w2 .d.today small { color: var(--lime); }
+  .w2 .d.today i { box-shadow: 0 0 0 3px var(--bg), 0 0 0 4.5px var(--lime); }
+  .w2 .d.today.has i { box-shadow: 0 0 0 3px var(--bg), 0 0 0 4.5px var(--lime), 0 0 10px rgba(213,248,160,.5); }
+  .w2 .d.next i { animation: none; }
+  .w2cap { text-align: center; color: var(--sub); font-size: 14px; margin-top: 14px; }
+  .w2cap b { color: #fff; font-weight: 600; }
+
+  /* Option 3: glass pill of day chips (gold = alarm day, like the Repeat picker) */
+  .w3 { display: flex; justify-content: space-between; margin-top: 26px; padding: 8px; border-radius: 26px; }
+  .w3 .d { width: 38px; height: 38px; border-radius: 19px; display: grid; place-items: center; font-family: var(--display); font-size: 14px; font-weight: 700; color: var(--muted); position: relative; }
+  .w3 .d.has { background: var(--gold); color: var(--gold-ink); }
+  .w3 .d.today { box-shadow: 0 0 0 2px var(--lime); }
+  .w3 .d.today::after { content: ""; position: absolute; bottom: -9px; width: 4px; height: 4px; border-radius: 2px; background: var(--lime); }
+  .w3cap { display: flex; justify-content: space-between; color: var(--sub); font-size: 13px; margin-top: 12px; padding: 0 6px; }
+  .w3cap b { color: #fff; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Week at a glance: 3 options</h1>
+  <p>A small Monday to Sunday strip under the dial on a normal day. Gold or lit means the alarm rings that day. Same team in all three: alarm Mon, Wed, Fri.</p>
+</div>
+<div class="row3" id="row"></div>
+<script>
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const ALARM = [0, 2, 4];                 // Mon, Wed, Fri
+const now = new Date(), todayIdx = (now.getDay() + 6) % 7; // Monday = 0
+const monday = new Date(now); monday.setDate(now.getDate() - todayIdx);
+const date = (i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return d.getDate(); };
+const nextIdx = [...Array(7)].map((_, k) => (todayIdx + 1 + k) % 7).find((i) => ALARM.includes(i));
+const ic = `<svg class="alarmic" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="7" cy="7.6" r="5"/><path d="M7 5v2.8l1.8 1.1M2.2 2.6 3.6 1.4M11.8 2.6 10.4 1.4" stroke-linecap="round"/></svg>`;
+const ring = `<div class="ring">${[...Array(60)].map((_, k) => { const a = k * 6 * Math.PI / 180; return `<i style="left:${132 + 125 * Math.sin(a)}px;top:${132 - 125 * Math.cos(a)}px"></i>`; }).join("")}
+  <div class="face glass"><div class="c"><span style="font-family:var(--display);font-size:46px;font-weight:800;letter-spacing:-.02em">6:00</span><span class="kicker">IN 14H 12M</span></div></div></div>`;
+const phone = (strip) => `<div class="phone"><div class="top"><span class="ttl"><span class="tb">WB</span>Westside</span><button class="iconbtn glass" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 2.3"/></svg></button></div>
+  <p class="kick">MORNING LIFT · 6:00 AM</p>${ring}${strip}<div class="grow"></div></div>`;
+const cls = (i) => [ALARM.includes(i) ? "has" : "", i === todayIdx ? "today" : "", i < todayIdx ? "past" : "", i === nextIdx ? "next" : ""].join(" ");
+
+const s1 = `<div class="w1">${DAYS.map((d, i) => `<div class="d ${cls(i)}"><small>${d.toUpperCase()}</small><b>${date(i)}</b>${ic}</div>`).join("")}</div>`;
+const s2 = `<div class="w2">${DAYS.map((d, i) => `<div class="d ${cls(i)}"><i></i><small>${d[0]}</small></div>`).join("")}</div>
+  <p class="w2cap">Next alarm <b>${DAYS[nextIdx]}</b> at 6:00 AM</p>`;
+const s3 = `<div class="w3 glass">${DAYS.map((d, i) => `<span class="d ${cls(i)}">${d[0]}</span>`).join("")}</div>
+  <p class="w3cap"><span>Rings <b>Mon, Wed, Fri</b></span><span>Next: <b>${DAYS[nextIdx]}</b></span></p>`;
+
+document.getElementById("row").innerHTML = [
+  ["Figma strip, smaller", "Your Figma week: day, date, gold alarm icon on alarm days, lime underline on today. Past days fade.", s1],
+  ["LED day bulbs", "One bulb per day in the scoreboard style. Lit bulb = alarm that day, lime ring = today. A line says when the next one is.", s2],
+  ["Day chips", "Gold chips like the Repeat picker on the alarm screen, in a glass pill. Lime ring and dot = today.", s3],
+].map(([t, d, s], k) => `<div class="choice"><h2><span>${k + 1}</span>${t}</h2><p class="d">${d}</p>${phone(s)}</div>`).join("");
+</script>
+</body>
+</html>

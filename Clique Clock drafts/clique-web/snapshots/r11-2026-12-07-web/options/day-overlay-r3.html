@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clique: Schedule day overlay, round 3</title>
+<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<style>
+  html, body { height: auto; overflow: auto; display: block; background: #0a0a0a; }
+  body { padding: 36px 28px 80px; }
+  .intro h1 { font-family: var(--display); font-size: 34px; letter-spacing: -.02em; }
+  .intro p { color: var(--sub); margin-top: 8px; font-size: 16px; max-width: 74ch; line-height: 1.45; }
+  .rowx { display: flex; gap: 40px; flex-wrap: wrap; margin-top: 30px; }
+  .choice { display: flex; flex-direction: column; gap: 12px; }
+  .choice h2 { font-family: var(--display); font-size: 20px; } .choice h2 span { color: var(--lime); margin-right: 6px; }
+  .choice p.d { color: var(--sub); font-size: 14px; max-width: 375px; line-height: 1.4; min-height: 78px; }
+  .viewas { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .viewas .seg { width: 180px; }
+  .phone { position: relative; width: 375px; height: 760px; border-radius: 44px; overflow: hidden; background: var(--bg); isolation: isolate;
+    box-shadow: 0 0 0 8px #161616, 0 0 0 9px #2c2c2c, 0 24px 60px rgba(0,0,0,.6); }
+  .phone::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgba(255,255,255,.022) 0 1px, transparent 1px 6px); }
+  .noscroll { scrollbar-width: none; } .noscroll::-webkit-scrollbar { display: none; }
+
+  /* Schedule screen (the picked option 3, Agenda first) */
+  .scr { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 18px 20px 0; }
+  .top { display: flex; align-items: center; min-height: 44px; }
+  .top .teampill { padding: 6px 14px 6px 6px; }
+  .ttlrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+  .ttlrow h1 { font-size: 30px; }
+  .ttlrow .seg { width: 176px; }
+  .seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 12px; background: rgba(255,255,255,.08); height: 36px; }
+  .seg > i { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 9px; background: rgba(255,255,255,.17);
+    box-shadow: 0 2px 8px rgba(0,0,0,.25); transition: transform .4s var(--spring); }
+  .seg[data-i="1"] > i { transform: translateX(100%); }
+  .seg button { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--sub); transition: color .2s, transform .35s var(--spring); }
+  .seg button.on { color: #fff; }
+  .seg button:active { transform: scale(.95); transition-duration: .08s; }
+  .body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 10px -20px 0; padding: 4px 20px 0; }
+  .mhd { font-family: var(--display); font-size: 17px; font-weight: 800; margin: 4px 2px 8px; }
+  .wk { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-family: var(--display); font-size: 11px; font-weight: 700; color: var(--muted); padding: 0 0 6px; }
+  .mg { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .c { height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+  .c b { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-size: 16px; font-weight: 700; color: #e8e8e8;
+    transition: background .2s, color .2s, transform .35s var(--spring); }
+  .c:active b { transform: scale(.88); transition-duration: .08s; }
+  .c i { width: 5px; height: 5px; border-radius: 50%; }
+  .c.has i { background: var(--gold); } .c.past.has i { background: #6a6a6a; }
+  .c.past b, .c.out b { color: #5c5c5c; }
+  .c.today b { color: var(--lime); }
+  .c.sel b { background: #fff; color: #121212; }
+  .c.sel.today b { background: var(--lime); color: var(--lime-ink); }
+  .mwrap { height: 44px; overflow: hidden; flex: none; transition: height .45s var(--spring); }
+  .mwrap.open { height: 220px; }
+  .mwrap .mg { transform: translateY(calc(var(--row, 0) * -44px)); transition: transform .45s var(--spring); }
+  .mwrap.open .mg { transform: none; }
+  .ag { position: relative; flex: 1; min-height: 0; overflow-y: auto; margin: 8px -20px 0; padding: 0 20px 112px; border-top: 1px solid var(--line); }
+
+  /* Agenda rows */
+  .lsec { margin: 12px 2px 8px; }
+  .lg { margin-bottom: 8px; }
+  .lg-b { width: 100%; display: flex; gap: 14px; align-items: flex-start; padding: 12px 14px; border-radius: 20px; background: rgba(255,255,255,.05); text-align: left; cursor: pointer; }
+  .lg-d { width: 40px; flex: none; display: flex; flex-direction: column; align-items: center; }
+  .lg-d b { font-family: var(--display); font-size: 24px; font-weight: 800; line-height: 1; }
+  .lg-d small { font-family: var(--display); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; color: var(--muted); margin-top: 4px; }
+  .lg.today .lg-d b, .lg.today .lg-d small { color: var(--lime); }
+  .lg-r { flex: 1; min-width: 0; padding-top: 2px; }
+  .lg-items { display: flex; flex-direction: column; gap: 7px; }
+  .li { display: flex; align-items: center; gap: 10px; }
+  .li-t { font-size: 15px; font-weight: 600; width: 68px; flex: none; font-variant-numeric: tabular-nums; }
+  .li-n { font-size: 15px; color: #ddd; flex: 1; }
+  .li.info .li-t, .li.info .li-n, .li.paused .li-t, .li.paused .li-n { color: var(--muted); }
+  .li.paused .li-n { text-decoration: line-through; }
+  .lg-b > svg { color: #555; align-self: center; flex: none; transition: transform .45s var(--spring); }
+  .lg.past { opacity: .6; }
+  .lg.hl .lg-b { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.35); }
+
+  /* Option 4: the row opens in place */
+  .g0 { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .45s var(--spring), opacity .3s; }
+  .g0 > div { min-height: 0; overflow: hidden; }
+  .lg .det { grid-template-rows: 0fr; opacity: 0; }
+  .lg.open .det { grid-template-rows: 1fr; opacity: 1; }
+  .lg.open .sum { grid-template-rows: 0fr; opacity: 0; }
+  .lg.open .lg-b > svg { transform: rotate(90deg); }
+  .lg.open { opacity: 1; }
+  .lg.open .lg-b { background: rgba(255,255,255,.08); }
+  .xa { padding: 2px 0 12px; }
+  .xa + .xa { border-top: 1px solid var(--line); padding-top: 12px; }
+  .xa .al-time { font-size: 22px; white-space: nowrap; }
+
+  /* Alarm info (shared) */
+  .cd-hd { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .cd-day { font-size: 22px; margin-top: 3px; }
+  .kicker.lime { color: var(--lime); }
+  .al { position: relative; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .al:last-of-type { border-bottom: 0; }
+  .al-top { display: flex; align-items: center; gap: 8px; }
+  .al-time { font-size: 30px; font-variant-numeric: tabular-nums; margin-right: auto; }
+  .info .al-time, .paused .al-time { color: var(--sub); font-weight: 700; }
+  .paused .al-title { color: var(--muted); text-decoration: line-through; }
+  .tag { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: 12px; font-family: var(--display); font-size: 12px; font-weight: 700; white-space: nowrap; flex: none; }
+  .tag.ring { background: var(--lime); color: var(--lime-ink); }
+  .tag.info { box-shadow: inset 0 0 0 1.2px rgba(255,255,255,.25); color: var(--sub); }
+  .tag.pause { background: rgba(230,209,153,.16); color: var(--gold); }
+  .tag.sm { height: 20px; padding: 0 7px; font-size: 11px; }
+  .al-title { font-size: 17px; font-weight: 600; margin-top: 1px; }
+  .mt { display: flex; align-items: center; gap: 7px; font-size: 14px; color: #cfcfcf; margin-top: 6px; }
+  .mt svg { color: var(--muted); flex: none; }
+  .set { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  .empty { padding: 18px 0 14px; color: var(--sub); font-size: 15px; }
+  .ib { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; background: rgba(255,255,255,.08); color: #ddd;
+    transition: transform .35s var(--spring), background .2s; }
+  .ib:active { transform: scale(.88); transition-duration: .08s; }
+  .ib.lime { background: var(--lime); color: var(--lime-ink); }
+  .ib.sm { width: 34px; height: 34px; }
+  .addrow { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 6px 0 2px; border-radius: 16px;
+    box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.14); color: var(--sub); font-family: var(--display); font-size: 15px; font-weight: 700; }
+  .hint { font-size: 12.5px; color: var(--muted); text-align: center; padding: 6px 0 2px; }
+
+  /* Who got up (past days) */
+  .who { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .who-hd { display: flex; justify-content: space-between; align-items: baseline; }
+  .who-hd b { font-size: 13px; font-weight: 600; }
+  .wr { display: flex; align-items: center; gap: 12px; padding: 5px 0; }
+  .wr .av { width: 28px; height: 28px; font-size: 10.5px; }
+  .wr .n { flex: 1; font-size: 15px; font-weight: 600; }
+  .wr .t { font-size: 14px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  .wr .t.first { color: var(--lime); } .wr .t.last { color: var(--red); }
+  .wr.out .n, .wr.out .t { color: #7c7c7c; }
+
+  /* Nav */
+  .nav { position: absolute; left: 16px; right: 16px; bottom: 22px; z-index: 20; display: flex; align-items: center; gap: 10px; }
+  .phone .tabs { position: relative; flex: 1; height: 62px; border-radius: 31px; display: flex; padding: 6px; background-color: rgba(30,30,30,.55); }
+  .tabs button { position: relative; z-index: 1; flex: 1; display: grid; place-items: center; color: var(--muted); }
+  .tabs button.on { color: #fff; }
+  .tabs .ind { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 3); border-radius: 25px; background: rgba(255,255,255,.13); transform: translateX(100%); }
+  .plus { flex: none; width: 62px; height: 62px; border-radius: 50%; background: var(--lime); color: var(--lime-ink); display: grid; place-items: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,.35); transition: transform .35s var(--spring), opacity .2s, width .35s var(--spring), margin .35s var(--spring); }
+  .plus:active { transform: scale(.92); transition-duration: .08s; }
+  .member .plus { width: 0; margin-left: -10px; opacity: 0; transform: scale(.5); pointer-events: none; }
+
+  /* Overlays */
+  :root { --out: cubic-bezier(.23, 1, .32, 1); }
+  .phone .scrim { z-index: 25; }
+  .phone .scrim.top { z-index: 45; }
+  .phone .bs { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; max-height: 82%; display: flex; flex-direction: column; border-radius: 30px 30px 0 0;
+    background-color: rgba(28,28,28,.82); transform: translateY(105%); transition: transform .28s var(--out); }
+  .phone .bs.show { transform: none; transition: transform .5s var(--spring); }
+  .grabz { padding: 10px 0 4px; touch-action: none; cursor: grab; flex: none; }
+  .grabz .grab { margin: 0 auto; }
+  .bs-body { overflow-y: auto; padding: 0 20px 30px; transition: height .45s var(--spring); }
+  .phone .pc { position: absolute; left: 14px; right: 14px; top: 50%; z-index: 30; max-height: 76%; overflow-y: auto; border-radius: 28px; padding: 18px 18px 8px;
+    background-color: rgba(28,28,28,.82); transform: translateY(-50%) scale(.94); opacity: 0; pointer-events: none; transition: transform .2s var(--out), opacity .15s; }
+  .phone .pc.show { transform: translateY(-50%); opacity: 1; pointer-events: auto; transition: transform .45s var(--spring), opacity .2s; }
+
+  /* Option 2: two pages inside the sheet */
+  .pg2 { display: flex; width: 200%; height: 100%; transition: transform .45s var(--spring); }
+  .pg2.det { transform: translateX(-50%); }
+  .pg2 > div { width: 50%; overflow-y: auto; padding: 0 20px 30px; }
+  .bs.o2 .bs-body { padding: 0; overflow: hidden; }
+  .row2 { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); text-align: left; }
+  .row2:last-of-type { border-bottom: 0; }
+  .row2 .rt { font-family: var(--display); font-size: 22px; font-weight: 800; width: 104px; flex: none; font-variant-numeric: tabular-nums; }
+  .row2 .rn { flex: 1; font-size: 16px; font-weight: 600; }
+  .row2 svg { color: #666; flex: none; }
+  .row2.info .rt, .row2.info .rn { color: var(--sub); }
+  .dhd { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+  .dhd .back { padding-left: 0; font-size: 16px; }
+  .delx { display: block; width: 100%; margin-top: 18px; padding: 15px; border-radius: 16px; background: rgba(255,122,107,.1); color: var(--red);
+    font-family: var(--display); font-size: 16px; font-weight: 700; }
+
+  /* Option 3: swipe a row */
+  .sw { position: relative; overflow: hidden; border-radius: 18px; margin-top: 10px; }
+  .sw-act { position: absolute; top: 0; bottom: 0; right: 0; display: flex; opacity: 0; transition: opacity 0s .45s; }
+  .sw:has(.sw-in.moved) .sw-act, .sw:has(.sw-in.peek) .sw-act { opacity: 1; transition: none; }
+  .sw-act button { width: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-family: var(--display); font-size: 12px; font-weight: 700; }
+  .sw-act .e { background: #4a4a4a; } .sw-act .d { background: var(--red); color: var(--red-ink); }
+  .sw-in { position: relative; z-index: 1; background: #262626; padding: 12px 14px; touch-action: pan-y; transition: transform .45s var(--spring); }
+  .sw-in.drag { transition: none; }
+  .sw-in .al-time { font-size: 26px; }
+  .sw-in.peek { animation: peek 1.1s var(--spring) .35s both; }
+  @keyframes peek { 35% { transform: translateX(-56px); } 70%, to { transform: none; } }
+  .member .sw { background: none; }
+
+  /* Option 5: hold for a menu */
+  .hr { display: block; width: 100%; text-align: left; border-radius: 18px; margin-top: 10px; padding: 12px 14px; background: rgba(255,255,255,.06);
+    -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; transition: transform .35s var(--spring), background .2s; }
+  .hr:active { transform: scale(.97); transition-duration: .3s; }
+  .hr .al-time { font-size: 26px; }
+  .cmv { position: absolute; inset: 0; z-index: 46; background: rgba(0,0,0,.35); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    opacity: 0; pointer-events: none; transition: opacity .2s var(--out); }
+  .cmv.show { opacity: 1; pointer-events: auto; transition: opacity .3s; }
+  .lift { position: absolute; z-index: 47; margin: 0; background: #2e2e2e; box-shadow: 0 24px 60px rgba(0,0,0,.55); pointer-events: none; animation: lift .4s var(--pop) both; }
+  @keyframes lift { from { transform: scale(.97); } to { transform: scale(1.03); } }
+  .cmenu { position: absolute; z-index: 47; width: 240px; border-radius: 16px; overflow: hidden; background: rgba(58,58,58,.94); transform-origin: 30px 0;
+    animation: cmIn .4s var(--pop) both; }
+  .cmenu.up { transform-origin: 30px 100%; }
+  @keyframes cmIn { from { transform: scale(.4); opacity: 0; } }
+  .cmenu button { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 13px 16px; font-size: 16px; border-top: 1px solid rgba(255,255,255,.08); }
+  .cmenu button:first-child { border-top: 0; }
+  .cmenu button:active { background: rgba(255,255,255,.08); }
+  .cmenu .red { color: var(--red); }
+
+  /* Action sheet + undo toast */
+  .as { position: absolute; left: 10px; right: 10px; bottom: 12px; z-index: 50; display: flex; flex-direction: column; gap: 8px;
+    transform: translateY(130%); transition: transform .22s var(--out); }
+  .as.show { transform: none; transition: transform .5s var(--spring); }
+  .as-g { border-radius: 16px; overflow: hidden; background: rgba(44,44,44,.95); }
+  .as-msg { padding: 14px 18px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .as-msg b { display: block; font-size: 14px; font-weight: 600; color: #ddd; margin-bottom: 3px; }
+  .as-b { display: block; width: 100%; padding: 17px; font-size: 18px; color: var(--lime); border-top: 1px solid var(--line); transition: background .15s; }
+  .as-b:active { background: rgba(255,255,255,.08); }
+  .as-b.red { color: var(--red); font-weight: 600; }
+  .as-cancel { border: 0; border-radius: 16px; background: rgba(44,44,44,.97); font-weight: 700; color: #fff; }
+  .snack { position: absolute; left: 16px; right: 16px; bottom: 98px; z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 8px 8px 18px; min-height: 52px; border-radius: 22px; background: rgba(44,44,44,.96); font-size: 15px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.4);
+    transform: translateY(16px); opacity: 0; pointer-events: none; transition: transform .2s var(--out), opacity .15s; }
+  .snack.show { transform: none; opacity: 1; pointer-events: auto; transition: transform .45s var(--spring), opacity .2s; }
+  .snack button { color: var(--lime); font-family: var(--display); font-size: 15px; font-weight: 700; padding: 0 12px; min-height: 36px; flex: none; }
+  .snack button[hidden] { display: none; }
+  /* Round 3: gradient card, darker backdrop */
+  .phone .scrim { background: rgba(0,0,0,.62); }
+  .phone .pc { background: linear-gradient(165deg, rgba(213,248,160,.2), rgba(213,248,160,.04) 38%, rgba(22,22,22,.94) 70%); padding: 20px 18px 10px; }
+  .pc .cd-hd { border-bottom: 0; padding-bottom: 4px; }
+  .hr { background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); padding: 14px 16px; }
+  .hr .al-time { font-size: 30px; }
+  .hr .al-title { font-size: 17px; margin-top: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Schedule day overlay: round 3</h1>
+  <p>Option 5 (Hold for options) with the group's changes: a gradient card, each alarm shows only its time, title and the Rings / Info only tag, and a darker background behind it. Tap a day, tap an alarm to edit it, or press and hold an alarm for the menu. Mon, Nov 30 is a past day.</p>
+</div>
+<div class="rowx">
+  <div class="choice" data-o="5"><h2><span>5</span>Hold for options, refined</h2>
+    <p class="d">Tap an alarm to edit. Hold for Edit, Pause this day, Delete. Everything else is gone from the card.</p>
+    <div class="phone"></div></div>
+</div>
+<script>
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.addEventListener("touchstart", () => {}, { passive: true }); // iOS Safari only shows :active with a touch listener
+const svg = (d, s = 24, w = 1.9) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const dots = (pts) => `<svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">${pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6"/>`).join("")}</svg>`;
+const IC = {
+  home: svg(`<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/>`),
+  cal: svg(`<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>`),
+  gear: svg(`<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 2.3"/>`),
+  plus: svg(`<path d="M12 5v14M5 12h14"/>`, 26, 2.4), plusS: svg(`<path d="M12 5v14M5 12h14"/>`, 18, 2.6),
+  bell: svg(`<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>`, 12, 2.4),
+  info: svg(`<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>`, 12, 2.4),
+  pin: svg(`<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>`, 15, 2),
+  clock: svg(`<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>`, 15, 2),
+  pencil: svg(`<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>`, 17, 2),
+  pencilM: svg(`<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>`, 18, 2),
+  trash: svg(`<path d="M4 7h16M10 7V4.5h4V7M6.5 7l1 13h9l1-13"/>`, 18, 2),
+  pause: svg(`<path d="M9 6v12M15 6v12"/>`, 18, 2.2),
+  more: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></svg>`,
+  chev: svg(`<path d="M9 5l7 7-7 7"/>`, 16, 2.2), left: svg(`<path d="M15 5l-7 7 7 7"/>`, 18, 2.2),
+  week: dots([[2, 7], [7, 7], [12, 7]]), month: dots([[2, 2], [7, 2], [12, 2], [2, 7], [7, 7], [12, 7], [2, 12], [7, 12], [12, 12]]),
+};
+
+// ---------- dates: yyyymmdd keys ----------
+const MONS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const kOf = (d) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+const dOf = (k) => new Date(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100);
+const addDays = (k, n) => { const d = dOf(k); d.setDate(d.getDate() + n); return kOf(d); };
+const dayName = (k) => { const d = dOf(k); return `${DOW[d.getDay()]}, ${MONS[d.getMonth()]} ${d.getDate()}`; };
+const t12 = (h, m) => `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+const TODAY = 20261202, TOMORROW = addDays(TODAY, 1), GRID0 = 20261130;
+const CELLS = [...Array(35)].map((_, i) => addDays(GRID0, i));
+const rowOf = (k) => Math.max(0, Math.floor(CELLS.indexOf(k) / 7));
+
+const BASE = [
+  { id: "wake", title: "Wake up", h: 6, m: 0, rings: true, loc: "Westside gym", starts: "Practice starts 7:30 AM", by: "Coach Wilson", on: "Nov 28", days: [1, 3, 5], from: GRID0, until: 0, skip: [], paused: [] },
+  { id: "prac", title: "Practice", h: 7, m: 30, rings: false, loc: "Westside gym", starts: "", by: "Coach Wilson", on: "Nov 28", days: [1, 3, 5], from: GRID0, until: 0, skip: [], paused: [] },
+  { id: "film", title: "Film session", h: 15, m: 45, rings: false, loc: "Room 204", starts: "", by: "Ava Chen", on: "Dec 1", date: 20261203, skip: [], paused: [] },
+  { id: "game", title: "Game day", h: 5, m: 30, rings: true, loc: "Bus leaves the Westside lot", starts: "Game starts 9:00 AM", by: "Coach Wilson", on: "Dec 1", date: 20261212, skip: [], paused: [] },
+];
+const WOKE = [["Jordan Lee", "6:00"], ["Maya Ortiz", "6:01"], ["Ava Chen", "6:01"], ["Sam Patel", "6:02"], ["Leo Brooks", "6:03"],
+  ["Mary Kate Doyle", "6:05"], ["José Diaz", "6:09"], ["Anne-Marie Roy", null], ["Tyler Fox", null]];
+const ini = (n) => { const w = n.split(" "); return (w[0][0] + w[w.length - 1][0]).toUpperCase(); };
+const occ = (st, k) => st.data.filter((a) => !a.skip.includes(k) && (a.date ? a.date === k
+  : a.days.includes(dOf(k).getDay()) && k >= a.from && (!a.until || k < a.until))).sort((a, b) => a.h * 60 + a.m - (b.h * 60 + b.m));
+const find = (st, id) => st.data.find((a) => a.id === id);
+const isEd = (st, k) => st.role === "editor" && k >= TODAY;
+const isPaused = (a, k) => a.paused.includes(k);
+
+// ---------- pieces ----------
+const seg = (name, opts) => `<div class="seg" data-seg="${name}" data-i="0"><i></i>${opts.map(([v, l]) => `<button data-${name}="${v}">${l}</button>`).join("")}</div>`;
+const setSeg = (el, i) => { el.dataset.i = i; $$("button", el).forEach((b, j) => b.classList.toggle("on", j === i)); };
+const tag = (a, k) => isPaused(a, k) ? `<span class="tag pause">Paused</span>` : a.rings ? `<span class="tag ring">${IC.bell}Rings</span>` : `<span class="tag info">${IC.info}Info only</span>`;
+const cls = (a, k) => (a.rings ? "" : " info") + (isPaused(a, k) ? " paused" : "");
+const details = (a) => `<p class="al-title">${a.title}</p>${a.loc ? `<p class="mt">${IC.pin}${a.loc}</p>` : ""}${a.starts ? `<p class="mt">${IC.clock}${a.starts}</p>` : ""}<p class="set">Set by ${a.by} on ${a.on}</p>`;
+const kick = (k) => k < TODAY ? "Past" : k === TODAY ? "Today" : k === TOMORROW ? "Tomorrow" : "";
+const head = (k, right = "") => `<div class="cd-hd"><div><p class="kicker${k === TODAY ? " lime" : ""}">${kick(k) || DOW[dOf(k).getDay()]}</p><p class="cd-day display">${dayName(k)}</p></div>${right}</div>`;
+const emptyMsg = (k) => `<p class="empty">${k < TODAY ? "No alarms this day." : "Nothing set for this day."}</p>`;
+
+function whoList() {
+  const up = WOKE.filter((w) => w[1]), lastI = up.length - 1;
+  return `<div class="who"><p class="who-hd"><span class="label">Who got up</span><b>${up.length} of ${WOKE.length} up</b></p>
+    ${WOKE.map(([n, t], i) => `<div class="wr${t ? "" : " out"}"><span class="av ${!t ? "" : i === lastI ? "last" : "up"}">${ini(n)}</span><span class="n">${n}</span>
+      <span class="t${i === 0 ? " first" : i === lastI ? " last" : ""}">${t ? t + " AM" : "Slept in"}</span></div>`).join("")}</div>`;
+}
+const whoFor = (a, k) => (k < TODAY && a.rings ? whoList() : "");
+
+// ---------- the 5 overlays ----------
+const OV = {
+  1: (st, k) => { const ed = isEd(st, k), list = occ(st, k);
+    return head(k) + (list.length ? list.map((a) => `<article class="al${cls(a, k)}"><div class="al-top"><span class="al-time display">${t12(a.h, a.m)}</span>${tag(a, k)}
+        ${ed ? `<button class="ib sm" data-act="more" data-id="${a.id}" aria-label="Options for ${a.title}">${IC.more}</button>` : ""}</div>${details(a)}${whoFor(a, k)}</article>`).join("") : emptyMsg(k))
+      + (ed ? `<button class="addrow press" data-act="add">${IC.plusS}Add an alarm</button>` : ""); },
+  2: (st, k) => { const ed = isEd(st, k), list = occ(st, k);
+    return head(k, ed ? `<button class="ib lime sm" data-act="add" aria-label="Add an alarm">${IC.plusS}</button>` : "")
+      + (list.length ? list.map((a) => `<button class="row2 press${cls(a, k)}" data-act="det" data-id="${a.id}"><span class="rt">${t12(a.h, a.m)}</span><span class="rn">${a.title}</span>${isPaused(a, k) ? `<span class="tag pause sm">Paused</span>` : a.rings ? "" : `<span class="tag info sm">Info</span>`}${IC.chev}</button>`).join("") : emptyMsg(k)); },
+  "2d": (st, k) => { const a = find(st, st.det), ed = isEd(st, k);
+    if (!a) return "";
+    return `<div class="dhd"><button class="back press" data-act="back">${IC.left}${dayName(k)}</button>${ed ? `<button class="ib" data-act="edit" data-id="${a.id}" aria-label="Edit">${IC.pencilM}</button>` : ""}</div>
+      <article class="al${cls(a, k)}" style="border:0"><div class="al-top"><span class="al-time display" style="font-size:40px">${t12(a.h, a.m)}</span>${tag(a, k)}</div>${details(a)}${whoFor(a, k)}</article>
+      ${ed ? `<button class="delx press" data-act="del" data-id="${a.id}">Delete alarm</button>` : ""}`; },
+  3: (st, k) => { const ed = isEd(st, k), list = occ(st, k);
+    return head(k, ed ? `<button class="ib lime" data-act="add" aria-label="Add an alarm">${IC.plusS}</button>` : "")
+      + (list.length ? list.map((a, i) => `<div class="sw">${ed ? `<div class="sw-act"><button class="e" data-act="edit" data-id="${a.id}">${IC.pencil}Edit</button><button class="d" data-act="del" data-id="${a.id}">${IC.trash}Delete</button></div>` : ""}
+          <div class="sw-in${cls(a, k)}${ed && i === 0 && !st.peeked ? " peek" : ""}"><div class="al-top"><span class="al-time display">${t12(a.h, a.m)}</span>${tag(a, k)}</div>${details(a)}${whoFor(a, k)}</div></div>`).join("")
+          + (ed ? `<p class="hint">Swipe an alarm left for Edit and Delete</p>` : "") : emptyMsg(k)); },
+  5: (st, k) => { const ed = isEd(st, k), list = occ(st, k);
+    return head(k) + (list.length ? list.map((a) => `<div class="hr${cls(a, k)}" ${ed ? `data-hold="${a.id}" role="button" tabindex="0"` : ""}><div class="al-top"><span class="al-time display">${t12(a.h, a.m)}</span>${k < TODAY && a.rings ? `<span class="tag info">7 of 9 up</span>` : tag(a, k)}</div><p class="al-title">${a.title}</p></div>`).join("")
+        + (ed ? `<p class="hint">Tap to edit. Hold for more.</p>` : "") : emptyMsg(k))
+      + (ed ? `<button class="addrow press" data-act="add">${IC.plusS}Add an alarm</button>` : ""); },
+};
+
+// ---------- agenda ----------
+const cellsHTML = (st) => CELLS.map((k) => {
+  const d = dOf(k), n = occ(st, k).length;
+  const c = [d.getMonth() !== 11 && "out", k < TODAY && "past", k === TODAY && "today", k === st.sel && (st.open || st.o === 4) && "sel", n && "has"].filter(Boolean).join(" ");
+  return `<button class="c ${c}" data-day="${k}" aria-label="${dayName(k)}${n ? `, ${n} alarm${n > 1 ? "s" : ""}` : ""}"><b>${d.getDate()}</b><i></i></button>`;
+}).join("");
+
+function listHTML(st) {
+  const days = [GRID0, ...[...Array(31)].map((_, i) => addDays(TODAY, i))].filter((k) => occ(st, k).length);
+  const firstUp = days.find((k) => k >= TODAY);
+  return days.map((k) => {
+    const items = occ(st, k), d = dOf(k), open = st.o === 4 && st.sel === k, ed = isEd(st, k);
+    const sec = k === days[0] && k < TODAY ? `<p class="lsec kicker">Earlier</p>` : k === firstUp ? `<p class="lsec kicker">Upcoming</p>` : "";
+    const sum = items.map((a) => `<span class="li${cls(a, k)}"><span class="li-t">${t12(a.h, a.m)}</span><span class="li-n">${a.title}</span>${a.rings ? "" : `<span class="tag info sm">Info</span>`}</span>`).join("");
+    const det = st.o !== 4 ? "" : items.map((a) => `<div class="xa${cls(a, k)}"><div class="al-top"><span class="al-time display">${t12(a.h, a.m)}</span>${tag(a, k)}
+        ${ed ? `<button class="ib sm" data-act="edit" data-id="${a.id}" aria-label="Edit ${a.title}">${IC.pencil}</button>` : ""}</div>${details(a)}${whoFor(a, k)}</div>`).join("");
+    return `${sec}<section class="lg${k < TODAY ? " past" : ""}${k === TODAY ? " today" : ""}${open ? " open" : ""}${st.open && st.sel === k ? " hl" : ""}" data-g="${k}">
+      <div class="lg-b${st.o === 4 ? "" : " press"}" role="button" tabindex="0" data-day="${k}" aria-expanded="${open}"><span class="lg-d"><b>${d.getDate()}</b><small>${k === TODAY ? "TODAY" : DOW[d.getDay()].toUpperCase()}</small></span>
+      <span class="lg-r"><span class="g0 sum"><div><span class="lg-items">${sum}</span></div></span>${st.o === 4 ? `<span class="g0 det"><div>${det}</div></span>` : ""}</span>${IC.chev}</div></section>`;
+  }).join("");
+}
+
+function shell(o) {
+  const ov = o === 1 ? `<div class="bs glass" role="dialog"><div class="grabz"><div class="grab"></div></div><div class="bs-body noscroll" data-slot></div></div>`
+    : o === 2 ? `<div class="bs glass o2" role="dialog"><div class="grabz"><div class="grab"></div></div><div class="bs-body"><div class="pg2"><div class="noscroll" data-p1></div><div class="noscroll" data-p2></div></div></div></div>`
+    : o === 4 ? "" : `<div class="pc glass noscroll" role="dialog" data-slot></div>`;
+  return `<div class="scr">
+    <div class="top"><span class="teampill glass"><span class="badge">WB</span><span class="name">Westside</span></span></div>
+    <div class="ttlrow"><h1 class="display">Schedule</h1>${seg("view", [["week", `${IC.week}Week`], ["month", `${IC.month}Month`]])}</div>
+    <div class="body"><p class="mhd">December 2026</p><div class="wk">${"MTWTFSS".split("").map((c) => `<span>${c}</span>`).join("")}</div>
+      <div class="mwrap"><div class="mg"></div></div><div class="ag noscroll"></div></div></div>
+  <nav class="nav"><div class="tabs glass"><i class="ind"></i><button aria-label="Home">${IC.home}</button><button class="on" aria-label="Schedule">${IC.cal}</button><button aria-label="Settings">${IC.gear}</button></div>
+    <button class="plus" data-act="plus" aria-label="New alarm">${IC.plus}</button></nav>
+  <div class="scrim" data-act="close"></div>${ov}
+  ${o === 5 ? `<div class="cmv" data-act="cmclose"></div>` : ""}
+  <div class="scrim top" data-cf="cancel"></div><div class="as" role="dialog"></div>
+  <div class="snack" role="status"><span></span><button data-act="undo">Undo</button></div>`;
+}
+
+// ---------- render ----------
+function render(st) {
+  const el = st.el, ag = $(".ag", el), top = ag.scrollTop;
+  el.classList.toggle("member", st.role !== "editor");
+  setSeg($('[data-seg="view"]', el), st.view === "month" ? 1 : 0);
+  $(".mwrap", el).classList.toggle("open", st.view === "month");
+  const mg = $(".mg", el); mg.innerHTML = cellsHTML(st); mg.style.setProperty("--row", st.row);
+  ag.innerHTML = listHTML(st); ag.scrollTop = top;
+  if (st.open) fillOv(st);
+}
+function fillOv(st) {
+  const el = st.el, k = st.sel;
+  if (st.o === 2) {
+    $("[data-p1]", el).innerHTML = OV[2](st, k);
+    if (st.det) $("[data-p2]", el).innerHTML = OV["2d"](st, k);
+    $(".pg2", el).classList.toggle("det", !!st.det);
+    const page = $(st.det ? "[data-p2]" : "[data-p1]", el), body = $(".bs-body", el);
+    page.scrollTop = 0; body.style.height = Math.min(page.scrollHeight, 560) + "px";
+  } else $("[data-slot]", el).innerHTML = OV[st.o](st, k);
+  if (st.o === 3 && st.role === "editor") st.peeked = true;
+}
+function setOpen(st, on) {
+  st.open = on;
+  $(".scrim:not(.top)", st.el).classList.toggle("show", on);
+  $(".bs, .pc", st.el)?.classList.toggle("show", on);
+  if (!on) { st.det = null; render(st); }
+}
+function snack(st, msg, undo) {
+  const s = $(".snack", st.el);
+  s.firstElementChild.textContent = msg; s.lastElementChild.hidden = !undo;
+  s.classList.add("show"); clearTimeout(st.timer);
+  st.timer = setTimeout(() => s.classList.remove("show"), undo ? 4500 : 2400);
+}
+function openDay(st, k) {
+  st.row = rowOf(k);
+  if (st.o === 4) {
+    st.sel = st.sel === k ? null : k; render(st);
+    const g = $(`[data-g="${k}"]`, st.el), ag = $(".ag", st.el);
+    if (g && st.sel) setTimeout(() => ag.scrollTo({ top: g.offsetTop - 8, behavior: RM ? "auto" : "smooth" }), 60);
+    return;
+  }
+  st.sel = k; st.det = null; st.open = true; render(st); setOpen(st, true);
+}
+
+// The iOS action sheet (option 1 menu, and the delete confirm for repeating alarms)
+function sheet(st, id, full) {
+  const a = find(st, id), k = st.sel, rep = !a.date, p = isPaused(a, k);
+  st.pending = id;
+  $(".as", st.el).innerHTML = `<div class="as-g"><p class="as-msg"><b>${a.title}</b>${t12(a.h, a.m)}, ${dayName(k)}${rep ? `. Repeats every ${a.days.map((d) => DOW[d]).join(", ")}.` : ""}</p>
+    ${full ? `<button class="as-b" data-cf="edit">Edit alarm</button>${rep ? `<button class="as-b" data-cf="pause">${p ? "Resume this day" : "Pause this day only"}</button>` : ""}` : ""}
+    ${rep ? `<button class="as-b red" data-cf="del">Delete this day only</button><button class="as-b red" data-cf="delall">Delete all future ones</button>` : `<button class="as-b red" data-cf="del">Delete alarm</button>`}</div>
+    <button class="as-b as-cancel" data-cf="cancel">Cancel</button>`;
+  $(".scrim.top", st.el).classList.add("show"); $(".as", st.el).classList.add("show");
+}
+const closeSheet = (st) => { $(".scrim.top", st.el).classList.remove("show"); $(".as", st.el).classList.remove("show"); };
+
+function doAct(st, what, id) {
+  const a = find(st, id), k = st.sel;
+  if (what === "edit") return snack(st, `Opens the editor for “${a.title}”${st.o === 4 ? ". Delete is at its bottom." : ""}`);
+  st.snap = JSON.stringify(st.data);
+  if (what === "pause") { isPaused(a, k) ? (a.paused = a.paused.filter((x) => x !== k)) : a.paused.push(k); render(st); return snack(st, isPaused(a, k) ? `Paused for ${dayName(k)}` : "Resumed", true); }
+  if (what === "delall") a.until = k; else if (a.date) st.data = st.data.filter((x) => x !== a); else a.skip.push(k);
+  st.det = null; render(st);
+  snack(st, what === "delall" ? `All future “${a.title}” deleted` : `“${a.title}” deleted`, true);
+}
+
+// Option 1 and 2: drag the sheet down to close, 1:1 with the finger; a quick flick also closes it.
+function mountDrag(st) {
+  const bs = $(".bs", st.el), h = $(".grabz", bs); let g = null;
+  h.addEventListener("pointerdown", (e) => {
+    if (e.button || !st.open) return;
+    const y = new DOMMatrix(getComputedStyle(bs).transform).m42;
+    g = { y0: e.clientY - y, dy: y, ly: e.clientY, lt: e.timeStamp, v: 0, id: e.pointerId };
+    h.setPointerCapture(e.pointerId); bs.style.transition = "none"; bs.style.transform = `translateY(${y}px)`;
+  });
+  h.addEventListener("pointermove", (e) => {
+    if (!g || e.pointerId !== g.id) return; g.dy = e.clientY - g.y0;
+    g.v = (e.clientY - g.ly) / Math.max(1, e.timeStamp - g.lt); g.ly = e.clientY; g.lt = e.timeStamp;
+    bs.style.transform = `translateY(${g.dy < 0 ? g.dy / 4 : g.dy}px)`;
+  });
+  const end = (e) => {
+    if (!g || e.pointerId !== g.id) return; const { dy, v } = g; g = null;
+    bs.style.transition = ""; bs.style.transform = ""; if (dy > 110 || v > 0.6) setOpen(st, false);
+  };
+  h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end);
+}
+
+// Option 3: swipe a row left to show Edit and Delete. One row open at a time.
+function mountSwipe(st) {
+  const el = st.el; let s = null;
+  el.addEventListener("animationend", (e) => e.animationName === "peek" && e.target.classList.remove("peek"));
+  const snapTo = (r, x) => { r.classList.remove("drag", "peek"); r.classList.toggle("moved", !!x); r._x = x; r.style.transform = x ? `translateX(${x}px)` : ""; };
+  el.addEventListener("pointerdown", (e) => {
+    const r = e.target.closest(".sw-in"); if (!r || st.role !== "editor" || st.sel < TODAY) return;
+    s = { r, x0: e.clientX, y0: e.clientY, base: r._x || 0, x: r._x || 0, id: e.pointerId, on: false };
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!s || e.pointerId !== s.id) return;
+    const dx = e.clientX - s.x0, dy = e.clientY - s.y0;
+    if (!s.on) {
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+        s.on = true; s.r.setPointerCapture(e.pointerId); s.r.classList.add("drag", "moved");
+        $$(".sw-in", el).forEach((o) => o !== s.r && o._x && snapTo(o, 0));
+      } else if (Math.abs(dy) > 8) s = null;
+      return;
+    }
+    let x = s.base + dx; if (x > 0) x = x / 5; if (x < -144) x = -144 + (x + 144) / 4;
+    s.x = x; s.r.style.transform = `translateX(${x}px)`;
+  });
+  const end = (e) => {
+    if (!s || e.pointerId !== s.id) return;
+    if (s.on) { snapTo(s.r, s.x < -60 ? -144 : 0); st.swiped = true; }
+    s = null;
+  };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+}
+
+// Option 5: press and hold an alarm. It lifts in place, everything else blurs, a menu grows from it.
+function mountHold(st) {
+  const el = st.el; let h = null;
+  el.addEventListener("contextmenu", (e) => e.target.closest("[data-hold]") && e.preventDefault());
+  el.addEventListener("pointerdown", (e) => {
+    const r = e.target.closest("[data-hold]"); if (!r) return;
+    h = { r, x: e.clientX, y: e.clientY, t: setTimeout(() => { h = null; st.held = true; openMenu(st, r); }, 450) };
+  });
+  el.addEventListener("pointermove", (e) => { if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 8) { clearTimeout(h.t); h = null; } });
+  const end = () => { if (h) { clearTimeout(h.t); h = null; } };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+}
+function openMenu(st, r) {
+  const el = st.el, a = find(st, r.dataset.hold), k = st.sel, rep = !a.date, pr = el.getBoundingClientRect(), rr = r.getBoundingClientRect();
+  navigator.userActivation?.hasBeenActive && navigator.vibrate?.(10);
+  const top = rr.top - pr.top, left = rr.left - pr.left, below = top + rr.height + 10, menuH = rep ? 196 : 98, up = below + menuH > pr.height - 20;
+  const lift = r.cloneNode(true); lift.classList.add("lift"); lift.removeAttribute("data-hold");
+  Object.assign(lift.style, { top: top + "px", left: left + "px", width: rr.width + "px" });
+  const m = document.createElement("div"); m.className = "cmenu" + (up ? " up" : "");
+  Object.assign(m.style, { left: left + "px", top: (up ? top - menuH - 10 : below) + "px" });
+  m.innerHTML = `<button data-cm="edit" data-id="${a.id}">Edit${IC.pencil}</button>
+    ${rep ? `<button data-cm="pause" data-id="${a.id}">${isPaused(a, k) ? "Resume this day" : "Pause this day"}${IC.pause}</button>` : ""}
+    <button class="red" data-cm="del" data-id="${a.id}">${rep ? "Delete this day" : "Delete"}${IC.trash}</button>
+    ${rep ? `<button class="red" data-cm="delall" data-id="${a.id}">Delete all future${IC.trash}</button>` : ""}`;
+  r.style.visibility = "hidden"; st.liftSrc = r;
+  el.append(lift, m); $(".cmv", el).classList.add("show");
+}
+function closeMenu(st) {
+  const el = st.el; $(".cmv", el).classList.remove("show");
+  $$(".lift, .cmenu", el).forEach((n) => n.remove());
+  if (st.liftSrc) st.liftSrc.style.visibility = ""; st.liftSrc = null;
+}
+
+// ---------- wire up ----------
+$$(".choice").forEach((ch) => {
+  const o = +ch.dataset.o, el = $(".phone", ch);
+  const st = { o, el, role: "editor", view: "week", sel: o === 4 ? null : TODAY, row: rowOf(TODAY), open: false, det: null, data: JSON.parse(JSON.stringify(BASE)) };
+  ch.querySelector("p.d").insertAdjacentHTML("afterend", `<div class="viewas">Viewing as ${seg("role", [["editor", "Editor"], ["member", "Member"]])}</div>`);
+  setSeg($('[data-seg="role"]', ch), 0);
+  el.innerHTML = shell(o); render(st);
+  if (o === 1 || o === 2) mountDrag(st);
+  if (o === 3) mountSwipe(st);
+  if (o === 5) mountHold(st);
+  // the week strip follows the agenda while it scrolls
+  const ag = $(".ag", el), mg = $(".mg", el); let raf = 0;
+  ag.addEventListener("scroll", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
+    if (st.view === "month") return;
+    const g = $$("[data-g]", ag).find((s) => s.offsetTop + s.offsetHeight > ag.scrollTop + 10);
+    if (g && CELLS.includes(+g.dataset.g)) { st.row = rowOf(+g.dataset.g); mg.style.setProperty("--row", st.row); }
+  }); });
+
+  ch.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"]')) { e.preventDefault(); e.target.click(); } });
+  ch.addEventListener("click", (e) => {
+    if (st.swiped) { st.swiped = false; return; } // the click that ends a swipe
+    if (st.held) { st.held = false; return; }     // the click that ends a long press
+    const t = e.target.closest("[data-role],[data-view],[data-day],[data-act],[data-cf],[data-cm],[data-hold],.sw-in");
+    if (!t) return;
+    const d = t.dataset;
+    if (d.role) { st.role = d.role; setSeg($('[data-seg="role"]', ch), d.role === "editor" ? 0 : 1); return render(st); }
+    if (d.view) { st.view = d.view; return render(st); }
+    if (d.day) return openDay(st, +d.day);
+    if (d.cf) { closeSheet(st); if (d.cf !== "cancel") doAct(st, d.cf, st.pending); return; }
+    if (d.cm) { closeMenu(st); return doAct(st, d.cm, d.id); }
+    if (d.hold) return doAct(st, "edit", d.hold);
+    if (t.classList.contains("sw-in")) { if (t._x) { t._x = 0; t.style.transform = ""; t.classList.remove("moved"); } return; }
+    switch (d.act) {
+      case "close": return setOpen(st, false);
+      case "cmclose": return closeMenu(st);
+      case "more": return sheet(st, d.id, true);
+      case "del": return find(st, d.id).date ? doAct(st, "del", d.id) : sheet(st, d.id, false);
+      case "edit": return doAct(st, "edit", d.id);
+      case "det": st.det = d.id; return fillOv(st);
+      case "back": st.det = null; return fillOv(st);
+      case "undo": if (st.snap) { st.data = JSON.parse(st.snap); st.snap = null; render(st); snack(st, "Restored", false); } return;
+      case "add": return snack(st, `New alarm on ${dayName(st.sel)} opens the editor`);
+      case "plus": return snack(st, st.o === 4 && st.sel && st.sel >= TODAY ? `New alarm on ${dayName(st.sel)} opens the editor` : "New alarm opens the editor");
+    }
+  });
+});
+</script>
+</body>
+</html>

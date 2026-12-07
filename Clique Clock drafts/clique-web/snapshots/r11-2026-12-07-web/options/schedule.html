@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clique: Schedule tab, 3 options</title>
+<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<style>
+  /* Page frame: same format as week-options.html */
+  html, body { height: auto; overflow: auto; display: block; background: #0a0a0a; }
+  body { padding: 36px 28px 80px; }
+  .intro h1 { font-family: var(--display); font-size: 34px; letter-spacing: -.02em; }
+  .intro p { color: var(--sub); margin-top: 8px; font-size: 16px; max-width: 70ch; line-height: 1.45; }
+  .row3 { display: flex; gap: 40px; flex-wrap: wrap; margin-top: 30px; }
+  .choice { display: flex; flex-direction: column; gap: 12px; }
+  .choice h2 { font-family: var(--display); font-size: 20px; } .choice h2 span { color: var(--lime); margin-right: 6px; }
+  .choice p.d { color: var(--sub); font-size: 14px; max-width: 375px; line-height: 1.4; min-height: 58px; }
+  .viewas { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .viewas .seg { width: 180px; }
+  .phone { position: relative; width: 375px; height: 760px; border-radius: 44px; overflow: hidden; background: var(--bg); isolation: isolate;
+    box-shadow: 0 0 0 8px #161616, 0 0 0 9px #2c2c2c, 0 24px 60px rgba(0,0,0,.6); }
+  .phone::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgba(255,255,255,.022) 0 1px, transparent 1px 6px); }
+
+  /* Screen */
+  .scr { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 18px 20px 0; }
+  .top { display: flex; align-items: center; min-height: 44px; }
+  .top .teampill { padding: 6px 14px 6px 6px; }
+  .ttlrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+  .ttlrow h1 { font-size: 30px; }
+  .ttlrow .seg { width: 150px; }
+  /* Body scrolls under the floating nav; bottom padding keeps the last row clear of it */
+  .body { position: relative; flex: 1; min-height: 0; overflow-y: auto; margin: 10px -20px 0; padding: 4px 20px 112px; scrollbar-width: none; }
+  .body::-webkit-scrollbar, .ag::-webkit-scrollbar, .dc::-webkit-scrollbar, .bs-body::-webkit-scrollbar, .pc::-webkit-scrollbar { display: none; }
+  .body.split { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+  .fadeup > * { animation: rowIn .3s var(--spring) both; }
+  .mhd { font-family: var(--display); font-size: 17px; font-weight: 800; margin: 4px 2px 8px; }
+
+  /* Segmented control: one thumb that slides, 3px inset */
+  .seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 12px; background: rgba(255,255,255,.08); height: 36px; }
+  .seg > i { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 9px; background: rgba(255,255,255,.17);
+    box-shadow: 0 2px 8px rgba(0,0,0,.25); transition: transform .4s var(--spring); }
+  .seg[data-i="1"] > i { transform: translateX(100%); }
+  .seg button { position: relative; z-index: 1; font-size: 13px; font-weight: 600; color: var(--sub); transition: color .2s; }
+  .seg button.on { color: #fff; }
+
+  /* Month grid */
+  .wk { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-family: var(--display); font-size: 11px; font-weight: 700; color: var(--muted); padding: 0 0 6px; }
+  .mg { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .c { height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+  .c b { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-size: 16px; font-weight: 700; color: #e8e8e8;
+    transition: background .2s, color .2s, transform .2s var(--spring); }
+  .c:active b { transform: scale(.88); }
+  .c i { width: 5px; height: 5px; border-radius: 50%; }
+  .c.has i { background: var(--gold); }
+  .c.past.has i { background: #6a6a6a; }
+  .c.past b, .c.out b { color: #5c5c5c; }
+  .c.today b { color: var(--lime); }
+  .c.sel b { background: #fff; color: #121212; }
+  .c.sel.today b { background: var(--lime); color: var(--lime-ink); }
+  .c.pop b { animation: selpop .45s var(--pop); }
+  @keyframes selpop { from { transform: scale(.7); } }
+  .mg.big .c { height: 74px; justify-content: flex-start; padding-top: 6px; border-top: 1px solid var(--line); }
+  .mg.big .c i { width: 6px; height: 6px; margin-top: 4px; }
+
+  /* Day card */
+  .dc { flex: 1; min-height: 0; overflow-y: auto; margin: 10px -20px 0; padding: 0 20px 112px; scrollbar-width: none; }
+  .cd { border-radius: 26px; padding: 16px 18px 6px; background-color: rgba(255,255,255,.02); }
+  .cd.in { animation: rowIn .35s var(--spring) both; }
+  .cd-hd { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .cd-day { font-size: 22px; margin-top: 3px; }
+  .kicker.lime { color: var(--lime); }
+  .addbtn { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 13px 0 9px; border-radius: 17px; flex-shrink: 0;
+    background: rgba(213,248,160,.14); color: var(--lime); font-family: var(--display); font-size: 14px; font-weight: 700; }
+  .al { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .al:last-child { border-bottom: 0; }
+  .al-top { display: flex; align-items: center; justify-content: space-between; }
+  /* Time is the loudest thing on the card, then the title, then details, then provenance */
+  .al-time { font-size: 30px; font-variant-numeric: tabular-nums; }
+  .al.info .al-time { color: var(--sub); font-weight: 700; }
+  .tag { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: 12px; font-family: var(--display); font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .tag.ring { background: var(--lime); color: var(--lime-ink); }
+  .tag.info { box-shadow: inset 0 0 0 1.2px rgba(255,255,255,.25); color: var(--sub); }
+  .tag.sm { height: 20px; padding: 0 7px; font-size: 11px; }
+  .al-title { font-size: 17px; font-weight: 600; margin-top: 1px; }
+  .mt { display: flex; align-items: center; gap: 7px; font-size: 14px; color: #cfcfcf; margin-top: 6px; }
+  .mt svg { color: var(--muted); flex: none; }
+  .set { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  .acts { display: flex; gap: 8px; margin-top: 12px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px 0 11px; border-radius: 12px; background: rgba(255,255,255,.08);
+    font-family: var(--display); font-size: 14px; font-weight: 700; }
+  .pill.danger { color: var(--red); background: rgba(255,122,107,.1); }
+  .empty { padding: 18px 0 14px; color: var(--sub); font-size: 15px; }
+
+  /* Who got up (past days) */
+  .who { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .who-hd { display: flex; justify-content: space-between; align-items: baseline; }
+  .who-hd b { font-size: 13px; font-weight: 600; color: #fff; }
+  .legend { display: flex; gap: 12px; font-size: 11.5px; color: var(--muted); margin: 6px 0 4px; }
+  .legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--c); }
+  .wr { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+  .wr .av { width: 30px; height: 30px; font-size: 11px; }
+  .wr .n { flex: 1; font-size: 15px; font-weight: 600; }
+  .wr .t { font-size: 14px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  .wr .t.first { color: var(--lime); } .wr .t.last { color: var(--red); }
+  .wr.out .n, .wr.out .t { color: #7c7c7c; }
+
+  /* List view */
+  .lsec { margin: 12px 2px 8px; }
+  .lsec:first-child { margin-top: 4px; }
+  .lg { margin-bottom: 8px; }
+  .lg-b { width: 100%; display: flex; gap: 14px; align-items: flex-start; padding: 12px 14px; border-radius: 20px; background: rgba(255,255,255,.05); text-align: left; }
+  .lg-d { width: 40px; flex: none; display: flex; flex-direction: column; align-items: center; }
+  .lg-d b { font-family: var(--display); font-size: 24px; font-weight: 800; line-height: 1; }
+  .lg-d small { font-family: var(--display); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; color: var(--muted); margin-top: 4px; }
+  .lg.today .lg-d b, .lg.today .lg-d small { color: var(--lime); }
+  .lg-items { flex: 1; display: flex; flex-direction: column; gap: 7px; padding-top: 2px; }
+  .li { display: flex; align-items: center; gap: 10px; }
+  .li-t { font-size: 15px; font-weight: 600; width: 68px; flex: none; font-variant-numeric: tabular-nums; }
+  .li-n { font-size: 15px; color: #ddd; flex: 1; }
+  .li.info .li-t, .li.info .li-n { color: var(--muted); }
+  .lg-b > svg { color: #555; align-self: center; flex: none; }
+  .lg.past { opacity: .6; }
+
+  /* Nav: glass bar of 3 icons + a separate lime + (editors only) */
+  .nav { position: absolute; left: 16px; right: 16px; bottom: 22px; z-index: 20; display: flex; align-items: center; gap: 10px; }
+  .phone .tabs { position: relative; flex: 1; height: 62px; border-radius: 31px; display: flex; padding: 6px; background-color: rgba(30,30,30,.55); }
+  .tabs button { position: relative; z-index: 1; flex: 1; display: grid; place-items: center; color: var(--muted); transition: color .25s; }
+  .tabs button.on { color: #fff; }
+  .tabs .ind { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 3); border-radius: 25px; background: rgba(255,255,255,.13);
+    transform: translateX(calc(var(--t) * 100%)); transition: transform .45s var(--spring); }
+  .plus { flex: none; width: 62px; height: 62px; border-radius: 50%; background: var(--lime); color: var(--lime-ink); display: grid; place-items: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,.35); transition: transform .35s var(--spring), opacity .2s, width .35s var(--spring), margin .35s var(--spring); }
+  .plus:active { transform: scale(.92); transition-duration: .08s; }
+  .member .plus { width: 0; margin-left: -10px; opacity: 0; transform: scale(.5); pointer-events: none; }
+  .ph { position: absolute; inset: 0; z-index: 10; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    text-align: center; padding: 0 40px 90px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .ph.show { opacity: 1; pointer-events: auto; }
+
+  /* Overlays */
+  .phone .scrim { z-index: 25; }
+  .phone .scrim.top { z-index: 45; }
+  .phone .bs { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; max-height: 80%; display: flex; flex-direction: column; border-radius: 30px 30px 0 0;
+    background-color: rgba(28,28,28,.78); transform: translateY(105%); transition: transform .3s cubic-bezier(.4,0,1,1); }
+  .phone .bs.show { transform: none; transition: transform .5s var(--spring); }
+  .grabz { padding: 10px 0 4px; touch-action: none; cursor: grab; flex: none; }
+  .grabz .grab { margin: 0 auto; }
+  .bs-body { overflow-y: auto; padding: 0 20px 30px; scrollbar-width: none; }
+  .bs-body .cd { padding: 8px 0 0; background: none; }
+  .phone .pc { position: absolute; left: 14px; right: 14px; top: 50%; z-index: 30; max-height: 76%; overflow-y: auto; scrollbar-width: none; border-radius: 28px;
+    background-color: rgba(28,28,28,.78); transform: translateY(-50%) scale(.94); opacity: 0; pointer-events: none;
+    transition: transform .2s ease-in, opacity .15s; }
+  .phone .pc.show { transform: translateY(-50%); opacity: 1; pointer-events: auto; transition: transform .45s var(--spring), opacity .2s; }
+  .pc .cd { background: none; padding-top: 18px; }
+  .x { position: absolute; top: 12px; right: 12px; z-index: 2; width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.1); display: grid; place-items: center; color: var(--sub); }
+  .pc .cd-hd { padding-right: 40px; }
+
+  /* Agenda (option 3) */
+  .body.agenda { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+  .mwrap { height: 44px; overflow: hidden; flex: none; transition: height .45s var(--spring); }
+  .mwrap.open { height: 220px; }
+  .mwrap .mg { transform: translateY(calc(var(--row, 0) * -44px)); transition: transform .45s var(--spring); }
+  .mwrap.open .mg { transform: none; }
+  .ag { position: relative; flex: 1; min-height: 0; overflow-y: auto; margin: 8px -20px 0; padding: 0 20px 112px; border-top: 1px solid var(--line); scrollbar-width: none; }
+
+  /* iOS action sheet */
+  .as { position: absolute; left: 10px; right: 10px; bottom: 12px; z-index: 50; display: flex; flex-direction: column; gap: 8px;
+    transform: translateY(130%); transition: transform .25s cubic-bezier(.4,0,1,1); }
+  .as.show { transform: none; transition: transform .5s var(--spring); }
+  .as-g { border-radius: 16px; overflow: hidden; background: rgba(44,44,44,.94); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+  .as-msg { padding: 14px 18px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .as-msg b { display: block; font-size: 14px; font-weight: 600; color: #ddd; margin-bottom: 3px; }
+  .as-b { display: block; width: 100%; padding: 17px; font-size: 18px; border-top: 1px solid var(--line); transition: background .15s; }
+  .as-b:active { background: rgba(255,255,255,.08); }
+  .as-b.red { color: var(--red); font-weight: 600; }
+  .as-cancel { border: 0; border-radius: 16px; background: rgba(44,44,44,.96); font-weight: 700; }
+
+  /* Undo toast sits just above the nav, where the thumb already is */
+  .snack { position: absolute; left: 16px; right: 16px; bottom: 98px; z-index: 40; display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 8px 8px 18px; border-radius: 22px; background: rgba(44,44,44,.94); font-size: 15px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.4);
+    transform: translateY(16px); opacity: 0; pointer-events: none; transition: transform .2s ease-in, opacity .2s; }
+  .snack.show { transform: none; opacity: 1; pointer-events: auto; transition: transform .45s var(--spring), opacity .2s; }
+  .snack button { color: var(--lime); font-family: var(--display); font-size: 15px; font-weight: 700; padding: 0 12px; min-height: 36px; }
+  .snack button[hidden] { display: none; }
+
+  /* Micro-interactions */
+  :root { --out: cubic-bezier(.23, 1, .32, 1); } /* strong ease-out: exits start fast, never ease-in */
+  .seg button { transition: color .2s, transform .35s var(--spring); } /* keep .press's spring release */
+  .tabs button { transition: color .25s, transform .35s var(--spring); }
+  .tabs button:active { transform: scale(.9); transition-duration: .08s; }
+  .snack button { transition: transform .35s var(--spring), opacity .2s; }
+  .snack button:active { transform: scale(.94); opacity: .7; transition-duration: .08s; }
+  /* Exits: faster than the .45-.5s spring entrances, same path back */
+  .phone .bs { transition: transform .28s var(--out); }
+  .phone .pc { transition: transform .2s var(--out), opacity .15s; }
+  .as { transition: transform .22s var(--out); }
+  .snack { transition: transform .2s var(--out), opacity .15s; }
+  /* View switch: short stagger on first show only (30 ms steps, capped) */
+  .fadeup > :nth-child(2) { animation-delay: 30ms; } .fadeup > :nth-child(3) { animation-delay: 60ms; }
+  .fadeup > :nth-child(4) { animation-delay: 90ms; } .fadeup > :nth-child(n+5) { animation-delay: 120ms; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Schedule tab: 3 options</h1>
+  <p>Every phone works. Switch List and Month, tap any day, and use "Viewing as" to compare an editor with a member. Mon, Nov 30 is a past day, so it also shows who got up. Editors can delete an alarm, then undo it. Today is Wed, Dec 2.</p>
+</div>
+<div class="row3">
+  <div class="choice" data-o="0"><h2><span>1</span>Calendar on top</h2>
+    <p class="d">Like Apple Calendar. The month sits on top and the day you tap shows its card right below. In List, each day opens its card in place.</p>
+    <div class="phone"></div></div>
+  <div class="choice" data-o="1"><h2><span>2</span>Full month, card sheet</h2>
+    <p class="d">The month fills the screen with big tap targets. Tapping a day springs up a glass sheet. Drag it down or tap outside to close.</p>
+    <div class="phone"></div></div>
+  <div class="choice" data-o="2"><h2><span>3</span>Agenda first</h2>
+    <p class="d">A scrolling list of upcoming days under a one-week strip that follows your scroll. Month drops the strip open into the full month. A tapped day floats its card in the middle.</p>
+    <div class="phone"></div></div>
+</div>
+<script>
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.addEventListener("touchstart", () => {}, { passive: true }); // iOS Safari only shows :active press states with a touch listener
+const svg = (d, s = 24, w = 1.9) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+  home: svg(`<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/>`),
+  cal: svg(`<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>`),
+  gear: svg(`<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 2.3"/>`),
+  plus: svg(`<path d="M12 5v14M5 12h14"/>`, 26, 2.4),
+  plusS: svg(`<path d="M12 5v14M5 12h14"/>`, 16, 2.6),
+  bell: svg(`<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>`, 12, 2.4),
+  info: svg(`<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>`, 12, 2.4),
+  pin: svg(`<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>`, 15, 2),
+  clock: svg(`<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>`, 15, 2),
+  pencil: svg(`<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>`, 15, 2),
+  trash: svg(`<path d="M4 7h16M10 7V4.5h4V7M6.5 7l1 13h9l1-13"/>`, 15, 2),
+  x: svg(`<path d="M7 7l10 10M17 7 7 17"/>`, 16, 2.4),
+  chev: svg(`<path d="M9 5l7 7-7 7"/>`, 16, 2.2),
+};
+
+// ---------- dates: keys are yyyymmdd numbers so they sort and compare ----------
+const MONS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const kOf = (d) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+const dOf = (k) => new Date(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100);
+const addDays = (k, n) => { const d = dOf(k); d.setDate(d.getDate() + n); return kOf(d); };
+const dayName = (k) => { const d = dOf(k); return `${DOW[d.getDay()]}, ${MONS[d.getMonth()]} ${d.getDate()}`; };
+const t12 = (h, m) => `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+const TODAY = 20261202, TOMORROW = addDays(TODAY, 1), GRID0 = 20261130; // the grid starts on the Monday before Dec 1
+const CELLS = [...Array(35)].map((_, i) => addDays(GRID0, i));
+const rowOf = (k) => Math.max(0, Math.floor(CELLS.indexOf(k) / 7));
+
+// ---------- sample data ----------
+const BASE = [
+  { id: "wake", title: "Wake up", h: 6, m: 0, rings: true, loc: "Westside gym", starts: "Practice starts 7:30 AM", by: "Coach Wilson", on: "Nov 28", days: [1, 3, 5], from: GRID0, until: 0, skip: [] },
+  { id: "prac", title: "Practice", h: 7, m: 30, rings: false, loc: "Westside gym", starts: "", by: "Coach Wilson", on: "Nov 28", days: [1, 3, 5], from: GRID0, until: 0, skip: [] },
+  { id: "game", title: "Game day", h: 5, m: 30, rings: true, loc: "Bus leaves the Westside lot", starts: "Game starts 9:00 AM", by: "Coach Wilson", on: "Dec 1", date: 20261212, skip: [] },
+];
+const WOKE = [["Jordan Lee", "6:00"], ["Maya Ortiz", "6:01"], ["Ava Chen", "6:01"], ["Sam Patel", "6:02"], ["Leo Brooks", "6:03"],
+  ["Mary Kate Doyle", "6:05"], ["José Diaz", "6:09"], ["Anne-Marie Roy", null], ["Tyler Fox", null]];
+const ini = (n) => { const w = n.split(" "); return (w[0][0] + w[w.length - 1][0]).toUpperCase(); };
+const occ = (st, k) => st.data.filter((a) => !a.skip.includes(k) && (a.date ? a.date === k
+  : a.days.includes(dOf(k).getDay()) && k >= a.from && (!a.until || k < a.until))).sort((a, b) => a.h * 60 + a.m - (b.h * 60 + b.m));
+
+// ---------- pieces ----------
+const seg = (name, opts) => `<div class="seg" data-seg="${name}" data-i="0"><i></i>${opts.map(([v, l]) => `<button class="press" data-${name}="${v}">${l}</button>`).join("")}</div>`;
+const setSeg = (el, i) => { el.dataset.i = i; $$("button", el).forEach((b, j) => b.classList.toggle("on", j === i)); };
+
+function whoList() {
+  const up = WOKE.filter((w) => w[1]), lastI = up.length - 1;
+  return `<div class="who"><p class="who-hd"><span class="label">Who got up</span><b>${up.length} of ${WOKE.length} up</b></p>
+    <p class="legend"><span style="--c:var(--lime)">Up</span><span style="--c:var(--red)">Last up</span><span style="--c:#444">Slept in</span></p>
+    ${WOKE.map(([n, t], i) => `<div class="wr${t ? "" : " out"}"><span class="av ${!t ? "" : i === lastI ? "last" : "up"}">${ini(n)}</span><span class="n">${n}</span>
+      <span class="t${i === 0 ? " first" : i === lastI ? " last" : ""}">${t ? t + " AM" : "Slept in"}</span></div>`).join("")}</div>`;
+}
+
+function card(st, k) {
+  const past = k < TODAY, ed = st.role === "editor" && !past, list = occ(st, k);
+  const kick = past ? "Past" : k === TODAY ? "Today" : k === TOMORROW ? "Tomorrow" : list.length ? `${list.length} alarm${list.length > 1 ? "s" : ""}` : "Free day";
+  return `<div class="cd-hd"><div><p class="kicker${k === TODAY ? " lime" : ""}">${kick}</p><p class="cd-day display">${dayName(k)}</p></div>
+      ${ed ? `<button class="addbtn press" data-act="add" data-k="${k}">${IC.plusS}Add</button>` : ""}</div>
+    ${list.length ? list.map((a) => `<article class="al${a.rings ? "" : " info"}">
+      <div class="al-top"><span class="al-time display">${t12(a.h, a.m)}</span>
+        ${a.rings ? `<span class="tag ring">${IC.bell}Rings</span>` : `<span class="tag info">${IC.info}Info only</span>`}</div>
+      <p class="al-title">${a.title}</p>
+      ${a.loc ? `<p class="mt">${IC.pin}${a.loc}</p>` : ""}
+      ${a.starts ? `<p class="mt">${IC.clock}${a.starts}</p>` : ""}
+      <p class="set">Set by ${a.by} on ${a.on}</p>
+      ${ed ? `<div class="acts"><button class="pill press" data-act="edit" data-id="${a.id}">${IC.pencil}Edit</button>
+        <button class="pill danger press" data-act="del" data-id="${a.id}" data-k="${k}">${IC.trash}Delete</button></div>` : ""}
+      ${past && a.rings ? whoList() : ""}</article>`).join("")
+    : `<p class="empty">${past ? "No alarms this day." : "Nothing set for this day."}</p>`}`;
+}
+
+const cellsHTML = (st) => CELLS.map((k) => {
+  const d = dOf(k), n = occ(st, k).length;
+  const c = [d.getMonth() !== 11 && "out", k < TODAY && "past", k === TODAY && "today", k === st.sel && "sel", n && "has", k === st.popK && "pop"].filter(Boolean).join(" ");
+  return `<button class="c ${c}" data-day="${k}" aria-label="${dayName(k)}${n ? `, ${n} alarm${n > 1 ? "s" : ""}` : ""}"><b>${d.getDate()}</b><i></i></button>`;
+}).join("");
+const wkHTML = `<div class="wk">${"MTWTFSS".split("").map((c) => `<span>${c}</span>`).join("")}</div>`;
+
+function listHTML(st, expand) {
+  const days = [GRID0, ...[...Array(30)].map((_, i) => addDays(TODAY, i))].filter((k) => occ(st, k).length);
+  const firstUp = days.find((k) => k >= TODAY);
+  return days.map((k) => {
+    const items = occ(st, k), open = expand && st.sel === k, d = dOf(k);
+    const sec = k === days[0] && k < TODAY ? `<p class="lsec kicker">Earlier</p>` : k === firstUp ? `<p class="lsec kicker">Upcoming</p>` : "";
+    return `${sec}<section class="lg${k < TODAY ? " past" : ""}${k === TODAY ? " today" : ""}" data-g="${k}">${open ? `<div class="cd glass${k === st.popK ? " in" : ""}">${card(st, k)}</div>`
+      : `<button class="lg-b press" data-day="${k}"><span class="lg-d"><b>${d.getDate()}</b><small>${k === TODAY ? "TODAY" : DOW[d.getDay()].toUpperCase()}</small></span>
+        <span class="lg-items">${items.map((a) => `<span class="li${a.rings ? "" : " info"}"><span class="li-t">${t12(a.h, a.m)}</span><span class="li-n">${a.title}</span>${a.rings ? "" : `<span class="tag info sm">Info only</span>`}</span>`).join("")}</span>${IC.chev}</button>`}</section>`;
+  }).join("") || `<p class="empty">No upcoming alarms.</p>`;
+}
+
+function shell(o) {
+  const body = o === 2
+    ? `<div class="body agenda" data-body><p class="mhd">December 2026</p>${wkHTML}<div class="mwrap"><div class="mg"></div></div><div class="ag"></div></div>`
+    : `<div class="body" data-body></div>`;
+  return `<div class="scr">
+    <div class="top"><span class="teampill glass"><span class="badge">WB</span><span class="name">Westside</span></span></div>
+    <div class="ttlrow"><h1 class="display">Schedule</h1>${seg("view", [["list", "List"], ["month", "Month"]])}</div>${body}</div>
+  <div class="ph" data-ph></div>
+  <nav class="nav"><div class="tabs glass" style="--t:1"><i class="ind"></i>
+    <button data-tab="home" aria-label="Home">${IC.home}</button><button class="on" data-tab="schedule" aria-label="Schedule">${IC.cal}</button><button data-tab="settings" aria-label="Settings">${IC.gear}</button></div>
+    <button class="plus" data-act="plus" aria-label="New alarm">${IC.plus}</button></nav>
+  <div class="scrim" data-act="close"></div>
+  ${o === 1 ? `<div class="bs glass" role="dialog"><div class="grabz"><div class="grab"></div></div><div class="bs-body" data-slot></div></div>` : ""}
+  ${o === 2 ? `<div class="pc glass" role="dialog"><button class="x press" data-act="close" aria-label="Close">${IC.x}</button><div class="cd" data-slot></div></div>` : ""}
+  <div class="scrim top" data-cf="cancel"></div><div class="as" role="dialog"></div>
+  <div class="snack" role="status"><span></span><button data-act="undo">Undo</button></div>`;
+}
+
+// ---------- render ----------
+function render(st, fade) {
+  const el = st.el, body = $("[data-body]", el);
+  el.classList.toggle("member", st.role !== "editor");
+  setSeg($('[data-seg="view"]', el), st.view === "month" ? 1 : 0);
+  if (st.o === 2) {
+    const mw = $(".mwrap", el), mg = $(".mg", mw), ag = $(".ag", el), top = ag.scrollTop;
+    mw.classList.toggle("open", st.view === "month");
+    mg.innerHTML = cellsHTML(st); mg.style.setProperty("--row", st.row);
+    ag.innerHTML = listHTML(st, false); ag.scrollTop = top;
+  } else {
+    const keep = fade ? 0 : (body.querySelector(".dc") || body).scrollTop;
+    const month = st.view === "month";
+    body.className = "body" + (st.o === 0 && month ? " split" : "");
+    body.innerHTML = st.o === 0
+      ? (month ? `<p class="mhd">December 2026</p>${wkHTML}<div class="mg">${cellsHTML(st)}</div>
+          <div class="dc">${st.sel ? `<div class="cd glass${st.popK ? " in" : ""}">${card(st, st.sel)}</div>` : ""}</div>` : listHTML(st, true))
+      : (month ? `<p class="mhd">December 2026</p>${wkHTML}<div class="mg big">${cellsHTML(st)}</div>` : listHTML(st, false));
+    (body.querySelector(".dc") || body).scrollTop = keep;
+    if (fade) { body.classList.remove("fadeup"); void body.offsetWidth; body.classList.add("fadeup"); }
+  }
+  const slot = $("[data-slot]", el);
+  if (slot && st.sel) slot.innerHTML = card(st, st.sel);
+  st.popK = null;
+}
+
+function setOpen(st, on) {
+  st.open = on;
+  $(".scrim:not(.top)", st.el).classList.toggle("show", on);
+  $(".bs, .pc", st.el)?.classList.toggle("show", on);
+}
+
+function snack(st, msg, undo) {
+  const s = $(".snack", st.el);
+  s.firstElementChild.textContent = msg; s.lastElementChild.hidden = !undo;
+  s.classList.add("show"); clearTimeout(st.timer);
+  st.timer = setTimeout(() => s.classList.remove("show"), undo ? 4500 : 2200);
+}
+
+function confirmDel(st, id, k) {
+  const a = st.data.find((x) => x.id === id), rep = !a.date;
+  st.pending = { id, k };
+  $(".as", st.el).innerHTML = `<div class="as-g"><p class="as-msg"><b>Delete “${a.title}”?</b>${rep
+      ? `It repeats every ${a.days.map((d) => DOW[d]).join(", ")}. Delete just this day, or every one from here on.`
+      : "It will be removed for everyone on the team."}</p>
+    ${rep ? `<button class="as-b red" data-cf="one">Delete ${dayName(k)} only</button><button class="as-b red" data-cf="all">Delete all future ones</button>`
+      : `<button class="as-b red" data-cf="one">Delete alarm</button>`}</div>
+    <button class="as-b as-cancel" data-cf="cancel">Cancel</button>`;
+  $(".scrim.top", st.el).classList.add("show"); $(".as", st.el).classList.add("show");
+}
+function closeConfirm(st) { $(".scrim.top", st.el).classList.remove("show"); $(".as", st.el).classList.remove("show"); }
+
+const PH = { home: ["Home", "The next alarm and its dial live here."], settings: ["Settings", "Team, members, and sounds live here."] };
+
+function tapDay(st, k) {
+  if (st.o === 0 && st.view === "list" && st.sel === k) return; // already open in place
+  st.sel = k; st.popK = k;
+  if (st.o === 2) {
+    st.row = rowOf(k); render(st);
+    const ag = $(".ag", st.el), g = $(`[data-g="${k}"]`, ag);
+    if (g) ag.scrollTo({ top: g.offsetTop - 8, behavior: RM ? "auto" : "smooth" });
+  } else render(st);
+  if (st.o > 0) setOpen(st, true);
+}
+
+// Sheet (option 2): drag the handle down to dismiss, 1:1 with the finger; a fast flick also closes it.
+// Grabbing mid-animation starts from where the sheet is on screen, so there is no jump.
+function mountDrag(st) {
+  const bs = $(".bs", st.el), h = $(".grabz", bs); let g = null;
+  h.addEventListener("pointerdown", (e) => {
+    if (e.button || !st.open) return;
+    const y = new DOMMatrix(getComputedStyle(bs).transform).m42;
+    g = { y0: e.clientY - y, dy: y, ly: e.clientY, lt: e.timeStamp, v: 0, id: e.pointerId };
+    h.setPointerCapture(e.pointerId); bs.style.transition = "none"; bs.style.transform = `translateY(${y}px)`;
+  });
+  h.addEventListener("pointermove", (e) => {
+    if (!g || e.pointerId !== g.id) return; g.dy = e.clientY - g.y0;
+    g.v = (e.clientY - g.ly) / Math.max(1, e.timeStamp - g.lt); g.ly = e.clientY; g.lt = e.timeStamp;
+    bs.style.transform = `translateY(${g.dy < 0 ? g.dy / 4 : g.dy}px)`; // rubber band upward
+  });
+  const end = (e) => {
+    if (!g || e.pointerId !== g.id) return; const { dy, v } = g; g = null;
+    bs.style.transition = ""; bs.style.transform = ""; if (dy > 110 || v > 0.6) setOpen(st, false);
+  };
+  h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end);
+}
+
+$$(".choice").forEach((ch) => {
+  const o = +ch.dataset.o, el = $(".phone", ch);
+  const st = { o, el, role: "editor", view: o === 2 ? "list" : "month", sel: TODAY, popK: null, row: rowOf(TODAY), open: false, tab: "schedule", data: JSON.parse(JSON.stringify(BASE)) };
+  ch.querySelector("p.d").insertAdjacentHTML("afterend", `<div class="viewas">Viewing as ${seg("role", [["editor", "Editor"], ["member", "Member"]])}</div>`);
+  setSeg($('[data-seg="role"]', ch), 0);
+  el.innerHTML = shell(o);
+  render(st);
+  if (o === 1) mountDrag(st);
+  if (o === 2) { // the week strip follows the agenda while it scrolls
+    const ag = $(".ag", el), mg = $(".mg", el); let raf = 0;
+    ag.addEventListener("scroll", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
+      const g = $$("[data-g]", ag).find((s) => s.offsetTop + s.offsetHeight > ag.scrollTop + 10);
+      if (g && CELLS.includes(+g.dataset.g)) { st.row = rowOf(+g.dataset.g); mg.style.setProperty("--row", st.row); }
+    }); });
+  }
+
+  ch.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-role],[data-view],[data-tab],[data-day],[data-act],[data-cf]");
+    if (!t) return;
+    const d = t.dataset;
+    if (d.role) { st.role = d.role; setSeg($('[data-seg="role"]', ch), d.role === "editor" ? 0 : 1); render(st); return; }
+    if (d.view) { if (st.view !== d.view) { st.view = d.view; render(st, st.o !== 2); } return; }
+    if (d.tab) {
+      st.tab = d.tab; const i = ["home", "schedule", "settings"].indexOf(d.tab);
+      $(".tabs", el).style.setProperty("--t", i); $$(".tabs button", el).forEach((b, j) => b.classList.toggle("on", j === i));
+      const ph = $("[data-ph]", el); ph.classList.toggle("show", d.tab !== "schedule");
+      if (PH[d.tab]) ph.innerHTML = `<p class="display h1">${PH[d.tab][0]}</p><p class="small">${PH[d.tab][1]} Not part of this option. Tap the calendar to come back.</p>`;
+      return;
+    }
+    if (d.day) return tapDay(st, +d.day);
+    if (d.cf) {
+      const p = st.pending; closeConfirm(st);
+      if (d.cf === "cancel" || !p) return;
+      const a = st.data.find((x) => x.id === p.id);
+      st.snap = JSON.stringify(st.data);
+      if (d.cf === "all") a.until = p.k;
+      else if (a.date) st.data = st.data.filter((x) => x !== a);
+      else a.skip.push(p.k);
+      render(st); snack(st, d.cf === "all" ? `All future “${a.title}” deleted` : `“${a.title}” deleted`, true);
+      return;
+    }
+    switch (d.act) {
+      case "close": return setOpen(st, false);
+      case "del": return confirmDel(st, d.id, +d.k);
+      case "undo": if (st.snap) { st.data = JSON.parse(st.snap); st.snap = null; render(st); snack(st, "Restored", false); } return;
+      case "edit": return snack(st, `Opens the editor for “${st.data.find((x) => x.id === d.id).title}”`);
+      case "add": return snack(st, `New alarm on ${dayName(+d.k)} opens the editor`);
+      case "plus": return snack(st, "New alarm opens the editor");
+    }
+  });
+});
+</script>
+</body>
+</html>

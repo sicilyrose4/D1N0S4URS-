@@ -12,6 +12,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const teamId = () => CQ.st?.team?.id || CQ.team?.id;
 const mmss = (s) => `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}`;
 const svg = (d, s = 24, w = 1.9) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const CAL = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>`;
 const IC = {
   up: svg(`<path d="M6 15l6-6 6 6"/>`, 20, 2.4), down: svg(`<path d="M6 9l6 6 6-6"/>`, 20, 2.4),
   chev: svg(`<path d="M9 5l7 7-7 7"/>`, 15, 2.2), left: svg(`<path d="M15 5l-7 7 7 7"/>`, 16, 2.2), right: svg(`<path d="M9 5l7 7-7 7"/>`, 16, 2.2),
@@ -520,7 +521,8 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
         <div class="foot"><button class="btn lime" data-act="next">Save</button></div></div>`
     : `<div class="scr"><div class="smesh" aria-hidden="true"><i></i><b></b></div>
     <header class="tf"><div class="topbar"><button class="back press" data-act="cancel">Cancel</button><span class="step" data-stepn></span></div>
-      <p class="display hero" data-hero></p><div class="progress" aria-hidden="true"><i></i><i></i><i></i></div></header>
+      <p class="display hero" data-hero></p>
+      <button class="dchip press" data-act="toDay" data-dchip>${CAL}<span data-dcht></span>${IC.chev}</button><div class="progress" aria-hidden="true"><i></i><i></i><i></i></div></header>
     <div class="track" style="--s:0">${order.map((k) => `<div class="pg pg-${k} noscroll" data-pg="${k}">${PAGES[k]}</div>`).join("")}</div>
     <div class="apb" role="radiogroup" aria-label="AM or PM"><button role="radio" data-ap="0">AM</button><button role="radio" data-ap="1">PM</button></div>
     <div class="foot first"><button class="btn ghost" data-act="prev" tabindex="-1">Back</button><button class="btn lime" data-act="next">Next</button></div></div>
@@ -617,6 +619,11 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
       L.dataset.step = key;
       $("[data-stepn]", L).textContent = `STEP ${s.step + 1} OF 3`;
       $("[data-hero]", L).textContent = heroFor(key);
+      // Saj #3: the day shows on the time screen too, and tapping it opens the day step
+      const picked = s.dates.length || s.days.length;
+      $("[data-dcht]", L).textContent = picked ? dayWord(true) : "Pick a day";
+      $("[data-dchip]", L).classList.toggle("mut", !picked);
+      $("[data-dchip]", L).setAttribute("aria-label", picked ? `Day: ${dayWord(true)}. Change` : "Pick a day");
       $$(".progress i", L).forEach((b, i) => b.classList.toggle("on", i <= s.step));
       $(".track", L).style.setProperty("--s", s.step);
       $$("[data-pg]", L).forEach((p, i) => (p.inert = i !== s.step)); // off-screen pages stay out of the tab order
@@ -1042,6 +1049,7 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
       case "cancel": return cancel();
       case "done": return close();
       case "prev": return s.step && go(s.step - 1);
+      case "toDay": return go(order.indexOf("day"));
       case "next":
         if (quick) { // one page: show the first problem
           const bad = ["time", "day", "det"].find((k) => !valid(k));

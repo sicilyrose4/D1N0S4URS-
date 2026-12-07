@@ -191,7 +191,7 @@ function nameError(f, l) {
 }
 const plain = (e) => { const m = e?.message || String(e || ""); return /fetch|network|Failed|Load failed/i.test(m) ? "Can’t reach Clique. Check your connection." : /violates|duplicate|syntax|null value|function|relation|column/i.test(m) ? "Something went wrong. Try again." : friendly(m) || "Something went wrong. Try again."; };
 const infoWord = () => (L.x === "2" ? "Event" : "Reminder"); // matches the editor's "Alarm | Reminder"
-const friendly = (msg) => /different name/i.test(msg) ? "Let’s keep it friendly. Try a different name." : msg;
+const friendly = (msg) => /different (alarm )?name/i.test(msg) ? "Let’s keep it friendly. Try a different name." : /different location/i.test(msg) ? "Let’s keep it friendly. Try a different location." : msg;
 
 // ---------- screens ----------
 const SPLIT = new Set(["welcome", "name"]);
@@ -1226,6 +1226,34 @@ window.CQ = {
   get root() { return app; }, RM,
 };
 
+// ---------- one-time heads-ups on the home screen (r11, Saj #4 and #7) ----------
+// 1. Ownership was handed to you: say who did it, once. 2. Before the first alarm: is your sound on?
+let headsBusy = false;
+async function heads() {
+  if (headsBusy || L.screen !== "main" || document.hidden || (R && R.phase) || $(".cqe, .asheetwrap", document)) return;
+  const t = teams.find((x) => x.owner_from && x.role === "owner");
+  if (t) {
+    headsBusy = true;
+    await actionSheet({ title: `You’re the owner of ${t.name} now`, message: `${t.owner_from} handed the team to you. Only the owner can pick editors, change the logo or delete the team.`,
+      actions: [{ key: "ok", label: "Got it" }] });
+    t.owner_from = null;
+    await rpc("cc_owner_seen", { p_team: t.id }).catch(() => {});
+    headsBusy = false; return;
+  }
+  if (L.soundOk || !teams.length) return;
+  headsBusy = true;
+  const k = await actionSheet({ title: "Is your sound on?", message: "Alarms ring out loud from this page. Turn your volume up. On iPhone, also turn off Silent mode.",
+    actions: [{ key: "test", label: "Play a test sound" }, { key: "ok", label: "My sound is on" }] });
+  if (k === "test") {
+    const a = new Audio("ring.wav"); a.play().catch(() => {});
+    setTimeout(() => a.pause(), 2500);
+    const k2 = await actionSheet({ title: "Did you hear it?", actions: [{ key: "ok", label: "Yes, I heard it" }, { key: "no", label: "No" }] });
+    a.pause();
+    if (k2 === "no") { toast("Turn off Silent mode and turn the volume up. We’ll ask again next time."); L.soundAsk = Date.now(); headsBusy = false; return; }
+  }
+  L.soundOk = true; save(); headsBusy = false;
+}
+
 // ---------- start ----------
 async function boot() {
   try { if (L.registered) { await loadTeams(); await loadState(); } }
@@ -1238,7 +1266,7 @@ async function boot() {
   document.getElementById("bootload")?.remove();
   setInterval(async () => {
     if (document.hidden) return;
-    if (L.screen === "main" && L.team) { await loadState(); updateLive(); updateRinging(false); checkRinging(); }
+    if (L.screen === "main" && L.team) { await loadState(); updateLive(); updateRinging(false); checkRinging(); if (!L.soundAsk || Date.now() - L.soundAsk > 6e5) heads(); }
     else updateLive();
   }, 2000);
   setInterval(async () => {
@@ -1248,5 +1276,6 @@ async function boot() {
   }, 20000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && L.screen === "main") loadState().then(() => { updateLive(); checkRinging(); }); });
   checkRinging();
+  setTimeout(heads, 1200);
 }
 boot();

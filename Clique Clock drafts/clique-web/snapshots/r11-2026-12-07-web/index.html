@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121212">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Clique">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Clique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?r=11">
+<link rel="stylesheet" href="zz.css?r=11">
+<link rel="stylesheet" href="core.css?r=11">
+<link rel="stylesheet" href="editor.css?r=11">
+<link rel="stylesheet" href="schedule.css?r=11">
+</head>
+<body>
+<div id="app"><div class="bootload" id="bootload"><svg class="cload" width="72" height="72" viewBox="0 0 100 100" role="img" aria-label="Loading"><circle style="--i:0;--rest:0.22" cx="68.00" cy="18.82" r="6.2" fill="#fff"/><circle style="--i:1;--rest:0.22" cx="50.00" cy="14.00" r="6.2" fill="#fff"/><circle style="--i:2;--rest:0.22" cx="32.00" cy="18.82" r="6.2" fill="#fff"/><circle style="--i:3;--rest:0.45" cx="18.82" cy="32.00" r="6.2" fill="#d5f8a0"/><circle style="--i:4;--rest:0.45" cx="14.00" cy="50.00" r="6.2" fill="#d5f8a0"/><circle style="--i:5;--rest:0.45" cx="18.82" cy="68.00" r="6.2" fill="#d5f8a0"/><circle style="--i:6;--rest:0.22" cx="32.00" cy="81.18" r="6.2" fill="#fff"/><circle style="--i:7;--rest:0.22" cx="50.00" cy="86.00" r="6.2" fill="#fff"/><circle style="--i:8;--rest:0.22" cx="68.00" cy="81.18" r="6.2" fill="#fff"/></svg></div></div>
+<label class="hap" id="hap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+<!-- Vercel Web Analytics (visitors, page views) + Speed Insights, and a tap counter: every button with a
+     data-act / data-tile / data-m sends one custom event named after its action. No names, titles or ids are sent. -->
+<script>
+window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-act],[data-tile],[data-m],[data-tab]"); if (!t) return;
+  const d = t.dataset, name = d.act ? (d.act === "tab" || d.act === "go" ? `${d.act}:${d.v || d.to}` : d.act) : d.tile ? `sound:${d.tile}` : d.m ? `menu:${d.m}` : `tab:${d.tab}`;
+  const scr = document.querySelector(".screen:not(.leaving)")?.className.split(" ").find((c) => c !== "screen") || "app";
+  window.va("event", { name: name.slice(0, 60), data: { screen: scr } });
+}, { capture: true, passive: true });
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+<script src="config.js"></script>
+<script src="editor.js?r=11"></script>
+<script src="schedule.js?r=11"></script>
+<script src="app.js?r=11"></script>
+</body>
+</html>

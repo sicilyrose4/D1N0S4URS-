@@ -1,0 +1,47 @@
+/* Sleeping "zz" for initials avatars. Load after styles.css.
+   Everything is in em of the avatar's font-size (13px at 36px, 10px at 28px), so it scales with the avatar.
+   Only transform + opacity animate (compositor-only, cheap on iOS Safari). Phase per avatar: --zz-delay (negative s). */
+
+/* Retire the old drifting "z/z" in case old markup is still around */
+.av .z { display: none; }
+
+/* Breathing: a faint light layer over the gray disc, 4.2s. Overlay opacity instead of scale keeps the initials crisp. */
+.av.asleep::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #fff; opacity: 0; pointer-events: none;
+  animation: zzBreathe 4.2s ease-in-out var(--zz-delay, 0s) infinite; }
+@keyframes zzBreathe { 50% { opacity: .07; } }
+
+/* Emission point: a 0x0 anchor just inside the circle edge at about 1:30, so the z's leave from the rim */
+.av .zz { position: absolute; top: 14%; right: 12%; width: 0; height: 0; pointer-events: none;
+  transition: opacity .22s ease-out, transform .3s var(--spring, ease-out); }
+.av .zz i { position: absolute; left: 0; bottom: 0; font: normal 800 .9em/1 var(--display); color: #a3a3a3; opacity: 0;
+  transform-origin: 0 100%; will-change: transform, opacity;
+  animation: zzRise 2.7s cubic-bezier(.33, 0, .25, 1) infinite; }
+/* Three z's, each a third of the cycle apart; negative delays so they're already mid-flight on first paint */
+.av .zz i:nth-child(1) { animation-delay: calc(var(--zz-delay, 0s) - 0s); }
+.av .zz i:nth-child(2) { animation-delay: calc(var(--zz-delay, 0s) - .9s); }
+.av .zz i:nth-child(3) { animation-delay: calc(var(--zz-delay, 0s) - 1.8s); }
+
+/* Born small at the rim, rises up-right on a slight curve, grows, fades. Max travel ~1em up so it stays ~10px outside the circle. */
+@keyframes zzRise {
+  0%   { transform: translate(0, 0) scale(.45) rotate(-8deg); opacity: 0; }
+  18%  { opacity: .95; }
+  60%  { transform: translate(.55em, -.75em) scale(.85) rotate(4deg); opacity: .8; }
+  100% { transform: translate(.8em, -1.2em) scale(1.1) rotate(-6deg); opacity: 0; }
+}
+
+/* Awake: if the same element flips asleep -> up, the z's float off and fade quickly */
+.av.up .zz, .av.last .zz { opacity: 0; transform: translate(.25em, -.4em); }
+.av.up .zz i, .av.last .zz i { animation-play-state: paused; }
+/* Re-rendered via innerHTML? Add "waking" for that one render and the same exit plays once as an animation */
+.av.waking .zz { animation: zzOut .3s ease-out both; }
+@keyframes zzOut { from { opacity: 1; transform: none; } }
+
+/* Reduced motion: still, readable "zz" stepping up to the right. No breathing. */
+@media (prefers-reduced-motion: reduce) {
+  .av.asleep::before { animation: none; }
+  .av .zz, .av.waking .zz { transition: none; animation: none; }
+  .av .zz i { animation: none; opacity: .9; transform-origin: 0 100%; }
+  .av .zz i:nth-child(1) { transform: translate(0, 0) scale(.7); }
+  .av .zz i:nth-child(2) { transform: translate(.6em, -.6em) scale(.95); }
+  .av .zz i:nth-child(3) { display: none; }
+}

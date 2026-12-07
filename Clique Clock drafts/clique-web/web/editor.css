@@ -441,3 +441,10 @@
 @keyframes sugIn { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .cqe .lsug .sg { animation: none; } }
 .cqe .snote { margin: 10px 4px 0; text-align: center; font-size: 13px; color: var(--sub); }
+
+/* r11 (Saj #3): the day on the time screen. Only on the time step. */
+.cqe .dchip { display: none; align-self: flex-start; align-items: center; gap: 8px; margin-top: 2px; padding: 8px 12px 8px 12px; border-radius: 18px;
+  background: rgba(255,255,255,.08); color: #fff; font: 600 15px/1.1 var(--body, inherit); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.cqe .dchip svg:last-child { opacity: .5; }
+.cqe .dchip.mut { color: var(--lime, #d5f8a0); }
+.cqe[data-step="time"] .dchip { display: inline-flex; }

@@ -22,6 +22,7 @@
     Object.assign(a, { hour: d.getHours(), minute: d.getMinutes(), last: new Date(t0).toISOString(),
       ring: { at: new Date(t0).toISOString(), ended: false, wakes: [["p3", 9.4], ["p4", 41.2]].map(([id, s]) => ({ id, at: new Date(t0 + s * 1e3).toISOString() })) } });
   }
+  if (scene === "owner") team.owner_from = "Gunnar Hale"; // r11: preview the new-owner heads-up
   const reg = scene !== "name";
   localStorage.setItem("cc2", JSON.stringify({ x: "1", id: ME, secret: "x", first: reg ? "Nathan" : "", last: reg ? "Wituk" : "", team: "t1", screen: reg ? "main" : "name", stack: reg ? [] : ["welcome"], registered: reg, tab: "home", variant: "a" }));
   sessionStorage.removeItem("ccDismissed");
@@ -43,6 +44,7 @@
         location: b.p_location ?? a.location ?? "", rings: b.p_rings ?? a.rings ?? true, sound: b.p_sound ?? a.sound ?? "default:bell" });
       a.next = nextOf(a); return ok(a.id);
     }
+    if (fn === "cc_owner_seen") { team.owner_from = null; return ok(); }
     if (fn === "cc_delete_alarm") { if (al) alarms.splice(alarms.indexOf(al), 1); return ok(); }
     if ((fn === "cc_pause_alarm" || fn === "cc_remove_day") && al) {
       const on = fn === "cc_pause_alarm" ? b.p_paused : b.p_removed, set = (k) => { a2 = new Set(al[k] || []); on ? a2.add(b.p_day) : a2.delete(b.p_day); al[k] = [...a2]; }; let a2;

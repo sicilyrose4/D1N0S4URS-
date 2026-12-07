@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clique: logo experiments</title>
+<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<style>
+  html, body { height: auto; overflow: auto; display: block; background: #0a0a0a; }
+  body { padding: 36px 28px 80px; }
+  .intro h1 { font-family: var(--display); font-size: 34px; letter-spacing: -.02em; }
+  .intro p { color: var(--sub); margin-top: 8px; font-size: 16px; max-width: 64ch; }
+  .row3 { display: flex; gap: 40px; flex-wrap: wrap; margin-top: 30px; }
+  .choice { width: 420px; display: flex; flex-direction: column; gap: 14px; }
+  .choice h2 { font-family: var(--display); font-size: 20px; } .choice h2 span { color: var(--lime); margin-right: 6px; }
+  .choice p.d { color: var(--sub); font-size: 14px; line-height: 1.4; }
+  .lbl { font-family: var(--display); font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
+  svg { display: block; }
+
+  .hero { height: 300px; border-radius: 28px; background: var(--bg); display: grid; place-items: center; box-shadow: inset 0 0 0 1px var(--line); cursor: default; }
+  .glow svg { filter: drop-shadow(0 0 6px rgba(213,248,160,.35)); }
+
+  .walls { display: flex; gap: 12px; }
+  .wall { flex: 1; height: 250px; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .wall.dark { background: radial-gradient(circle at 30% 20%, #2a2a33, #0d0d10 70%); }
+  .wall.light { background: linear-gradient(160deg, #f6f1e6, #dbe4ea); }
+  .wall small { font-size: 12px; color: #fff; }
+  .wall.light small { color: #1a1a1a; }
+  .icon { width: 180px; height: 180px; border-radius: 40px; background: var(--bg); display: grid; place-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+
+  .smalls { display: flex; gap: 12px; }
+  .strip { flex: 1; height: 72px; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 28px; }
+  .strip.dark { background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
+  .strip.light { background: #f4f4f4; }
+
+  .lockup { height: 110px; border-radius: 22px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; justify-content: center; gap: 16px; }
+  .lockup b { font-family: var(--display); font-weight: 800; font-size: 34px; letter-spacing: .2em; margin-right: -.2em; color: #fff; }
+
+  /* Bulbs light once on load, again on hover */
+  .anim .b { animation: on .45s ease-out var(--d) both; }
+  @keyframes on { from { opacity: .06; } }
+  @media (prefers-reduced-motion: reduce) { .anim .b { animation: none; } }
+
+  /* Chosen direction: the C clock face */
+  .chosen { margin-top: 30px; padding: 28px; border-radius: 32px; box-shadow: inset 0 0 0 1px rgba(213,248,160,.35); background: rgba(213,248,160,.03); }
+  .chosen h2 { font-family: var(--display); font-size: 26px; } .chosen h2 span { color: var(--lime); }
+  .chosen p.d { color: var(--sub); font-size: 15px; margin-top: 6px; max-width: 70ch; }
+  .crow { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 22px; align-items: flex-start; }
+  .crow > div { display: flex; flex-direction: column; gap: 10px; }
+  .chosen .hero { width: 300px; }
+  /* Loading state: a light runs around the C, over and over */
+  .loading .b { animation: run var(--loop) linear var(--ld) infinite; }
+  @keyframes run { 0% { fill-opacity: 1; } 14% { fill-opacity: 1; } 40%, 100% { fill-opacity: var(--rest); } }
+  .loadrow { display: flex; gap: 22px; align-items: center; justify-content: center; height: 300px; width: 300px; border-radius: 28px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); flex-direction: column; }
+  .loadrow small { color: var(--sub); font-size: 13px; }
+  .loadsizes { display: flex; gap: 26px; align-items: center; }
+  @media (prefers-reduced-motion: reduce) { .loading .b { animation: none; } }
+  .earlier { font-family: var(--display); font-size: 20px; margin-top: 46px; color: var(--sub); }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Logo experiments: 3 options</h1>
+  <p>Three starting points built from the same LED bulbs as the dial and the 5x7 digits. Hover a big mark to replay its light up. Each was checked in all four rotations for unintended readings.</p>
+</div>
+<section class="chosen" id="chosen"></section>
+<p class="earlier">Earlier experiments</p>
+<div class="row3" id="row"></div>
+<script>
+// Each dot: [x, y, role, order] in a 100x100 box. role: lit (lime), gold, dim (unlit bulb).
+const M = [];
+
+// 1. LED clock face: 12 bulbs, the cluster at 12 o'clock lit
+M.push({ r: 6, dots: [...Array(12)].map((_, k) => {
+  const a = k * Math.PI / 6, lit = k === 11 || k === 0 || k === 1;
+  return [50 + 36 * Math.sin(a), 50 - 36 * Math.cos(a), lit ? "lit" : "dim", lit ? 9 + (k + 1) % 12 : k - 2];
+}) });
+
+// 2. Sunrise: gold horizon row, gap row, dot matrix sun rising (widths 7,7,5,3)
+{ const s = 8.5, dots = [];
+  for (let x = -5; x <= 5; x++) dots.push([50 + x * s, 71, "gold", 0]);
+  [3, 3, 2, 1].forEach((w, i) => { for (let x = -w; x <= w; x++) dots.push([50 + x * s, 71 - (i + 2) * s, "lit", i + 2]); });
+  M.push({ r: 3.3, step: 120, dots }); }
+
+// 3. "C" on the app's 5x7 digit grid, unlit bulbs show the matrix
+{ const C = [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."];
+  const path = ["4,1", "3,0", "2,0", "1,0", "0,1", "0,2", "0,3", "0,4", "0,5", "1,6", "2,6", "3,6", "4,5"];
+  const dots = [];
+  C.forEach((row, y) => [...row].forEach((ch, x) => dots.push([28 + x * 11, 17 + y * 11, ch === "#" ? "lit" : "dim", ch === "#" ? path.indexOf(x + "," + y) : 0])));
+  M.push({ r: 4.2, step: 45, dots }); }
+
+const THEME = {
+  dark: { lit: "#d5f8a0", gold: "#e6d199", dim: "#fff", dimOp: .22 },
+  light: { lit: "#121212", gold: "#7d6a2e", dim: "#121212", dimOp: .14 },
+};
+const svg = (m, size, theme = "dark") => {
+  const t = THEME[theme];
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${m.dots.map(([x, y, role, o]) =>
+    `<circle class="b" style="--d:${100 + o * (m.step || 60)}ms" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${m.r}" fill="${t[role]}"${role === "dim" ? ` fill-opacity="${t.dimOp}"` : ""}/>`).join("")}</svg>`;
+};
+
+const INFO = [
+  ["LED clock face", "The app's dial in miniature: a ring of bulbs with one cluster lit at the top, the moment the whole team is up."],
+  ["Sunrise", "Wake up, drawn in bulbs: a lime sun rises over a gold horizon. The gap row keeps sun and horizon apart when tiny."],
+  ["C on the 5x7 grid", "The letter C set in the same 5x7 bulb grid as the time digits, with the unlit bulbs showing the matrix."],
+];
+
+document.getElementById("row").innerHTML = M.map((m, k) => `<div class="choice">
+  <h2><span>${k + 1}</span>${INFO[k][0]}</h2>
+  <p class="d">${INFO[k][1]}</p>
+  <div class="hero glow anim replay">${svg(m, 220)}</div>
+  <div><p class="lbl">APP ICON</p><div class="walls">
+    <div class="wall dark"><div class="icon glow">${svg(m, 124)}</div><small>Clique</small></div>
+    <div class="wall light"><div class="icon">${svg(m, 124)}</div><small>Clique</small></div>
+  </div></div>
+  <div><p class="lbl">32 PX AND 16 PX</p><div class="smalls">
+    <div class="strip dark">${svg(m, 32)}${svg(m, 16)}</div>
+    <div class="strip light">${svg(m, 32, "light")}${svg(m, 16, "light")}</div>
+  </div></div>
+  <div><p class="lbl">LOCKUP</p><div class="lockup anim replay">${svg(m, 52)}<b>CLIQUE</b></div></div>
+</div>`).join("");
+
+// Chosen: the clock face as a C. 12 positions, the 3 on the right (2, 3, 4 o'clock) removed so it opens to the right.
+// The 3 leftmost (8, 9, 10 o'clock) are lit lime. Bulbs light in order along the C, top end to bottom end.
+const ORDER = [1, 0, 11, 10, 9, 8, 7, 6, 5];
+const CMARK = { r: 6.2, step: 70, dots: ORDER.map((k, i) => {
+  const a = k * Math.PI / 6, lit = k >= 8 && k <= 10;
+  return [50 + 36 * Math.sin(a), 50 - 36 * Math.cos(a), lit ? "lit" : "dim", i];
+}) };
+// Loading version: every bulb runs a light along the C in a loop (lime ones stay a little brighter at rest)
+const loader = (size, theme = "dark") => {
+  const t = THEME[theme], n = CMARK.dots.length, loop = 1.1;
+  return `<svg class="loading" width="${size}" height="${size}" viewBox="0 0 100 100" role="img" aria-label="Loading">${CMARK.dots.map(([x, y, role, o]) =>
+    `<circle class="b" style="--loop:${loop}s;--ld:${(o / n) * loop}s;--rest:${role === "lit" ? .45 : t.dimOp}" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${CMARK.r}" fill="${role === "lit" ? t.lit : (theme === "dark" ? "#fff" : t.dim)}" fill-opacity="${role === "lit" ? 1 : t.dimOp}"/>`).join("")}</svg>`;
+};
+document.getElementById("chosen").innerHTML = `
+  <h2><span>Chosen:</span> C clock face</h2>
+  <p class="d">The LED clock face, opened into a C. The three bulbs on the right are gone, and the three on the far left glow lime. It lights up bulb by bulb along the C, and the same motion loops as the loading state.</p>
+  <div class="crow">
+    <div><p class="lbl">MARK (HOVER TO REPLAY)</p><div class="hero glow anim replay">${svg(CMARK, 220)}</div></div>
+    <div><p class="lbl">LOADING STATE</p><div class="loadrow">${loader(96)}<div class="loadsizes">${loader(44)}${loader(24)}</div><small>Loading your team…</small></div></div>
+    <div><p class="lbl">APP ICON</p><div class="walls" style="width:420px">
+      <div class="wall dark"><div class="icon glow">${svg(CMARK, 124)}</div><small>Clique</small></div>
+      <div class="wall light"><div class="icon">${svg(CMARK, 124)}</div><small>Clique</small></div></div></div>
+  </div>
+  <div class="crow">
+    <div><p class="lbl">32 PX AND 16 PX</p><div class="smalls" style="width:420px">
+      <div class="strip dark">${svg(CMARK, 32)}${svg(CMARK, 16)}</div><div class="strip light">${svg(CMARK, 32, "light")}${svg(CMARK, 16, "light")}</div></div></div>
+    <div><p class="lbl">LOCKUP</p><div class="lockup anim replay" style="width:420px">${svg(CMARK, 52)}<b>CLIQUE</b></div></div>
+  </div>`;
+
+// Replay the light up on hover (CSS skips the animation under reduced motion)
+document.querySelectorAll(".replay").forEach((el) => el.addEventListener("mouseenter", () => {
+  el.classList.remove("anim"); void el.offsetWidth; el.classList.add("anim");
+}));
+</script>
+</body>
+</html>
