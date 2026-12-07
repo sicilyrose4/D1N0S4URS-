@@ -66,6 +66,14 @@ day = datetime.date(2030, 1, 6)  # a Sunday
 rpc("cc_pause_alarm", **mem, p_team=tid, p_alarm=extra, p_day=str(day), p_paused=True)
 a = next(a for a in rpc("cc_team_state", **mem, p_team=tid)["alarms"] if a["id"] == extra)
 assert a["title"] == "Extra 2" and a["paused"] == [str(day)], a
+# r10: remove one day (also paused, so it never rings); bring it back; members can't
+day2 = datetime.date(2030, 1, 13)
+rpc("cc_remove_day", **mem, p_team=tid, p_alarm=extra, p_day=str(day2), p_removed=True)
+a = next(a for a in rpc("cc_team_state", **mem, p_team=tid)["alarms"] if a["id"] == extra)
+assert a["removed"] == [str(day2)] and str(day2) in a["paused"], a
+rpc("cc_remove_day", **mem, p_team=tid, p_alarm=extra, p_day=str(day2), p_removed=False)
+a = next(a for a in rpc("cc_team_state", **mem, p_team=tid)["alarms"] if a["id"] == extra)
+assert a["removed"] == [] and a["paused"] == [str(day)], a
 rpc("cc_delete_alarm", **mem, p_team=tid, p_alarm=extra)
 assert all(a["id"] != extra for a in rpc("cc_team_state", **mem, p_team=tid)["alarms"])
 
