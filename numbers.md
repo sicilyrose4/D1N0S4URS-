@@ -27,7 +27,7 @@ How the 89 adds up: 5 interviews + 7 people from the two early prototype tests +
 | 2026-11-26 | Sicily | Live multiplayer session, all at the same time | 6 | In class, live on their own phones | (add photos/video) |
 | 2026-11-29 | 3 teammates | Instagram posts with the app link | 22 | Instagram | Screenshots of the posts |
 | 2026-11-30 | (same posts) | Visits from the same Instagram posts | 27 | Instagram | `analytics/latest.md` |
-| 2026-12-07 | Saj | Final round of user testing: 6 groups used the Clique web app together on their own phones (groups of 2, 3, 4, 4, 2 and 3) | 18 | In person | [`User testing/Final round of user testing/`](User%20testing/Final%20round%20of%20user%20testing) (17 photos, 9 videos) |
+| 2026-12-07 | Quin, Nathan, Sicily | Final round of user testing: 6 groups used the Clique web app together on their own phones (groups of 2, 3, 4, 4, 2 and 3) | 18 | In person | [`User testing/Final round of user testing/`](User%20testing/Final%20round%20of%20user%20testing) (17 photos, 9 videos) |
 
 ## Notes on the counts
 
