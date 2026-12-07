@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clique: Alarm editor, round 3</title>
+<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<style>
+  html { color-scheme: dark; }
+  [hidden] { display: none !important; }
+  html, body { height: auto; overflow: auto; display: block; background: #0a0a0a; }
+  body { padding: 36px 28px 80px; }
+  .intro h1 { font-family: var(--display); font-size: 34px; letter-spacing: -.02em; }
+  .intro p { color: var(--sub); margin-top: 8px; font-size: 16px; max-width: 74ch; line-height: 1.45; }
+  .rowx { display: flex; gap: 40px; flex-wrap: wrap; margin-top: 30px; align-items: flex-start; }
+  .choice { display: flex; flex-direction: column; gap: 12px; }
+  .choice h2 { font-family: var(--display); font-size: 20px; }
+  .choice p.d { color: var(--sub); font-size: 14px; max-width: 375px; line-height: 1.4; }
+  .apsw { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .apsw .seg { width: 300px; }
+  .phone { position: relative; width: 375px; height: 760px; border-radius: 44px; overflow: hidden; background: var(--bg); isolation: isolate;
+    box-shadow: 0 0 0 8px #161616, 0 0 0 9px #2c2c2c, 0 24px 60px rgba(0,0,0,.6); }
+  .phone::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgba(255,255,255,.022) 0 1px, transparent 1px 6px); }
+  .noscroll { scrollbar-width: none; } .noscroll::-webkit-scrollbar { display: none; }
+  :root { --out: cubic-bezier(.23, 1, .32, 1); }
+
+  /* Segmented control (2 or 3 parts) */
+  .seg { position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); padding: 3px; border-radius: 12px; background: rgba(255,255,255,.08); height: 38px; }
+  .seg > i { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n)); border-radius: 9px; background: rgba(255,255,255,.17);
+    box-shadow: 0 2px 8px rgba(0,0,0,.25); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .4s var(--spring); }
+  .seg button { position: relative; z-index: 1; font-size: 13.5px; font-weight: 600; color: var(--sub); transition: color .2s, transform .35s var(--spring); }
+  .seg button.on { color: #fff; }
+  .seg button:active { transform: scale(.95); transition-duration: .08s; }
+
+  /* Frame */
+  .scr { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .scr .tf { padding: 14px 24px 18px; gap: 6px; flex: none; }
+  .tf .hero { font-size: 28px; }
+  .tf .progress { padding-top: 8px; }
+  .track { flex: 1; min-height: 0; display: flex; width: 300%; transform: translateX(calc(var(--s) * -33.3333%)); transition: transform .5s var(--spring); }
+  .pg { width: 33.3333%; overflow-y: auto; padding: 16px 22px 20px; }
+  .foot { display: flex; gap: 10px; padding: 10px 22px 26px; flex: none; }
+  .foot .btn { padding: 15px; }
+  .foot .btn.ghost { flex: 0 0 104px; transition: transform .35s var(--spring), opacity .25s, flex-basis .45s var(--spring), margin .45s var(--spring); }
+  .foot.first .btn.ghost { flex-basis: 0; padding: 0; margin-right: -10px; opacity: 0; pointer-events: none; overflow: hidden; }
+  .lab { font-family: var(--display); font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; margin: 18px 2px 8px; }
+  .lab:first-child { margin-top: 0; }
+  .lab em { font-style: normal; color: var(--gold); }
+  .err { font-size: 13px; margin: 6px 2px 0; min-height: 0; }
+  .err:empty { display: none; }
+  .grp { border-radius: 18px; background: rgba(255,255,255,.06); padding: 0 16px; }
+  .grp + .grp { margin-top: 12px; }
+  .frow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; min-height: 52px; border-bottom: 1px solid var(--line); width: 100%; text-align: left; }
+  .grp .frow:last-child { border-bottom: 0; }
+  .frow input { flex: 1; min-width: 0; font-size: 17px; font-weight: 600; }
+  .frow input::placeholder { color: #5f5f5f; font-weight: 500; }
+  .frow.bad { box-shadow: inset 0 -1.5px 0 var(--red); }
+  .flab { font-size: 16px; font-weight: 600; flex: none; }
+  .flab small { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted); margin-top: 2px; max-width: 220px; line-height: 1.35; }
+  .fval { display: flex; align-items: center; gap: 6px; color: var(--sub); font-size: 15px; font-weight: 600; min-width: 0; }
+  .fval span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+  .tg { position: relative; width: 51px; height: 31px; border-radius: 16px; background: rgba(255,255,255,.16); flex: none; transition: background .25s; }
+  .tg::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3);
+    transition: transform .35s var(--spring), width .2s var(--spring); }
+  .tg:active::after { width: 33px; }
+  .tg.on { background: var(--lime); } .tg.on::after { transform: translateX(20px); } .tg.on:active::after { transform: translateX(14px); }
+  .sec { font-family: var(--display); font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; margin: 22px 4px 8px; }
+
+  /* ===== LED time wheels ===== */
+  .tw { margin-top: 14px; }
+  .cols { position: relative; display: flex; justify-content: center; align-items: center; gap: 6px; }
+  .wcol { display: flex; flex-direction: column; align-items: center; }
+  .lw { position: relative; width: 104px; height: 254px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: ns-resize; outline: none; border-radius: 18px;
+    -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+  .lw:focus-visible { box-shadow: inset 0 0 0 2px rgba(213,248,160,.5); }
+  .lw.sm { width: 74px; } .apC .cols { gap: 2px; } .apC .lw:not(.sm) { width: 100px; } .apC .colon { width: 20px; }
+  .it { position: absolute; left: 50%; top: 50%; will-change: transform, opacity; pointer-events: auto; }
+  .it .led i.on { background: #a8a8a8; transition: background .2s; }
+  .it.c .led i.on { background: #fff; }
+  .lw.ap .it.c .led i.on { background: var(--lime); }
+  .colon { width: 14px; display: grid; place-items: center; }
+  .colon .led i.on { background: #fff; }
+  .chv { width: 64px; height: 28px; display: grid; place-items: center; color: #6a6a6a; border-radius: 15px; transition: transform .3s var(--spring), color .2s, background .2s; }
+  .chv:active { transform: scale(.88); color: var(--lime); background: rgba(213,248,160,.1); transition-duration: .06s; }
+  .ttip { text-align: center; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  /* AM / PM styles: only the chosen one shows */
+  .apA [data-ap-b], .apA [data-ap-c], .apB [data-ap-a], .apB [data-ap-c], .apC [data-ap-a], .apC [data-ap-b] { display: none !important; }
+  .roll { display: flex; justify-content: center; margin-top: -4px; }
+  .roll .lw { width: 130px; height: 104px; -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+  .dsw { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 220px; height: 60px; margin: 10px auto 0; padding: 4px; border-radius: 30px; background: rgba(255,255,255,.05); }
+  .dsw > i { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 26px; background: rgba(213,248,160,.12); box-shadow: inset 0 0 0 1.5px rgba(213,248,160,.5);
+    transition: transform .45s var(--spring); }
+  .dsw.pm > i { transform: translateX(100%); }
+  .dsw button { position: relative; z-index: 1; display: grid; place-items: center; transition: transform .35s var(--spring); }
+  .dsw button:active { transform: scale(.94); transition-duration: .08s; }
+  .dsw .led i.on { background: #555; transition: background .3s; }
+  .dsw button.on .led i.on { background: var(--lime); }
+
+  /* Day */
+  .pn { display: none; margin-top: 16px; }
+  .pn.on { display: block; animation: rowIn .3s var(--spring) both; }
+  .calhd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .calhd b { font-family: var(--display); font-size: 17px; }
+  .calhd button { width: 38px; height: 38px; border-radius: 19px; display: grid; place-items: center; color: var(--sub); background: rgba(255,255,255,.06); transition: transform .35s var(--spring), opacity .2s; }
+  .calhd button:active:not(:disabled) { transform: scale(.88); transition-duration: .08s; }
+  .calhd button:disabled { opacity: .25; }
+  .wk { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-family: var(--display); font-size: 11px; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
+  .cg { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .cc { height: 44px; display: grid; place-items: center; }
+  .cc b { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-size: 16px; font-weight: 700; color: #e6e6e6;
+    transition: background .2s, color .2s, transform .35s var(--spring); }
+  .cc:active:not(:disabled) b { transform: scale(.88); transition-duration: .08s; }
+  .cc.today b { color: var(--lime); }
+  .cc.on b { background: var(--lime); color: var(--lime-ink); }
+  .cc.pop b { animation: selpop .4s var(--pop); }
+  @keyframes selpop { 40% { transform: scale(1.14); } }
+  .cc:disabled b { color: #444; }
+  .wdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .wdays .day { width: 100%; height: auto; aspect-ratio: 1; border-radius: 50%; font-size: 16px; }
+  .wdays .day:active { transform: scale(.9); transition-duration: .08s; }
+  .wdays .day.on { background: var(--lime); color: var(--lime-ink); }
+
+    /* Sound sheet */
+  .phone .snd { position: absolute; left: 0; right: 0; bottom: 0; height: 88%; z-index: 40; border-radius: 30px 30px 0 0; display: flex; flex-direction: column;
+    background-color: rgba(26,26,26,.94); transform: translateY(105%); transition: transform .3s cubic-bezier(.4,0,1,1); }
+  .phone .snd.show { transform: none; transition: transform .5s var(--spring); }
+  .snd-hd { display: grid; grid-template-columns: 70px 1fr 70px; align-items: center; padding: 10px 16px 6px; }
+  .snd-hd b { text-align: center; font-size: 17px; }
+  .snd-hd .done { font-family: var(--display); font-size: 17px; font-weight: 700; color: var(--lime); min-height: 44px; text-align: right; }
+  .snd .seg { margin: 4px 20px 0; }
+  .spn { display: none; flex: 1; min-height: 0; overflow-y: auto; padding: 6px 20px 28px; }
+  .spn.on { display: block; animation: rowIn .3s var(--spring) both; }
+  .sr { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .grp .sr:last-child { border-bottom: 0; }
+  .play { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.1); display: grid; place-items: center; flex: none; transition: background .2s, transform .2s var(--spring); }
+  .play:active { transform: scale(.9); }
+  .play .ps { display: none; } .play.playing { background: var(--lime); color: var(--lime-ink); } .play.playing .ps { display: block; } .play.playing .pl { display: none; }
+  .sr-n { flex: 1; font-size: 16px; font-weight: 600; } .sr-n small { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted); }
+  .ck { color: var(--lime); opacity: 0; transform: scale(.6); transition: opacity .2s, transform .3s var(--pop); }
+  .sr.on .ck { opacity: 1; transform: none; }
+  .filebtn { margin-top: 16px; cursor: pointer; }
+  .wave { width: 100%; height: 64px; display: block; margin-top: 14px; border-radius: 12px; background: rgba(255,255,255,.04); }
+  .spn audio { width: 100%; margin-top: 10px; height: 40px; }
+  .spn .btn.lime { margin-top: 14px; }
+  .fname { margin-top: 16px; font-weight: 600; font-size: 15px; word-break: break-all; }
+  .meter { display: flex; align-items: center; justify-content: center; gap: 3px; height: 70px; margin-top: 26px; }
+  .meter i { width: 5px; height: var(--h, 4px); min-height: 4px; border-radius: 3px; background: rgba(255,255,255,.18); transition: height .06s linear; }
+  .recon .meter i { background: var(--red); }
+  .rtime { text-align: center; font-family: var(--display); font-size: 28px; font-weight: 800; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .mic { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; margin: 14px auto 0; background: var(--red); color: var(--red-ink);
+    box-shadow: 0 0 0 6px rgba(255,122,107,.15); transition: transform .3s var(--spring), border-radius .3s var(--spring); }
+  .mic:active { transform: scale(.92); }
+  .mic .sq { display: none; } .recon .mic .sq { display: block; } .recon .mic .mc { display: none; }
+  .rhint { text-align: center; }
+  /* Mic meter: scale bars instead of animating 28 heights per frame */
+  .meter i { height: 66px; transform: scaleY(var(--s, .06)); transition: transform .06s linear; }
+  .phone .snd { transition: transform .28s var(--out); } .phone .snd.show { transition: transform .5s var(--spring); }
+
+  /* Done + toast */
+  .phone .scrim { z-index: 35; }
+  .donev { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 0 32px; text-align: center;
+    background: var(--bg); opacity: 0; pointer-events: none; transition: opacity .2s var(--out); }
+  .donev.show { opacity: 1; pointer-events: auto; transition: opacity .3s; }
+  .donev .check { display: none; } .donev.show .check { display: grid; }
+  .donev .btn { width: 200px; margin-top: 10px; }
+  .snack { position: absolute; left: 50%; top: 14px; z-index: 60; padding: 11px 18px; border-radius: 22px; background: rgba(44,44,44,.96); font-size: 14.5px; font-weight: 600;
+    white-space: nowrap; box-shadow: 0 10px 30px rgba(0,0,0,.4); transform: translate(-50%, -16px); opacity: 0; pointer-events: none; transition: transform .2s var(--out), opacity .15s; }
+  .snack.show { transform: translate(-50%, 0); opacity: 1; transition: transform .45s var(--spring), opacity .2s; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Alarm editor: round 3</h1>
+  <p>Built from the group's notes on round 2. Step 1 is just a title and the time, and the time lives in one place: big LED dots in the middle. Drag a number up or down, flick it, tap a faded number, or tap the arrows. Step 2 is Once (pick dates on the month) or Repeat (pick weekdays). Step 3 is the details, and Sound opens a drawer with built-in sounds, your own file, or your voice. AM / PM is still open, so the phone has three styles to try.</p>
+</div>
+<div class="rowx">
+  <div class="choice"><h2>Alarm editor</h2>
+    <div class="apsw">AM / PM<div class="seg" data-seg="apstyle" style="--n:3"><i></i><button data-apstyle="A" class="on">Roller</button><button data-apstyle="B">Dot switch</button><button data-apstyle="C">Third wheel</button></div></div>
+    <p class="d" data-apdesc></p>
+    <div class="phone apA"></div></div>
+</div>
+<script>
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.addEventListener("touchstart", () => {}, { passive: true });
+const buzz = (p) => navigator.userActivation?.hasBeenActive && navigator.vibrate?.(p);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const svg = (d, s = 24, w = 1.9) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+  up: svg(`<path d="M6 15l6-6 6 6"/>`, 20, 2.4), down: svg(`<path d="M6 9l6 6 6-6"/>`, 20, 2.4),
+  chev: svg(`<path d="M9 5l7 7-7 7"/>`, 15, 2.2), left: svg(`<path d="M15 5l-7 7 7 7"/>`, 16, 2.2), right: svg(`<path d="M9 5l7 7-7 7"/>`, 16, 2.2),
+  play: `<svg class="pl" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg><svg class="ps" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`,
+  check: svg(`<path d="M5 12.5 10 17 19 7"/>`, 20, 2.6),
+  mic: `<svg class="mc" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><svg class="sq" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="3"/></svg>`,
+  bigcheck: `<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#1d2a0c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M5 12.5 10 17 19 7"/></svg>`,
+};
+const AP_DESC = {
+  A: "Roller: AM sits under the time in LED letters, with PM peeking above. Drag, flick or tap it, like the numbers.",
+  B: "Dot switch: AM and PM side by side in LED letters. Tap to switch. The lit one is lime.",
+  C: "Third wheel: AM / PM is a small third wheel beside the minutes, so the whole time is one row.",
+};
+
+// ---------- dates ----------
+const MONS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const dOf = (k) => new Date(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100);
+const kOf = (d) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+const addDays = (k, n) => { const d = dOf(k); d.setDate(d.getDate() + n); return kOf(d); };
+const dayName = (k) => { const d = dOf(k); return `${DOW[d.getDay()]}, ${MONS[d.getMonth()]} ${d.getDate()}`; };
+const TODAY = 20261202, TOMORROW = addDays(TODAY, 1);
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const h12 = (h) => h % 12 || 12;
+const t12 = (h, m) => `${h12(h)}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+
+// ---------- LED dots (same 5x7 font as the app, plus A, P, M) ----------
+const FONT = { 0: "01110100011001110101110011000101110", 1: "00100011000010000100001000010001110", 2: "01110100010000100010001000100011111",
+  3: "11111000100010000010000011000101110", 4: "00010001100101010010111110001000010", 5: "11111100001111000001000011000101110",
+  6: "00110010001000011110100011000101110", 7: "11111000010001000100010000100001000", 8: "01110100011000101110100011000101110",
+  9: "01110100011000101111000010001001100",
+  A: "01110100011000111111100011000110001", P: "11110100011000111110100001000010000", M: "10001110111010110101100011000110001" };
+const dig = (ch) => `<div class="dig" style="${ch === ":" ? "--c:1" : ""}">${[...(ch === ":" ? "0010100" : FONT[ch])].map((b) => `<i class="${b === "1" ? "on" : ""}"></i>`).join("")}</div>`;
+const led = (str, d, g) => `<div class="led" style="--d:${d}px;--g:${g}px">${[...str].map(dig).join("")}</div>`;
+
+// ---------- LED wheel ----------
+// Higher values sit above the centre, like the group's reference. Content follows the finger 1:1,
+// a flick carries on, releasing eases onto the nearest value. Tap a faded value to jump to it.
+function makeWheel(host, o) {
+  const pool = [...Array(7)].map(() => { const d = document.createElement("div"); d.className = "it"; host.append(d); return d; });
+  const w = { pos: o.get(), raf: 0 };
+  const clampV = (p) => (o.wrap ? p : Math.min(o.n - 1, Math.max(0, p)));
+  const rub = (p) => (o.wrap ? p : p < 0 ? p / 3 : p > o.n - 1 ? o.n - 1 + (p - o.n + 1) / 3 : p);
+  w.val = () => { const i = Math.round(w.pos); return o.wrap ? ((i % o.n) + o.n) % o.n : clampV(i); };
+  let lastI = Math.round(w.pos);
+  const tick = () => { const i = Math.round(w.pos); if (i !== lastI) { lastI = i; buzz(3); } };
+  w.draw = () => {
+    const base = Math.round(w.pos);
+    pool.forEach((node, i) => {
+      const idx = base + i - 3, d = idx - w.pos, ad = Math.abs(d);
+      const v = o.wrap ? ((idx % o.n) + o.n) % o.n : idx;
+      if ((!o.wrap && (v < 0 || v >= o.n)) || ad > 2.6) { node.style.opacity = 0; node.dataset.v = ""; return; }
+      if (node.dataset.v !== String(v)) { node.dataset.v = v; node.innerHTML = o.fmt(v); }
+      const s = Math.max(0.38, 1 - 0.26 * ad);
+      node.style.transform = `translate(-50%,-50%) translate(${o.side * o.curve * d * d}px, ${-d * o.row}px) scale(${s})`;
+      node.style.opacity = Math.max(0, 1 - 0.3 * ad);
+      node.classList.toggle("c", ad < 0.5);
+    });
+    host.setAttribute("aria-valuetext", o.label(w.val()));
+  };
+  w.commit = () => o.set(w.val());
+  w.to = (t) => {
+    cancelAnimationFrame(w.raf); t = clampV(t);
+    if (RM) { w.pos = t; w.draw(); return w.commit(); }
+    const step = () => {
+      w.pos += (t - w.pos) * 0.2; tick();
+      if (Math.abs(t - w.pos) < 0.004) { w.pos = t; w.draw(); return w.commit(); }
+      w.draw(); w.raf = requestAnimationFrame(step);
+    };
+    step();
+  };
+  w.set = (v) => { cancelAnimationFrame(w.raf); const r = Math.round(w.pos); w.pos = o.wrap ? r + ((((v - r) % o.n) + o.n + Math.floor(o.n / 2)) % o.n) - Math.floor(o.n / 2) : v; lastI = Math.round(w.pos); w.draw(); };
+  let g = null;
+  host.addEventListener("pointerdown", (e) => {
+    if (e.button) return; cancelAnimationFrame(w.raf);
+    g = { y: e.clientY, p: w.pos, id: e.pointerId, ly: e.clientY, lt: e.timeStamp, v: 0, moved: false };
+    try { host.setPointerCapture(e.pointerId); } catch {}
+  });
+  host.addEventListener("pointermove", (e) => {
+    if (!g || g.id !== e.pointerId) return;
+    const dy = e.clientY - g.y; if (Math.abs(dy) > 5) g.moved = true;
+    g.v = (e.clientY - g.ly) / Math.max(1, e.timeStamp - g.lt); g.ly = e.clientY; g.lt = e.timeStamp;
+    w.pos = rub(g.p + dy / o.row); w.draw(); tick();
+  });
+  const end = (e) => {
+    if (!g || g.id !== e.pointerId) return; const G = g; g = null;
+    if (!G.moved) { const r = host.getBoundingClientRect(); return w.to(Math.round(w.pos - (e.clientY - (r.top + r.height / 2)) / o.row)); }
+    w.to(Math.round(w.pos + G.v * 6));
+  };
+  host.addEventListener("pointerup", end); host.addEventListener("pointercancel", end);
+  host.addEventListener("wheel", (e) => {
+    e.preventDefault(); cancelAnimationFrame(w.raf);
+    w.pos = rub(w.pos - e.deltaY / o.row / 2); w.draw(); tick();
+    clearTimeout(w.wt); w.wt = setTimeout(() => w.to(Math.round(w.pos)), 120);
+  }, { passive: false });
+  host.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowUp") { e.preventDefault(); w.to(Math.round(w.pos) + 1); }
+    if (e.key === "ArrowDown") { e.preventDefault(); w.to(Math.round(w.pos) - 1); }
+  });
+  w.step = (n) => w.to(Math.round(w.pos) + n);
+  w.draw();
+  return w;
+}
+
+let AC = null;
+const ac = () => (AC ||= new (window.AudioContext || window.webkitAudioContext)());
+function tone(c, out, t, f, d, type, v) {
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.05);
+}
+const SOUNDS = [
+  ["Classic", "Marimba Bounce", "Warm wooden notes", (c, t, o) => [523, 659, 784, 1047, 784, 659, 784, 1047].forEach((f, i) => { tone(c, o, t + i * 0.15, f, 0.35, "sine", 0.35); tone(c, o, t + i * 0.15, f * 4, 0.06, "sine", 0.04); })],
+  ["Classic", "Radar Ping", "Quick bright beeps", (c, t, o) => { for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) tone(c, o, t + r * 0.9 + i * 0.14, 1320, 0.09, "square", 0.1); }],
+  ["Classic", "Buzzer", "Old school, hard to ignore", (c, t, o) => { for (let i = 0; i < 3; i++) tone(c, o, t + i * 0.55, 180, 0.38, "sawtooth", 0.16); }],
+  ["Hype", "Stadium Horn", "Big and brassy", (c, t, o) => [0, 0.8].forEach((s) => [233, 294, 349].forEach((f) => tone(c, o, t + s, f, 0.62, "sawtooth", 0.08)))],
+  ["Hype", "Air Horn", "Three loud blasts", (c, t, o) => [0, 0.3, 0.6].forEach((s, i) => { const f = i === 2 ? 440 : 466, d = i === 2 ? 0.7 : 0.22; tone(c, o, t + s, f, d, "square", 0.08); tone(c, o, t + s, f * 1.5, d, "square", 0.04); })],
+  ["Chill", "Wind Chimes", "Soft and airy", (c, t, o) => [1568, 1760, 2093, 1319, 1760, 2349, 1568].forEach((f, i) => tone(c, o, t + i * 0.24, f, 1.2, "sine", 0.1))],
+  ["Chill", "Sunrise", "A slow rising glow", (c, t, o) => [262, 330, 392, 523, 659, 784].forEach((f, i) => tone(c, o, t + i * 0.3, f, 0.9, "triangle", 0.15))],
+];
+let cur = null; // the one preview playing on the page
+function stopAll() {
+  if (cur) { const { out, btn } = cur; out.gain.setTargetAtTime(0, AC.currentTime, 0.02); setTimeout(() => out.disconnect(), 150); btn?.classList.remove("playing"); clearTimeout(cur.timer); cur = null; }
+  $$("audio").forEach((a) => a.pause());
+}
+function preview(i, btn) {
+  const was = cur?.btn === btn; stopAll(); if (was) return;
+  const c = ac(); c.resume();
+  const out = c.createGain(); out.connect(c.destination);
+  SOUNDS[i][3](c, c.currentTime + 0.03, out);
+  btn.classList.add("playing");
+  cur = { out, btn, timer: setTimeout(stopAll, 2400) };
+}
+function drawWave(cv, data, played = 0) {
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth * dpr, h = cv.clientHeight * dpr, x = cv.getContext("2d");
+  cv.width = w; cv.height = h;
+  const bars = Math.floor(w / (4 * dpr)), step = Math.max(1, Math.floor(data.length / bars));
+  if (!cv._peaks) { cv._peaks = []; for (let b = 0; b < bars; b++) { let p = 0; for (let j = b * step; j < (b + 1) * step && j < data.length; j += 8) p = Math.max(p, Math.abs(data[j])); cv._peaks.push(p); } }
+  const max = Math.max(0.01, ...cv._peaks);
+  cv._peaks.forEach((p, b) => { const bh = Math.max(2 * dpr, (p / max) * (h - 12 * dpr)); x.fillStyle = b / bars < played ? "#d5f8a0" : "rgba(255,255,255,.3)"; x.fillRect(b * 4 * dpr + dpr, (h - bh) / 2, 2 * dpr, bh); });
+}
+async function loadWave(cv, blob, audio, errEl) {
+  cv._peaks = null; cv.hidden = false;
+  try {
+    const buf = await ac().decodeAudioData(await blob.arrayBuffer());
+    const data = buf.getChannelData(0); drawWave(cv, data);
+    audio.ontimeupdate = () => drawWave(cv, data, audio.duration ? audio.currentTime / audio.duration : 0);
+  } catch { cv.hidden = true; errEl.textContent = "Couldn't draw a waveform for this file, but you can still play it."; }
+}
+
+// ---------- pieces ----------
+const seg = (name, opts) => `<div class="seg" data-seg="${name}" style="--n:${opts.length}"><i></i>${opts.map(([v, l]) => `<button data-${name}="${v}">${l}</button>`).join("")}</div>`;
+const setSeg = (el, i) => { el.style.setProperty("--i", i); $$("button", el).forEach((b, j) => b.classList.toggle("on", j === i)); };
+const tg = (k, label) => `<button class="tg" role="switch" data-tg="${k}" aria-label="${label}"></button>`;
+const wcol = (k, label, sm) => `<div class="wcol"><button class="chv" data-st="${k}:1" aria-label="${label} up">${IC.up}</button>
+  <div class="lw${sm ? " sm ap" : ""}" data-w="${k}" role="spinbutton" tabindex="0" aria-label="${label}"></div>
+  <button class="chv" data-st="${k}:-1" aria-label="${label} down">${IC.down}</button></div>`;
+
+const soundSheet = () => {
+  let g = "";
+  return `<div class="snd glass" role="dialog" aria-label="Sound">
+  <div class="snd-hd"><span></span><b class="display">Sound</b><button class="done" data-act="sclose">Done</button></div>
+  ${seg("stab", [["built", "Built in"], ["file", "Your file"], ["rec", "Record"]])}
+  <div class="spn on noscroll" data-spn="built">${SOUNDS.map(([genre, n, sub], i) => {
+    const head = genre !== g ? `${g ? "</div>" : ""}<p class="sec">${genre}</p><div class="grp">` : ""; g = genre;
+    return `${head}<div class="sr" data-pick="${esc(n)}"><button class="play" data-play="${i}" aria-label="Preview ${esc(n)}">${IC.play}</button><span class="sr-n">${n}<small>${sub}</small></span><span class="ck">${IC.check}</span></div>`;
+  }).join("")}</div></div>
+  <div class="spn noscroll" data-spn="file">
+    <label class="btn ghost filebtn press">Choose audio or video<input type="file" accept="audio/*,video/*" hidden data-file></label>
+    <p class="small" style="margin-top:10px">Any song or clip on your phone. For videos, we keep only the sound.</p>
+    <div data-fprev hidden><p class="fname" data-fname></p><canvas class="wave" data-fwave></canvas><audio controls data-faudio></audio>
+      <button class="btn lime" data-act="usefile">Use this sound</button></div>
+    <p class="err" data-ferr></p></div>
+  <div class="spn noscroll" data-spn="rec">
+    <div class="meter" data-meter>${"<i></i>".repeat(28)}</div>
+    <p class="rtime" data-rtime>0:00</p>
+    <button class="mic" data-act="rec" aria-label="Record">${IC.mic}</button>
+    <p class="small rhint" data-rhint>Tap to record. Up to 30 seconds.</p>
+    <div data-rprev hidden><canvas class="wave" data-rwave></canvas><audio controls data-raudio></audio>
+      <button class="btn lime" data-act="userec">Use this recording</button></div>
+    <p class="err" data-rerr></p></div>
+</div>`;
+};
+
+const STEPS = ["Name and time", "Day", "Details"];
+const shell = () => `<div class="scr">
+  <header class="tf"><div class="topbar"><button class="back press" data-act="cancel">Cancel</button><span class="step" data-stepn></span></div>
+    <p class="display hero" data-hero></p><div class="progress"><i></i><i></i><i></i></div></header>
+  <div class="track" style="--s:0">
+    <div class="pg noscroll">
+      <p class="lab">Title<em>*</em></p><div class="grp"><label class="frow"><input data-in="title" maxlength="40" placeholder="Morning lift" autocomplete="off"></label></div><p class="err" data-err="1"></p>
+      <div class="tw"><div class="cols">${wcol("h", "Hour")}<div class="colon">${led(":", 6, 2.3)}</div>${wcol("m", "Minute")}<span data-ap-c>${wcol("apc", "AM or PM", true)}</span></div>
+        <div class="roll" data-ap-a><div class="lw ap" data-w="apa" role="spinbutton" tabindex="0" aria-label="AM or PM"></div></div>
+        <div class="dsw" data-ap-b><i></i><button data-ap="0" aria-label="AM">${led("AM", 3.6, 1.6)}</button><button data-ap="1" aria-label="PM">${led("PM", 3.6, 1.6)}</button></div>
+      </div></div>
+    <div class="pg noscroll">
+      ${seg("rmode", [["once", "Once"], ["rep", "Repeat"]])}
+      <div class="pn" data-pn="once"><div class="calhd"><button data-cm="-1" aria-label="Previous month">${IC.left}</button><b data-cml></b><button data-cm="1" aria-label="Next month">${IC.right}</button></div>
+        <div class="wk">${"MTWTFSS".split("").map((c) => `<span>${c}</span>`).join("")}</div><div class="cg" data-cg></div></div>
+      <div class="pn" data-pn="rep"><div class="wdays">${WEEK.map((d) => `<button class="day" data-dow="${d}" aria-label="${DOW[d]}">${DOW[d][0]}</button>`).join("")}</div></div>
+      <p class="err" data-err="2"></p></div>
+    <div class="pg noscroll">
+      <p class="lab">Location</p><div class="grp"><label class="frow"><input data-in="loc" maxlength="60" placeholder="Optional" autocomplete="off"></label></div>
+      <p class="lab">Ringing</p><div class="grp">
+        <div class="frow"><span class="flab">Rings<small data-ringsub></small></span>${tg("rings", "Rings")}</div>
+        <div class="frow"><span class="flab">Ring for me<small>Editors only. Turn off if you're up early anyway.</small></span>${tg("me", "Ring for me")}</div>
+        <button class="frow press" data-act="sound"><span class="flab">Sound</span><span class="fval"><span data-snd></span>${IC.chev}</span></button></div></div>
+  </div>
+  <div class="foot first"><button class="btn ghost" data-act="prev">Back</button><button class="btn lime" data-act="next">Next</button></div></div>
+<div class="donev"><div class="check">${IC.bigcheck}</div><p class="display h1">Alarm set</p><p class="lead" data-dones></p><button class="btn lime press" data-act="again">Done</button></div>
+<div class="scrim" data-act="sclose"></div>${soundSheet()}<div class="snack" role="status"></div>`;
+
+// ---------- state ----------
+const fresh = () => ({ step: 0, title: "", h: 7, m: 30, rmode: "once", dates: [TOMORROW], days: [], cm: 0, loc: "", rings: true, me: true, sound: "Radar Ping", popK: null });
+const el = $(".phone"), ch = $(".choice");
+let st = { el, ...fresh() };
+el.innerHTML = shell();
+
+function when() {
+  if (st.rmode === "rep") { const l = WEEK.filter((d) => st.days.includes(d)); return l.length === 7 ? "every day" : `every ${l.map((d) => DOW[d]).join(", ")}`; }
+  const p = [...st.dates].sort((a, b) => a - b);
+  return p.length === 1 ? dayName(p[0]) : p.map((k) => { const d = dOf(k); return `${MONS[d.getMonth()]} ${d.getDate()}`; }).join(", ");
+}
+function renderCal() {
+  const y = 2026 + Math.floor((11 + st.cm) / 12), mo = (11 + st.cm) % 12;
+  const lead = (new Date(y, mo, 1).getDay() + 6) % 7, n = new Date(y, mo + 1, 0).getDate();
+  $("[data-cml]", el).textContent = `${MONTHS[mo]} ${y}`;
+  $('[data-cm="-1"]', el).disabled = st.cm <= 0; $('[data-cm="1"]', el).disabled = st.cm >= 5;
+  $("[data-cg]", el).innerHTML = "<span></span>".repeat(lead) + [...Array(n)].map((_, i) => {
+    const k = y * 10000 + (mo + 1) * 100 + i + 1;
+    const c = [k === TODAY && "today", st.dates.includes(k) && "on", k === st.popK && "pop"].filter(Boolean).join(" ");
+    return `<button class="cc ${c}" data-date="${k}" ${k < TODAY ? "disabled" : ""} aria-label="${dayName(k)}" aria-pressed="${st.dates.includes(k)}"><b>${i + 1}</b></button>`;
+  }).join("");
+  st.popK = null;
+}
+function sync() {
+  $("[data-stepn]", el).textContent = `STEP ${st.step + 1} OF 3`;
+  $("[data-hero]", el).textContent = STEPS[st.step];
+  $$(".progress i", el).forEach((b, i) => b.classList.toggle("on", i <= st.step));
+  $(".track", el).style.setProperty("--s", st.step);
+  $(".foot", el).classList.toggle("first", st.step === 0);
+  $('[data-act="next"]', el).textContent = st.step === 2 ? "Set alarm" : "Next";
+  const pm = st.h >= 12 ? 1 : 0;
+  $(".dsw", el).classList.toggle("pm", !!pm); $$("[data-ap]", el).forEach((b) => { b.classList.toggle("on", +b.dataset.ap === pm); b.setAttribute("aria-pressed", +b.dataset.ap === pm); });
+  setSeg($('[data-seg="rmode"]', el), st.rmode === "rep" ? 1 : 0);
+  $$("[data-pn]", el).forEach((p) => p.classList.toggle("on", p.dataset.pn === st.rmode));
+  renderCal();
+  $$("[data-dow]", el).forEach((b) => { b.classList.toggle("on", st.days.includes(+b.dataset.dow)); b.setAttribute("aria-pressed", st.days.includes(+b.dataset.dow)); });
+  $$("[data-tg]", el).forEach((b) => { b.classList.toggle("on", !!st[b.dataset.tg]); b.setAttribute("aria-checked", !!st[b.dataset.tg]); });
+  $("[data-ringsub]", el).textContent = st.rings ? "Everyone's phone rings" : "Info only. Shows on the schedule, no sound";
+  $("[data-snd]", el).textContent = st.sound;
+}
+
+// wheels
+const W = {};
+const big = (s) => led(s, 6, 2.3);
+W.h = makeWheel($('[data-w="h"]', el), { n: 12, wrap: true, row: 60, curve: 8, side: -1, get: () => st.h % 12,
+  fmt: (v) => big(String(v || 12).padStart(2, "0")), label: (v) => `${v || 12} o'clock`, set: (v) => { st.h = v + (st.h >= 12 ? 12 : 0); sync(); } });
+W.m = makeWheel($('[data-w="m"]', el), { n: 60, wrap: true, row: 60, curve: 8, side: 1, get: () => st.m,
+  fmt: (v) => big(String(v).padStart(2, "0")), label: (v) => `${v} minutes`, set: (v) => { st.m = v; sync(); } });
+const apOpts = (row, d, g, curve) => ({ n: 2, wrap: false, row, curve, side: 1, get: () => (st.h >= 12 ? 1 : 0),
+  fmt: (v) => led(v ? "PM" : "AM", d, g), label: (v) => (v ? "PM" : "AM"), set: (v) => setAp(v) });
+W.apa = makeWheel($('[data-w="apa"]', el), apOpts(42, 4.4, 1.9, 0));
+W.apc = makeWheel($('[data-w="apc"]', el), apOpts(46, 3.6, 1.6, 6));
+function setAp(v) {
+  if ((st.h >= 12 ? 1 : 0) === v) return;
+  st.h = (st.h % 12) + (v ? 12 : 0); W.apa.set(v); W.apc.set(v); buzz(6); sync();
+}
+
+function openSound(st, on) {
+  $(".snd", st.el).classList.toggle("show", on);
+  $('.scrim[data-act="sclose"]', st.el).classList.toggle("show", on);
+  if (on) $$("[data-pick]", st.el).forEach((r) => r.classList.toggle("on", r.dataset.pick === st.sound));
+  else { stopAll(); if (st.rec?.state === "recording") st.rec.stop(); }
+}
+function mountFile(st) {
+  const el = st.el, input = $("[data-file]", el), audio = $("[data-faudio]", el), err = $("[data-ferr]", el);
+  input.addEventListener("change", () => {
+    const f = input.files[0]; if (!f) return;
+    err.textContent = ""; stopAll();
+    if (st.furl) URL.revokeObjectURL(st.furl);
+    st.furl = URL.createObjectURL(f); st.fname = f.name.replace(/\.[^.]+$/, "").slice(0, 28) || "Your sound";
+    audio.src = st.furl; $("[data-fname]", el).textContent = f.name; $("[data-fprev]", el).hidden = false;
+    loadWave($("[data-fwave]", el), f, audio, err);
+  });
+  audio.addEventListener("error", () => (err.textContent = "This file's sound can't play here. Try another file."));
+}
+async function toggleRec(st) {
+  const el = st.el, pane = $('[data-spn="rec"]', el), err = $("[data-rerr]", el), hint = $("[data-rhint]", el);
+  if (st.rec?.state === "recording") return st.rec.stop();
+  err.textContent = "";
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { err.textContent = "Recording isn't supported in this browser."; return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { err.textContent = "Microphone access was blocked. Allow it in your browser, then try again."; return; }
+  stopAll();
+  const c = ac(); c.resume();
+  const src = c.createMediaStreamSource(stream), an = c.createAnalyser(); an.fftSize = 512; src.connect(an);
+  const buf = new Uint8Array(an.fftSize), bars = $$("[data-meter] i", el), lv = Array(bars.length).fill(0), chunks = [];
+  const rec = new MediaRecorder(stream); st.rec = rec;
+  let raf = 0, last = 0; const t0 = performance.now();
+  const loop = (t) => {
+    an.getByteTimeDomainData(buf);
+    let s = 0; for (const v of buf) s += ((v - 128) / 128) ** 2;
+    if (t - last > 60) { last = t; lv.shift(); lv.push(Math.min(1, Math.sqrt(s / buf.length) * 4)); bars.forEach((b, i) => b.style.setProperty("--s", ((4 + lv[i] * 62) / 66).toFixed(3))); }
+    const sec = Math.floor((t - t0) / 1000); $("[data-rtime]", el).textContent = `0:${String(sec).padStart(2, "0")}`;
+    if (sec >= 30) rec.stop(); else raf = requestAnimationFrame(loop);
+  };
+  rec.ondataavailable = (e) => chunks.push(e.data);
+  rec.onstop = () => {
+    cancelAnimationFrame(raf); stream.getTracks().forEach((t) => t.stop()); src.disconnect();
+    pane.classList.remove("recon"); hint.textContent = "Tap to record again."; bars.forEach((b) => b.style.removeProperty("--s"));
+    const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" }), audio = $("[data-raudio]", el);
+    if (st.rurl) URL.revokeObjectURL(st.rurl);
+    st.rurl = URL.createObjectURL(blob); audio.src = st.rurl; $("[data-rprev]", el).hidden = false;
+    loadWave($("[data-rwave]", el), blob, audio, err);
+  };
+  rec.start(); pane.classList.add("recon"); hint.textContent = "Recording. Tap to stop."; $("[data-rprev]", el).hidden = true;
+  raf = requestAnimationFrame(loop);
+}
+
+function snack(msg) {
+  const s = $(".snack", el); s.textContent = msg; s.classList.add("show");
+  clearTimeout(st.timer); st.timer = setTimeout(() => s.classList.remove("show"), 2400);
+}
+function setErr(n, msg) {
+  $(`[data-err="${n}"]`, el).textContent = msg;
+  if (n === 1) { const r = $('[data-in="title"]', el).closest(".frow"); r.classList.toggle("bad", !!msg); if (msg && !RM) { r.classList.remove("shake"); void r.offsetWidth; r.classList.add("shake"); } }
+}
+
+// ---------- wire up ----------
+mountFile(st); sync();
+ch.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-apstyle]"); if (!t) return;
+  const i = ["A", "B", "C"].indexOf(t.dataset.apstyle);
+  setSeg($('[data-seg="apstyle"]', ch), i); el.className = "phone ap" + t.dataset.apstyle;
+  $("[data-apdesc]", ch).textContent = AP_DESC[t.dataset.apstyle];
+});
+$("[data-apdesc]", ch).textContent = AP_DESC.A;
+el.addEventListener("input", (e) => { const k = e.target.dataset.in; if (!k) return; st[k] = e.target.value; if (k === "title" && st.title.trim()) setErr(1, ""); });
+el.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-act],[data-tg],[data-st],[data-ap],[data-rmode],[data-date],[data-dow],[data-cm],[data-stab],[data-play],[data-pick]");
+  if (!t) return;
+  const d = t.dataset;
+  if (d.st) { const [k, n] = d.st.split(":"); return W[k].step(+n); }
+  if (d.ap) return setAp(+d.ap);
+  if (d.tg) { st[d.tg] = !st[d.tg]; return sync(); }
+  if (d.rmode) {
+    st.rmode = d.rmode;
+    if (d.rmode === "rep" && !st.days.length) st.days = [...new Set(st.dates.map((k) => dOf(k).getDay()))]; // carry the picked days over
+    setErr(2, ""); return sync();
+  }
+  if (d.date) { const k = +d.date; st.dates = st.dates.includes(k) ? st.dates.filter((x) => x !== k) : [...st.dates, k]; st.popK = k; setErr(2, ""); return sync(); }
+  if (d.dow) { const n = +d.dow; st.days = st.days.includes(n) ? st.days.filter((x) => x !== n) : [...st.days, n]; setErr(2, ""); return sync(); }
+  if (d.cm) { st.cm = Math.max(0, Math.min(5, st.cm + +d.cm)); return sync(); }
+  if (d.stab) { const i = ["built", "file", "rec"].indexOf(d.stab); setSeg($('[data-seg="stab"]', el), i); $$("[data-spn]", el).forEach((p) => p.classList.toggle("on", p.dataset.spn === d.stab)); stopAll(); return; }
+  if (d.play) return preview(+d.play, t);
+  if (d.pick) { st.sound = d.pick; $$("[data-pick]", el).forEach((r) => r.classList.toggle("on", r === t)); return sync(); }
+  switch (d.act) {
+    case "sound": return openSound(st, true);
+    case "sclose": return openSound(st, false);
+    case "usefile": st.sound = st.fname; sync(); openSound(st, false); return snack(`Sound set to “${st.fname}”`);
+    case "userec": st.sound = "Your voice memo"; sync(); openSound(st, false); return snack("Sound set to your voice memo");
+    case "rec": return toggleRec(st);
+    case "cancel": return snack("Closes the editor");
+    case "prev": if (st.step) st.step--; return sync();
+    case "next":
+      if (st.step === 0 && !st.title.trim()) return setErr(1, "Give the alarm a name");
+      if (st.step === 1 && !(st.rmode === "once" ? st.dates.length : st.days.length)) return setErr(2, st.rmode === "once" ? "Pick at least one date" : "Pick at least one day");
+      if (st.step < 2) { st.step++; return sync(); }
+      $("[data-dones]", el).textContent = `${st.title.trim()}, ${t12(st.h, st.m)}, ${when()}.`;
+      return $(".donev", el).classList.add("show");
+    case "again":
+      $(".donev", el).classList.remove("show");
+      Object.assign(st, fresh()); $$("[data-in]", el).forEach((i) => (i.value = ""));
+      W.h.set(st.h % 12); W.m.set(st.m); W.apa.set(0); W.apc.set(0); sync();
+      return snack("Back to the schedule");
+  }
+});
+</script>
+</body>
+</html>

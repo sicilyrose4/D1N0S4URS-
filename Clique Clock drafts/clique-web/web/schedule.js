@@ -16,6 +16,10 @@
     pencil: svg(`<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>`, 18, 2),
     pause: svg(`<path d="M9 6v12M15 6v12"/>`, 18, 2.2), play: svg(`<path d="M8 5.5v13l10-6.5z"/>`, 18, 2),
     trash: svg(`<path d="M4 7h16M10 7V4.5h4V7M6.5 7l1 13h9l1-13"/>`, 18, 2),
+    trashL: svg(`<path d="M4 7h16M10 7V4.5h4V7M6.5 7l1 13h9l1-13"/>`, 22, 2),
+    bellM: svg(`<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>`, 17, 2.2),
+    infoM: svg(`<path d="M8.5 6A6 6 0 0 1 18 11v4M6 10.5V16l-1.5 2H17M10 20.5a2 2 0 0 0 4 0M3 3l18 18"/>`, 17, 2.2),
+    ppl: svg(`<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M16 5.5a3 3 0 0 1 0 5.6M18 14.4c1.6.7 2.6 2.2 3 4.6"/>`, 13, 2),
   };
   const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -34,13 +38,15 @@
   const esc = (s) => CQ.esc(s);
   const alarms = () => CQ.st?.alarms || [];
   const mins = (a) => a.hour * 60 + a.minute;
-  const onDay = (s) => alarms().filter((a) => CQ.occursOn(a, s)).sort((a, b) => mins(a) - mins(b));
+  const repeats = (a) => (a.days || []).length > 0 || (a.dates || []).length > 1;
+  const hidden = (a, s) => (S.del?.a.id === a.id && (!S.del.one || S.del.s === s));
+  const onDay = (s) => alarms().filter((a) => !hidden(a, s) && CQ.occursOn(a, s)).sort((a, b) => mins(a) - mins(b));
   const find = (id) => alarms().find((a) => a.id === id);
   const time = (a) => CQ.fmtTime(a.hour, a.minute);
   const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
   // Everything the tab draws from. update() compares this and skips the render when nothing changed.
   const sigOf = () => JSON.stringify([CQ.team?.id, today(), CQ.canEdit(), (CQ.st?.members || []).length,
-    alarms().map((a) => [a.id, a.title, a.hour, a.minute, a.days, a.dates, a.paused, a.location, a.rings])]);
+    alarms().map((a) => [a.id, a.title, a.hour, a.minute, a.days, a.dates, a.paused, a.location, a.rings, a.sound, a.muted, a.removed]), S.del?.a.id, S.del?.s]);
 
   // Module state survives the tab being re-rendered (html + mount again).
   const S = { view: null, team: null, sel: null, wk: null, mo: null, sig: "", el: null, ov: null, menu: null, hist: {}, open: new Set() };
@@ -92,13 +98,23 @@
       ? `<button class="sc-first btn lime" data-act="add">${IC.plusL}Add your first alarm</button>`
       : `<p class="sc-empty">No alarms yet. When your team sets one, it shows up here.</p>`;
     const t = today(), groups = [];
-    for (let i = 0; i < 14; i++) { const s = add(S.sel, i), list = onDay(s); if (list.length) groups.push([s, list]); }
+    for (let i = 0; i < 14; i++) { const s = add(S.sel, i), list = onDay(s); if (list.length || S.del?.s === s) groups.push([s, list]); } // keep the day while its Undo row shows
     if (!groups.length) return `<p class="sc-empty">Nothing in the two weeks from ${dayName(S.sel)}.</p>`;
-    return groups.map(([s, list]) => { const d = pd(s);
-      return `<section class="sc-g${s < t ? " past" : ""}${s === t ? " today" : ""}"><button class="sc-gb press" data-day="${s}">
-        <span class="sc-gd"><b>${d.getDate()}</b><small>${s === t ? "TODAY" : DOW[d.getDay()].toUpperCase()}</small></span>
-        <span class="sc-items">${list.map((a) => `<span class="sc-li${mod(a, s)}"><span class="sc-lt">${time(a)}</span>
-          <span class="sc-ln"><span class="sc-lti">${esc(a.title)}</span>${a.location ? `<small>${IC.pin}<span>${esc(a.location)}</span></small>` : ""}</span>${tag(a, s, " sm")}</span>`).join("")}</span></button></section>`; }).join("");
+    const ed = CQ.canEdit(), tm = add(t, 1);
+    return groups.map(([s, list]) => { const d = pd(s), label = s === t ? "Today" : s === tm ? "Tomorrow" : ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getDay()];
+      const undo = S.del?.s === s ? `<div class="sc-undo" role="status"><span><b>“${esc(S.del.a.title)}” deleted</b>${S.del.one ? `<small>Just ${dayName(s)}. Other days stay.</small>` : ""}</span><button class="press" data-act="undo">Undo</button></div>` : "";
+      return `<section class="sc-g${s < t ? " past" : ""}${s === t ? " today" : ""}"><button class="sc-dh press" data-day="${s}"><b>${label}</b>${MON[d.getMonth()]} ${d.getDate()}</button>
+        ${undo}${list.map((a) => xcard(a, s, ed && s >= t)).join("")}</section>`; }).join("");
+  }
+  // A list card: big time over the alarm's sound colours. Editors: tap edits, hold for the menu, swipe left deletes.
+  function xcard(a, s, ed) {
+    const [hm, ap] = time(a).split(" "), paused = CQ.isPaused(a, s), g = (a.rings && window.CQSounds?.grad(a.sound)) || "linear-gradient(90deg, #333, #222)";
+    const ring = members().filter((m) => !((m.ids || []).length && m.ids.every((id) => (a.muted || []).includes(id)))).length;
+    const sub = [a.location ? `<span>${IC.pin}<span>${esc(a.location)}</span></span>` : "", a.rings && members().length ? `<span>${IC.ppl}${ring}</span>` : "", paused ? `<span>${skip() ? "Skipped" : "Paused"}</span>` : ""].join("");
+    const label = `${esc(a.title)}, ${time(a)}${paused ? (skip() ? ", skipped" : ", paused") : a.rings ? "" : `, ${esc(CQ.infoWord())}`}`;
+    return `<div class="sc-xc${mod(a, s)}" style="--g:${g}"${ed ? ` data-xc="${a.id}" data-s="${s}"` : ""}><button class="sc-xin press" ${ed ? `data-id="${a.id}" aria-describedby="sc-lhint"` : `data-day="${s}"`} aria-label="${label}">
+      <span class="sc-xt display">${hm}<small>${ap}</small></span><span class="sc-xm"><span class="sc-xn">${esc(a.title)}</span>${sub ? `<span class="sc-xs">${sub}</span>` : ""}</span>
+      <span class="sc-chip" aria-hidden="true">${a.rings ? IC.bellM : IC.infoM}</span></button></div>`;
   }
 
   // ---------- render the tab ----------
@@ -107,7 +123,7 @@
     if (!cal || !ag) return;
     const top = ag.scrollTop;
     cal.innerHTML = calHTML(dir);
-    ag.innerHTML = agendaHTML(); ag.scrollTop = top;
+    ag.innerHTML = agendaHTML() + (CQ.canEdit() && alarms().length ? `<p class="sc-lhint" id="sc-lhint">Tap to edit. Hold for more. Swipe left to delete.</p>` : ""); ag.scrollTop = top;
     const seg = el.querySelector(".sc-seg"); seg.dataset.i = S.view === "month" ? 1 : 0;
     seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === S.view)));
   }
@@ -141,7 +157,7 @@
     cal.addEventListener("pointercancel", () => (sw = null));
     el.addEventListener("click", (e) => {
       if (S.swiped) return;
-      const t = e.target.closest("[data-day],[data-act],[data-view]"); if (!t) return;
+      const t = e.target.closest("[data-day],[data-act],[data-view],[data-id]"); if (!t) return;
       const d = t.dataset;
       if (d.view) return setView(d.view);
       if (d.day) return pick(d.day, e);
@@ -149,7 +165,67 @@
       if (d.act === "next") return shift(1);
       if (d.act === "today") { S.sel = today(); S.wk = monday(S.sel); S.mo = first(S.sel); return render(S.el); }
       if (d.act === "add") return openEditor(null, today());
+      if (d.act === "undo") return undoDel();
+      if (d.id) { if (S.lheld || S.lswiped) return; const a = find(d.id), c = t.closest("[data-s]"); if (a) openEditor(a, c?.dataset.s); }
     });
+    wireList(el);
+  }
+
+  // ---------- list cards: hold for the menu, swipe left to delete (style 3: slides away, Undo row for a moment) ----------
+  function wireList(el) {
+    const ag = el.querySelector(".sc-ag"); let g = null;
+    el.addEventListener("contextmenu", (e) => { const c = e.target.closest(".sc-ag [data-xc]"); if (c) { e.preventDefault(); openMenu(c.querySelector("[data-id]"), c.dataset.s); } });
+    ag.addEventListener("pointerdown", (e) => {
+      if (e.button || S.menu) return;
+      const c = e.target.closest("[data-xc]"); if (!c) return;
+      g = { c, inn: c.querySelector(".sc-xin"), x: e.clientX, y: e.clientY, lx: e.clientX, lt: e.timeStamp, v: 0, dx: 0, id: e.pointerId, on: false,
+        t: setTimeout(() => { if (g && !g.on) { const r = g.c; g = null; S.lheld = true; openMenu(r.querySelector("[data-id]"), r.dataset.s); } }, 350) };
+    });
+    ag.addEventListener("pointermove", (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      const dx = e.clientX - g.x, dy = e.clientY - g.y;
+      if (!g.on) {
+        if (Math.hypot(dx, dy) > 8) clearTimeout(g.t);
+        if (dx < -10 && Math.abs(dx) > Math.abs(dy) * 1.4) { g.on = true; try { g.c.setPointerCapture(e.pointerId); } catch {} g.inn.style.transition = "none"; g.c.classList.add("swiping"); }
+        else if (Math.abs(dy) > 10 || dx > 10) { g = null; }
+        return;
+      }
+      g.v = (e.clientX - g.lx) / Math.max(1, e.timeStamp - g.lt); g.lx = e.clientX; g.lt = e.timeStamp;
+      g.dx = dx < 0 ? dx : dx / 4;
+      g.inn.style.transform = `translateX(${g.dx}px)`;
+      g.c.classList.toggle("hot", -g.dx > g.c.offsetWidth * 0.35);
+    });
+    const end = (e) => {
+      if (S.lheld) setTimeout(() => (S.lheld = false)); // swallow the click that ends a long press
+      if (!g || e.pointerId !== g.id) return;
+      clearTimeout(g.t); const s = g; g = null; if (!s.on) return;
+      S.lswiped = true; setTimeout(() => (S.lswiped = false));
+      const w = s.c.offsetWidth;
+      if (-s.dx > w * 0.35 || (s.v < -0.6 && s.dx < -30)) swipeDel(s.c, s.inn, s.dx);
+      else { s.inn.style.transition = "transform .45s var(--spring)"; s.inn.style.transform = ""; s.c.classList.remove("swiping", "hot"); }
+    };
+    ag.addEventListener("pointerup", end); ag.addEventListener("pointercancel", end);
+  }
+  async function swipeDel(c, inn, dx) {
+    const a = find(c.dataset.xc), s = c.dataset.s; if (!a) return;
+    CQ.haptic?.();
+    if (S.del) sendDel(); // one pending delete at a time: the earlier one goes now
+    const w = c.offsetWidth;
+    await inn.animate([{ transform: `translateX(${dx}px)` }, { transform: `translateX(${-w - 30}px)` }], { duration: CQ.RM ? 0 : 200, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }).finished.catch(() => {});
+    S.del = { a, s, team: CQ.team.id, one: repeats(a), t: setTimeout(sendDel, 4000) }; // repeating: only this day goes
+    S.sig = sigOf(); render(S.el);
+  }
+  async function sendDel() {
+    const d = S.del; if (!d) return; clearTimeout(d.t); S.del = null;
+    try { await (d.one ? CQ.rpc("cc_remove_day", { p_team: d.team, p_alarm: d.a.id, p_day: d.s, p_removed: true }) : CQ.rpc("cc_delete_alarm", { p_team: d.team, p_alarm: d.a.id })); await CQ.refresh(); } // d.team: the team it was swiped on, even after a switch
+    catch (err) { CQ.toast(plain(err)); }
+    if (S.el?.isConnected) { S.sig = ""; update(S.el); }
+  }
+  // leaving the app (home screen, lock, app switch) sends a pending delete now, so it is never lost
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && S.del) sendDel(); });
+  function undoDel() {
+    const d = S.del; if (!d) return; clearTimeout(d.t); S.del = null; CQ.haptic?.();
+    S.sig = sigOf(); render(S.el);
   }
 
   function update(el) {
@@ -311,28 +387,33 @@
   }
 
   // ---------- hold menu: the alarm lifts, the card blurs, a menu grows from it ----------
-  function openMenu(r) {
-    const a = find(r.dataset.id), o = S.ov; if (!a || !o || S.menu) return;
-    S.held = true; CQ.haptic?.();
-    const or = o.el.getBoundingClientRect(), rr = r.getBoundingClientRect(), paused = CQ.isPaused(a, o.s);
-    const blur = document.createElement("div"); blur.className = "sc-blur"; blur.dataset.act = "menuclose";
-    const lift = r.cloneNode(true); lift.classList.add("sc-lift"); lift.removeAttribute("data-id"); lift.setAttribute("aria-hidden", "true"); lift.tabIndex = -1;
+  function openMenu(r, day) {
+    const a = find(r?.dataset.id), o = S.ov, host = o ? o.el : S.el?.closest(".screen") || S.el, s = o ? o.s : day; if (!a || !host || S.menu) return;
+    if (o) S.held = true; CQ.haptic?.();
+    const src = o ? r : r.closest(".sc-xc") || r; // the list lifts the whole card
+    const or = host.getBoundingClientRect(), rr = src.getBoundingClientRect(), paused = CQ.isPaused(a, s);
+    const blur = document.createElement("div"); blur.className = o ? "sc-blur" : "sc-blur inl"; blur.dataset.act = "menuclose";
+    const lift = src.cloneNode(true); lift.classList.add("sc-lift"); lift.removeAttribute("data-id"); lift.removeAttribute("data-xc"); lift.querySelectorAll("[data-id]").forEach((n) => n.removeAttribute("data-id")); lift.setAttribute("aria-hidden", "true"); lift.tabIndex = -1;
     Object.assign(lift.style, { top: rr.top - or.top + "px", left: rr.left - or.left + "px", width: rr.width + "px" });
     const m = document.createElement("div"); m.className = "sc-menu"; m.setAttribute("role", "menu"); m.setAttribute("aria-label", a.title);
     m.innerHTML = `<button role="menuitem" data-m="edit">Edit${IC.pencil}</button>
       <button role="menuitem" data-m="pause">${paused ? `${skip() ? "Don't skip" : "Resume this day"}${IC.play}` : `${skip() ? "Skip this day" : "Pause this day"}${IC.pause}`}</button>
       <button role="menuitem" class="red" data-m="delete">Delete${IC.trash}</button>`;
-    o.el.append(blur, lift, m);
+    if (!o) { lift.classList.add("inl"); m.classList.add("inl");
+      const on = (e) => { const t = e.target.closest("[data-m],[data-act]"); if (!t) return; e.stopPropagation(); t.dataset.m ? menuAct(t.dataset.m) : closeMenu(true); };
+      blur.addEventListener("click", on); m.addEventListener("click", on);
+      m.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); closeMenu(true); } }); }
+    host.append(blur, lift, m);
     const below = rr.bottom - or.top + 10, up = below + m.offsetHeight > or.height - 20;
     if (up) m.classList.add("up");
     Object.assign(m.style, { left: rr.left - or.left + "px", top: (up ? rr.top - or.top - m.offsetHeight - 10 : below) + "px" });
-    r.style.visibility = "hidden";
-    S.menu = { r, a, s: o.s, nodes: [blur, lift, m] };
+    src.style.visibility = "hidden";
+    S.menu = { r, src, a, s, nodes: [blur, lift, m] };
     m.querySelector("button").focus({ preventScroll: true });
   }
   function closeMenu(refocus) {
     const mn = S.menu; if (!mn) return; S.menu = null;
-    mn.nodes.forEach((n) => n.remove()); mn.r.style.visibility = "";
+    mn.nodes.forEach((n) => n.remove()); mn.src.style.visibility = "";
     if (S.dirty) fillOv(); else if (refocus) mn.r.focus({ preventScroll: true });
   }
 
@@ -345,12 +426,13 @@
         await CQ.rpc("cc_pause_alarm", { p_team: CQ.team.id, p_alarm: a.id, p_day: s, p_paused: p });
         CQ.toast(p ? (skip() ? `Skipping ${dayName(s)}` : `Paused for ${dayName(s)}`) : skip() ? "Not skipping" : "Resumed");
       } else {
-        const rep = (a.days || []).length || (a.dates || []).length > 1;
-        const ok = await CQ.confirmSheet({ title: `Delete “${a.title}”?`, destructive: true, action: "Delete alarm",
-          message: rep ? "It's removed from every day, for everyone on the team. To skip just this day, pause it instead." : "It's removed for everyone on the team." });
+        const one = repeats(a);
+        const ok = await CQ.confirmSheet({ title: one ? `Delete “${a.title}” on ${dayName(s)}?` : `Delete “${a.title}”?`, destructive: true, action: one ? "Delete this day" : "Delete alarm",
+          message: one ? "Only this day is removed, for everyone on the team. The other days stay." : "It's removed for everyone on the team." });
         if (!ok) return;
-        await CQ.rpc("cc_delete_alarm", { p_team: CQ.team.id, p_alarm: a.id });
-        CQ.toast("Alarm deleted");
+        if (one) await CQ.rpc("cc_remove_day", { p_team: CQ.team.id, p_alarm: a.id, p_day: s, p_removed: true });
+        else await CQ.rpc("cc_delete_alarm", { p_team: CQ.team.id, p_alarm: a.id });
+        CQ.toast(one ? `Deleted for ${dayName(s)}` : "Alarm deleted");
       }
       await CQ.refresh();
       if (S.el?.isConnected) update(S.el);

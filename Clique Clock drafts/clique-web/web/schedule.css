@@ -112,7 +112,7 @@
 .sc-wr.out .n, .sc-wr.out .t { color: var(--muted); }
 
 /* Hold menu: the card blurs, the alarm lifts, the menu grows from it */
-.sc-blur { position: absolute; inset: 0; z-index: 2; background: rgba(0,0,0,.35); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); animation: scFade .25s var(--sc-out) both; }
+.sc-blur { position: absolute; inset: 0; z-index: 2; background: rgba(0,0,0,.35); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: scFade .25s var(--sc-out) both; }
 @keyframes scFade { from { opacity: 0; } }
 .sc-lift { position: absolute; z-index: 3; margin: 0; background: rgba(46,46,46,.98); box-shadow: 0 24px 60px rgba(0,0,0,.55); pointer-events: none; animation: scLift .4s var(--pop) both; }
 @keyframes scLift { from { transform: scale(.97); } to { transform: scale(1.03); } }
@@ -143,3 +143,46 @@
 .sc-pen { position: absolute; right: 12px; top: 50%; width: 36px; height: 36px; margin-top: -18px; border-radius: 18px; display: grid; place-items: center;
   background: var(--surface-2, #232323); color: #fff; transition: transform .3s var(--spring); }
 .sc-edit:active .sc-pen { transform: scale(.92); transition-duration: .08s; }
+
+/* r10 list: day headings, then one card per alarm in its sound's colours (style B "sound color") */
+.sc-dh { display: flex; align-items: baseline; gap: 8px; width: 100%; min-height: 44px; margin: 10px 0 2px; padding: 0 4px; font-family: var(--display); font-size: 12px; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--sub); text-align: left; }
+.sc-dh b { font-size: 16px; letter-spacing: -.01em; text-transform: none; color: #fff; }
+.sc-g.today .sc-dh b { color: var(--lime); }
+.sc-g.past .sc-dh b { color: var(--muted); }
+.sc-xc { position: relative; margin-bottom: 10px; border-radius: 20px; overflow: hidden; isolation: isolate; touch-action: pan-y; background: #3a1414; }
+.sc-xin { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 84px; padding: 14px 16px; border-radius: inherit; text-align: left; color: #fff;
+  background: linear-gradient(90deg, rgba(10,10,10,.82) 0%, rgba(10,10,10,.55) 55%, rgba(10,10,10,.1) 100%), var(--g); }
+.sc-xin::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit; background: var(--grain); background-size: var(--grain-size, 128px); mix-blend-mode: soft-light; opacity: .5; }
+.sc-xin > * { position: relative; z-index: 1; }
+.sc-xt { min-width: 112px; font-size: 40px; font-weight: 800; line-height: .9; letter-spacing: -.03em; text-shadow: 0 2px 14px rgba(0,0,0,.4); }
+.sc-xt small { margin-left: 3px; font-size: .38em; letter-spacing: 0; color: var(--lime); }
+.sc-xm { flex: 1; min-width: 0; }
+.sc-xn { display: block; font-size: 15.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-xs { display: flex; gap: 10px; margin-top: 3px; overflow: hidden; font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,.75); }
+.sc-xs > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; min-width: 0; }
+.sc-xs > span > span { overflow: hidden; text-overflow: ellipsis; }
+.sc-xs svg { flex: none; }
+.sc-chip { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.18); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.sc-xc.info .sc-chip, .sc-xc.paused .sc-chip { color: var(--muted); }
+.sc-xc.paused .sc-xin { filter: saturate(.35); }
+.sc-xc.paused .sc-xn { text-decoration: line-through; }
+.sc-g.past .sc-xin { filter: saturate(.25) brightness(.8); }
+/* swipe left: red shows behind with a trash that goes hot past the line */
+.sc-xc::before { content: ""; position: absolute; right: 24px; top: 50%; width: 46px; height: 46px; margin-top: -23px; border-radius: 50%; z-index: -1; opacity: 0;
+  background: rgba(255,69,58,.35) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 7V4.5h4V7M6.5 7l1 13h9l1-13'/%3E%3C/svg%3E") center no-repeat;
+  transition: background-color .15s, transform .2s cubic-bezier(.3,1.6,.5,1); }
+.sc-xc.swiping::before { opacity: 1; }
+.sc-xc.hot { background: #ff453a; }
+.sc-xc.hot::before { background-color: rgba(0,0,0,.18); transform: scale(1.15); }
+.sc-undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; margin-bottom: 10px; padding: 0 8px 0 18px; border-radius: 16px;
+  background: #2a1515; color: #ffb4ae; font-weight: 700; font-size: 14.5px; animation: rowIn .3s var(--spring) both; }
+.sc-undo span { display: grid; min-width: 0; }
+.sc-undo b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-undo small { font-size: 12.5px; font-weight: 600; opacity: .75; }
+.sc-undo button { min-height: 44px; padding: 0 12px; color: #fff; font-weight: 800; }
+.sc-lhint { padding: 8px 4px 0; font-size: 12.5px; color: var(--muted); text-align: center; }
+/* hold menu from the list covers the whole screen */
+.sc-blur.inl { z-index: 30; }
+.sc-lift.inl { position: absolute; z-index: 31; border-radius: 20px; overflow: hidden; background: transparent; }
+.sc-menu.inl { z-index: 31; }

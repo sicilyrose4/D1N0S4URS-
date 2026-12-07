@@ -30,6 +30,25 @@
     const u = String(url);
     if (!/supabase\.co/.test(u)) return real(url, o);
     const fn = u.split("/").pop();
+    // r10: remember edits in this tab, so the preview shows them (sound colour, Silent, deletes, removed days)
+    let b = {}; try { b = JSON.parse(o?.body || "{}"); } catch {}
+    const ok = (v) => new Response(v === undefined ? "" : JSON.stringify(v), { status: 200 });
+    const lk = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+    const nextOf = (a) => { for (let d = 0; d < 400; d++) { const x = new Date(today); x.setDate(x.getDate() + d); x.setHours(a.hour, a.minute, 0, 0); const k = lk(x);
+      if (x > new Date() && ((a.dates || []).includes(k) || (a.days || []).includes(x.getDay())) && !(a.paused || []).includes(k)) return x.toISOString(); } return null; };
+    const al = alarms.find((a) => a.id === b.p_alarm);
+    if (fn === "cc_save_alarm") {
+      const a = al || { id: "a" + Date.now(), last: null, muted: [], paused: [], removed: [] }; if (!al) alarms.push(a);
+      Object.assign(a, { title: b.p_title, hour: b.p_hour, minute: b.p_minute, days: b.p_days ?? a.days ?? [], dates: b.p_dates ?? a.dates ?? [],
+        location: b.p_location ?? a.location ?? "", rings: b.p_rings ?? a.rings ?? true, sound: b.p_sound ?? a.sound ?? "default:bell" });
+      a.next = nextOf(a); return ok(a.id);
+    }
+    if (fn === "cc_delete_alarm") { if (al) alarms.splice(alarms.indexOf(al), 1); return ok(); }
+    if ((fn === "cc_pause_alarm" || fn === "cc_remove_day") && al) {
+      const on = fn === "cc_pause_alarm" ? b.p_paused : b.p_removed, set = (k) => { a2 = new Set(al[k] || []); on ? a2.add(b.p_day) : a2.delete(b.p_day); al[k] = [...a2]; }; let a2;
+      set("paused"); if (fn === "cc_remove_day") set("removed");
+      al.next = nextOf(al); return ok();
+    }
     const body = fn === "cc_my_teams" ? [team] : fn === "cc_team_state" ? { now: new Date().toISOString(), me: { role: "owner" }, members, alarms } : null;
     return new Response(body ? JSON.stringify(body) : "", { status: 200 });
   };

@@ -49,9 +49,33 @@ const SYNTH = [
   ["airhorn", "Hype", "Air Horn", "Three loud blasts", (c, t, o) => [0, 0.3, 0.6].forEach((s, i) => { const f = i === 2 ? 440 : 466, d = i === 2 ? 0.7 : 0.22; tone(c, o, t + s, f, d, "square", 0.08); tone(c, o, t + s, f * 1.5, d, "square", 0.04); })],
   ["chimes", "Chill", "Wind Chimes", "Soft and airy", (c, t, o) => [1568, 1760, 2093, 1319, 1760, 2349, 1568].forEach((f, i) => tone(c, o, t + i * 0.24, f, 1.2, "sine", 0.1))],
   ["sunrise", "Chill", "Sunrise", "A slow rising glow", (c, t, o) => [262, 330, 392, 523, 659, 784].forEach((f, i) => tone(c, o, t + i * 0.3, f, 0.9, "triangle", 0.15))],
+  // r10: 8 more (Dec 7)
+  ["rooster", "Classic", "Rooster", "Cock-a-doodle-doo", (c, t, o) => [0, 1.45].forEach((s) => [[520, 900, 0.12], [900, 1150, 0.16], [1150, 1020, 0.2], [1050, 560, 0.55]].reduce((at, [a, b, d]) => (sweep(c, o, t + s + at, a, b, d, "sawtooth", 0.3), at + d + 0.02), 0))],
+  ["drumline", "Hype", "Drumline", "Snare roll and big hits", (c, t, o) => { "x.xxx.x.x.xxx.xx".split("").forEach((k, i) => k === "x" && noise(c, o, t + i * 0.11, 0.09, i % 4 ? 0.25 : 0.45, 1400)); [1.9, 2.25, 2.6].forEach((s) => { sweep(c, o, t + s, 150, 60, 0.35, "sine", 0.6); noise(c, o, t + s, 0.15, 0.4, 900); }); }],
+  ["whistle", "Hype", "Whistle", "Two short, one long", (c, t, o) => [[0, 0.14], [0.24, 0.14], [0.5, 0.7], [1.6, 0.14], [1.84, 0.14], [2.1, 0.7]].forEach(([s, d]) => { sweep(c, o, t + s, 2850, 3050, d, "sine", 0.32); noise(c, o, t + s, d, 0.03, 4000); })],
+  ["gong", "Chill", "Gong", "One deep, long ring", (c, t, o) => { [[98, 0.3], [196 * 1.19, 0.14], [294 * 1.5, 0.07], [523, 0.04], [741, 0.025]].forEach(([f, v]) => tone(c, o, t, f, 2.9, "sine", v)); noise(c, o, t, 0.4, 0.12, 300); }],
+  ["trumpet", "Hype", "Trumpet", "A wake-up fanfare", (c, t, o) => [[392, 0, 0.13], [392, 0.16, 0.13], [392, 0.32, 0.13], [523, 0.48, 0.45], [392, 1.05, 0.13], [523, 1.21, 0.13], [659, 1.37, 0.9]].forEach(([f, s, d]) => { tone(c, o, t + s, f, d, "sawtooth", 0.28); tone(c, o, t + s, f * 2, d, "square", 0.07); })],
+  ["coach", "Hype", "Coach Call", "Bullhorn blasts", (c, t, o) => [0, 1.5].forEach((s) => [[0, 0.18], [0.3, 0.18], [0.6, 0.55]].forEach(([a, d]) => { tone(c, o, t + s + a, 320, d, "square", 0.25); tone(c, o, t + s + a, 640, d, "sawtooth", 0.1); }))],
+  ["lofi", "Chill", "Lo-fi", "Soft keys, slow start", (c, t, o) => { [262, 330, 392, 494, 392, 330, 294, 440].forEach((f, i) => { tone(c, o, t + i * 0.34, f, 1.3, "triangle", 0.18); tone(c, o, t + i * 0.34, f * 1.003, 1.3, "sine", 0.1); }); noise(c, o, t, 2.9, 0.012, 2500); }],
+  ["birds", "Chill", "Birdsong", "Morning chirps", (c, t, o) => [0, 1.4].forEach((s) => { [0, 0.11, 0.22].forEach((a) => sweep(c, o, t + s + a, 2500, 4300, 0.08, "sine", 0.32)); [0.55, 0.75].forEach((a) => sweep(c, o, t + s + a, 3900, 2600, 0.13, "sine", 0.3)); })],
 ];
+function sweep(c, out, t, f1, f2, d, type, v) {
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.05);
+}
+function noise(c, out, t, d, v, hp) {
+  const n = Math.ceil(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0);
+  for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1;
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = b; f.type = "highpass"; f.frequency.value = hp;
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  s.connect(f); f.connect(g); g.connect(out); s.start(t);
+}
+const GENRES = ["Classic", "Hype", "Chill"];
 const LIST = [{ ref: "default:bell", name: "Classic Bell", genre: "Classic", sub: "The original Clique ring" },
-  ...SYNTH.map(([id, genre, name, sub]) => ({ ref: `default:${id}`, name, genre, sub }))];
+  ...SYNTH.map(([id, genre, name, sub]) => ({ ref: `default:${id}`, name, genre, sub }))].sort((a, b) => GENRES.indexOf(a.genre) - GENRES.indexOf(b.genre)); // stable: grouped for the list sheet
 
 // 16-bit mono PCM WAV
 function wav(data, sr) {
@@ -119,6 +143,8 @@ const CQSounds = {
     return urls.get(ref);
   },
   preview, stop,
+  // a sound's tile gradient (schedule cards); null for Your own sounds
+  grad(ref) { const k = String(ref || "").split(":")[1]; return String(ref).startsWith("custom:") ? null : (TILES[k] || TILES.bell)[2]; },
 };
 
 // ---------- custom player: TikTok-style trim ----------
@@ -304,7 +330,7 @@ function makeWheel(host, o) {
       const idx = base + i - half, d = idx - w.pos, ad = Math.abs(d), v = ((idx % o.n) + o.n) % o.n;
       if (ad > vis) { node.style.opacity = 0; node.dataset.v = ""; return; }
       if (node.dataset.v !== String(v)) { node.dataset.v = v; node.innerHTML = o.fmt(v); }
-      node.style.transform = `translate(-50%,-50%) translate(${o.side * o.curve * d * d}px, ${-d * o.row}px) scale(${Math.max(minS, 1 - shrink * ad)})`;
+      node.style.transform = `translate(-50%,-50%) translate(${o.side * o.curve * d * d}px, ${d * o.row}px) scale(${Math.max(minS, 1 - shrink * ad)})`;
       node.style.opacity = Math.max(minO, 1 - fade * ad);
       node.classList.toggle("c", ad < 0.5);
     });
@@ -331,18 +357,22 @@ function makeWheel(host, o) {
   host.addEventListener("pointermove", (e) => {
     if (!g || g.id !== e.pointerId) return;
     const dy = e.clientY - g.y; if (Math.abs(dy) > 5) g.moved = true;
-    g.v = (e.clientY - g.ly) / Math.max(1, e.timeStamp - g.lt); g.ly = e.clientY; g.lt = e.timeStamp;
-    w.pos = rub(g.p + dy / o.row); w.draw(); tick();
+    (g.s ||= []).push([e.timeStamp, e.clientY]); while (g.s.length > 2 && e.timeStamp - g.s[0][0] > 80) g.s.shift(); g.v = (e.clientY - g.s[0][1]) / Math.max(1, e.timeStamp - g.s[0][0]);
+    w.pos = rub(g.p - dy / o.row); w.draw(); tick();
   });
   const end = (e) => {
     if (!g || g.id !== e.pointerId) return; const G = g; g = null;
-    if (!G.moved) { const r = host.getBoundingClientRect(); return w.to(Math.round(w.pos - (e.clientY - (r.top + r.height / 2)) / o.row)); }
-    w.to(Math.round(w.pos + G.v * 6));
+    if (!G.moved) { const r = host.getBoundingClientRect(); return w.to(Math.round(w.pos + (e.clientY - (r.top + r.height / 2)) / o.row)); }
+    // fling speed from the last 80 ms before the finger lifted; a pause before lifting means no glide. Capped so jitter can't spin it.
+    const rec = (G.s || []).filter(([t]) => e.timeStamp - t <= 80), span = rec.length ? e.timeStamp - rec[0][0] : 0;
+    const v = span >= 16 ? clamp((e.clientY - rec[0][1]) / span, -4, 4) : 0;
+    if (!v) return w.to(Math.round(w.pos));
+    { let vp = -v / o.row, t0 = performance.now(); const gl = (t) => { const dt = clamp(t - t0, 0, 32); t0 = t; w.pos += vp * dt; vp *= Math.pow(0.997, dt); w.draw(); tick(); if (Math.abs(vp) < 0.004) return w.to(Math.round(w.pos)); w.raf = requestAnimationFrame(gl); }; w.raf = requestAnimationFrame(gl); }
   };
   host.addEventListener("pointerup", end); host.addEventListener("pointercancel", end);
   host.addEventListener("wheel", (e) => {
     e.preventDefault(); cancelAnimationFrame(w.raf);
-    w.pos -= e.deltaY / o.row / 2; w.draw(); tick();
+    w.pos += e.deltaY / o.row / 2; w.draw(); tick();
     clearTimeout(w.wt); w.wt = setTimeout(() => w.to(Math.round(w.pos)), 120);
   }, { passive: false });
   host.addEventListener("keydown", (e) => {
@@ -358,9 +388,9 @@ function makeWheel(host, o) {
 const seg = (name, opts, label) => `<div class="seg" role="radiogroup" aria-label="${label}" data-seg="${name}" style="--n:${opts.length}"><i></i>${opts.map(([v, l]) => `<button role="radio" data-${name}="${v}">${l}</button>`).join("")}</div>`;
 const setSeg = (el, v) => { const bs = $$("button", el), i = Math.max(0, bs.findIndex((b) => Object.values(b.dataset)[0] === v)); el.style.setProperty("--i", i); bs.forEach((b, j) => { b.classList.toggle("on", j === i); b.setAttribute("aria-checked", j === i); }); };
 const tg = (k, label) => `<button class="tg" role="switch" data-tg="${k}" aria-label="${label}"></button>`;
-const wcol = (k, label, max) => `<div class="wcol"><button class="chv" data-st="${k}:1" aria-label="${label} up">${IC.up}</button>
+const wcol = (k, label, max) => `<div class="wcol"><button class="chv" data-st="${k}:-1" aria-label="${label}, previous">${IC.up}</button>
   <div class="lw" data-w="${k}" role="spinbutton" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}"></div>
-  <button class="chv" data-st="${k}:-1" aria-label="${label} down">${IC.down}</button></div>`;
+  <button class="chv" data-st="${k}:1" aria-label="${label}, next">${IC.down}</button></div>`;
 // Round 6 sound tiles (approved Dec 6, options/ut6.js). [name, icon, tile gradient, tile blur, backdrop mesh: base + 4 orbs [color, x%, y%, size%]]
 // Orb 1 is moved onto the tapped tile, so the colour flows out from it.
 const ti = (d) => svg(d, 30, 1.9);
@@ -381,13 +411,43 @@ const TILES = {
     ["#2b2460", ["#a8ffe0", 0, 0, 60], ["#c3a6ff", 75, 40, 70], ["#6a5acd", 30, 95, 75], ["#e8fff6", 90, 90, 40]]],
   sunrise: ["Sunrise", ti('<path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 6v3M5 10.5l1.8 1.5M19 10.5 17.2 12M8.5 21h7"/>'), "radial-gradient(95% 72% at 50% 112%, #ffe6a8 0%, #ffb88c 24%, #de6262 52%, #2c1240 100%)", 3,
     ["#2c1240", ["#ffb88c", 0, 0, 55], ["#de6262", 50, 85, 80], ["#ffe6a8", 50, 105, 50], ["#7a2f6a", 90, 20, 55]]],
+  rooster: ["Rooster", ti('<path d="M8 20h7M10 20l.6-3.2M13.6 20l-.6-3.2"/><path d="M7 12.5C7 9 9 7 11.5 7c.4-1.6 2.4-2.2 3.2-.8.9-.8 2.5-.2 2.2 1.2l2.1 1.1-2 1c.5 4.2-1.9 7-5.7 7H10c-2 0-3-1.6-3-4z"/><circle cx="15" cy="9.3" r=".7" fill="currentColor" stroke="none"/>'), "radial-gradient(60% 50% at 20% 10%, #ffd166, transparent 70%), linear-gradient(140deg, #ff8c42 0%, #e63946 48%, #5c0a1f 100%)", 3,
+    ["#5c0a1f", ["#ff8c42", 0, 0, 58], ["#e63946", 75, 35, 70], ["#ffd166", 15, 90, 50], ["#9b1d3a", 85, 95, 70]], "bob"],
+  drumline: ["Drumline", ti('<ellipse cx="12" cy="13" rx="7" ry="2.6"/><path d="M5 13v4.4c0 1.5 3.1 2.6 7 2.6s7-1.1 7-2.6V13"/><path class="stk l" d="M7.5 4.5 11 11"/><path class="stk r" d="M16.5 4.5 13 11"/>'), "conic-gradient(from 200deg at 60% 60%, #ff4d6d, #3a0ca3 40%, #4361ee 65%, #ff4d6d)", 10,
+    ["#1a0a4a", ["#ff4d6d", 0, 0, 58], ["#4361ee", 78, 40, 72], ["#3a0ca3", 25, 95, 75], ["#ff8fa3", 90, 90, 40]], "drum"],
+  whistle: ["Whistle", ti('<path d="M3.5 13.5a5 5 0 1 0 10 0h6.5V9.5H8.5a5 5 0 0 0-5 4z"/><circle cx="8.5" cy="13.5" r="1.6"/><path class="puff" d="M20 6.5l1.8-1.8M21.5 9.5h1.5"/>'), "linear-gradient(165deg, #e9fff9 0%, #8ee3ef 30%, #1d7f9e 70%, #072f3d 100%)", 4,
+    ["#072f3d", ["#8ee3ef", 0, 0, 60], ["#1d7f9e", 70, 45, 75], ["#e9fff9", 90, 15, 40], ["#0d5a73", 20, 95, 70]], "shake"],
+  gong: ["Gong", ti('<path d="M4 3.5h16M7.5 3.5v3M16.5 3.5v3"/><g class="g"><circle cx="12" cy="13.5" r="6.3"/><circle cx="12" cy="13.5" r="2.2"/></g>'), "radial-gradient(55% 55% at 50% 42%, #ffe8a3 0%, #e0a526 32%, #8a5300 62%, #241400 100%)", 2,
+    ["#241400", ["#e0a526", 0, 0, 60], ["#ffe8a3", 55, 50, 45], ["#8a5300", 80, 90, 75], ["#b87a10", 15, 85, 60]], "gong"],
+  trumpet: ["Trumpet", ti('<path d="M3 10.5h10.5L19 6v12l-5.5-4.5H3z"/><path d="M6.5 10.5V8M9.5 10.5V8"/><path class="nt" d="M21 4.5v2.5"/>'), "linear-gradient(120deg, #fff3b0 0%, #f4a261 34%, #e76f51 64%, #5e1a3a 100%)", 5,
+    ["#5e1a3a", ["#f4a261", 0, 0, 60], ["#e76f51", 70, 50, 72], ["#fff3b0", 90, 15, 40], ["#a8344a", 20, 95, 70]], "pulse"],
+  coach: ["Coach Call", ti('<path d="M3 10v4l11 5V5z"/><path d="M14 9h1.5a3 3 0 0 1 0 6H14M6 14.5l1 4.5h3l-1-3.6"/>'), "linear-gradient(180deg, #00f5d4 0%, #00bbf9 38%, #3a0ca3 100%)", 6,
+    ["#1d0a5c", ["#00f5d4", 0, 0, 58], ["#00bbf9", 60, 40, 75], ["#3a0ca3", 20, 95, 75], ["#7bf1ff", 90, 85, 40]], "wiggle"],
+  lofi: ["Lo-fi", ti('<g class="vin"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5"/></g>'), "radial-gradient(45% 40% at 28% 26%, #ffc8dd, transparent 70%), linear-gradient(145deg, #cdb4db 0%, #a2d2ff 48%, #3d348b 100%)", 8,
+    ["#2a2468", ["#ffc8dd", 0, 0, 55], ["#a2d2ff", 75, 40, 72], ["#cdb4db", 25, 90, 70], ["#3d348b", 85, 95, 70]], "spin"],
+  birds: ["Birdsong", ti('<path d="M4 15.5c3 0 5-2 6-5 1-3 4-4.2 6-3.2l3 1.2-3 1c0 5-4 8-9 8H4z"/><path d="M10.5 18.5 9.8 21M13.5 18l.7 2.5"/><path class="nt" d="M20 3v3.2a1.2 1.2 0 1 1-1-1.2"/>'), "radial-gradient(50% 45% at 78% 22%, #fdffb6, transparent 70%), linear-gradient(160deg, #caffbf 0%, #6ee7d8 45%, #14532d 100%)", 5,
+    ["#0f3d22", ["#caffbf", 0, 0, 58], ["#6ee7d8", 70, 45, 72], ["#fdffb6", 88, 12, 40], ["#14532d", 20, 95, 70]], "hop"],
   own: ["Your own", ti('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>')],
-  silent: ["Silent", svg('<path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 10.5V16l1.5 2H8M10 20.5a2 2 0 0 0 4 0M4 4l16 16"/>', 24, 1.9)],
+  silent: ["Silent", ti('<path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 10.5V16l1.5 2H8M10 20.5a2 2 0 0 0 4 0M4 4l16 16"/>')],
 };
+// r10: Silent is a normal tile. New alarm: 3 x 3 pages; edit sheet: 3 x 2 pages. Page 1 ends with Silent and Your own.
+const ORDER9 = ["bell", "marimba", "radar", "buzzer", "stadium", "airhorn", "chimes", "silent", "own", "sunrise", "rooster", "drumline", "whistle", "gong", "trumpet", "coach", "lofi", "birds"];
+const ORDER6 = ["bell", "marimba", "radar", "buzzer", "silent", "own", "stadium", "airhorn", "chimes", "sunrise", "rooster", "drumline", "whistle", "gong", "trumpet", "coach", "lofi", "birds"];
+const pagesHTML = (per) => { const o = per === 9 ? ORDER9 : ORDER6, pages = [];
+  for (let i = 0; i < o.length; i += per) pages.push(`<div class="sgrid" role="group" aria-label="Sounds, page ${pages.length + 1}">${o.slice(i, i + per).map(tileHTML).join("")}</div>`);
+  return `<div class="spages noscroll" role="radiogroup" aria-label="Sound">${pages.join("")}</div><div class="sdots" aria-hidden="true">${"<i></i>".repeat(pages.length)}</div>`; };
+const PIN = svg('<path d="M12 21s7-6.3 7-12a7 7 0 0 0-14 0c0 5.7 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>', 18, 2);
+// Location suggestions near the phone: ask for its location once, keep it rounded (about 1 km).
+const geoGet = () => { try { const v = localStorage.getItem("cq-geo"); return v ? v.split(",").map(Number) : null; } catch { return null; } };
+function askGeo() {
+  let asked = true; try { asked = !!localStorage.getItem("cq-geo-asked"); localStorage.setItem("cq-geo-asked", "1"); } catch {}
+  if ((asked && !geoGet()) || !navigator.geolocation) return; // asked before and not allowed: never ask again
+  navigator.geolocation.getCurrentPosition((p) => { try { localStorage.setItem("cq-geo", `${p.coords.latitude.toFixed(2)},${p.coords.longitude.toFixed(2)}`); } catch {} }, () => {}, { maximumAge: 36e5, timeout: 10000 });
+}
 const DARK = ["#121212", ...[0, 1, 2, 3].map(() => ["#12121200", 50, 50, 40])]; // Your own / Silent: the backdrop fades to plain dark
 const ICON_MOVE = { bell: "swing", chimes: "swing", radar: "pulse", own: "pulse" };
-const tileHTML = (id) => { const [n, ic, bg, blur] = TILES[id];
-  return `<button class="stile${bg ? "" : " own"}" role="radio" aria-checked="false" data-tile="${id}">${bg ? `<span class="tbg" style="background:${bg};filter:blur(${blur}px) saturate(1.15)"></span><span class="tgr"></span>` : ""}<span class="tic">${ic}</span><span class="tnm">${n}</span></button>`; };
+const tileHTML = (id) => { const [n, ic, bg, blur, , mv] = TILES[id];
+  return `<button class="stile${bg ? "" : " own"}${mv ? ` mv-${mv}` : ""}" role="radio" aria-checked="false" data-tile="${id}">${bg ? `<span class="tbg" style="background:${bg};filter:blur(${blur}px) saturate(1.15)"></span><span class="tgr"></span>` : ""}<span class="tic">${ic}</span><span class="tnm">${n}</span></button>`; };
 
 // ---------- the editor ----------
 const ROLE = { owner: "Owner", editor: "Editor" };
@@ -411,14 +471,14 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
     loc: alarm.location || "", rings: alarm.rings !== false, me: !mine.some((id) => (alarm.muted || []).includes(id)), sound: alarm.sound || "default:bell",
   } : CQ.x === "2" && !date // A/B x=2: a new alarm starts on Repeat with no days
     ? { title: "", h: 7, m: 30, mode: "rep", days: [], dates: [], loc: "", rings: true, me: true, sound: "default:bell" }
-    : { title: "", h: 7, m: 30, mode: "once", days: [], dates: [date || addDays(today, 1)], loc: "", rings: true, me: true, sound: "default:bell" };
+    : { title: "", h: 7, m: 30, mode: "once", days: [], dates: date ? [date] : [], loc: "", rings: true, me: true, sound: "default:bell" };
   // Variant A: who it rings for (person keys). Default everyone; an existing alarm keeps whoever isn't muted.
   s.ringFor = new Set(people.filter((m) => !alarm || ringsFor(alarm, m)).map((m) => m.id));
-  const iw = CQ.infoWord?.() || "Reminder", word = `${/^[aeiou]/i.test(iw) ? "an" : "a"} ${iw.toLowerCase()}`; // "a reminder" / "an event"
   const shortDay = (k) => parse(k).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }); // "Thu, Dec 4"
   // the "when" of the alarm: only changes here make the repeat prompts worth asking
   const whenSig = () => JSON.stringify([s.h, s.m, s.mode, [...s.days].sort(), [...s.dates].sort()]);
   s.step = 0;
+  const oneDay = () => !!(alarm?.days?.length && date && CQ.occursOn(alarm, date) && !CQ.isPaused(alarm, date));
   // An alarm with both weekdays and dates loads as Repeat; its dates go back to the server unchanged.
   const keepDates = alarm?.days?.length ? [...(alarm.dates || [])] : [];
   const snap = () => JSON.stringify([s.title, s.h, s.m, s.mode, [...s.days].sort(), [...s.dates].sort(), s.loc, s.rings, s.me, s.sound, [...s.ringFor].sort()]);
@@ -429,9 +489,8 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
 
   // Round 6: the name is optional and lives in one box on the last step with Location and Rings for; the sound is a grid of tiles.
   const PAGES = {
-    time: quick ? `<p class="lab">Time</p>
-      <div class="tw"><div class="cols">${wcol("h", "Hour", 11)}<div class="colon">${CQ.led(":", 6, 2.3)}</div>${wcol("m", "Minute", 59)}</div>
-        <div class="ap" role="radiogroup" aria-label="AM or PM"><button role="radio" data-ap="0" aria-label="AM">${CQ.led("AM", 3.6, 1.6)}</button><button role="radio" data-ap="1" aria-label="PM">${CQ.led("PM", 3.6, 1.6)}</button></div></div>`
+    time: quick ? `<div class="tw"><div class="cols">${wcol("h", "Hour", 11)}<div class="colon">${CQ.led(":", 6, 2.3)}</div>${wcol("m", "Minute", 59)}</div></div>
+      <div class="xap" role="radiogroup" aria-label="AM or PM"><button role="radio" data-ap="0">AM</button><button role="radio" data-ap="1">PM</button></div>`
       : `<div class="tw long"><div class="cols">${wcol("h", "Hour", 11)}<div class="colon">${CQ.led(":", 6, 2.3)}</div>${wcol("m", "Minute", 59)}</div></div>`,
     day: `${seg("rmode", [["once", "Once"], ["rep", "Repeat"]], "Once or repeat")}
       <div class="pn" data-pn="once"><div class="calhd"><button class="press" data-cm="-1" aria-label="Previous month">${IC.left}</button><b data-cml aria-live="polite"></b><button class="press" data-cm="1" aria-label="Next month">${IC.right}</button></div>
@@ -440,13 +499,12 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
       <p class="err" data-err="day" role="alert"></p>`,
     det: `<div class="grp dbox">
         <label class="frow"><span class="flab">Name</span><input data-in="title" maxlength="40" placeholder="Optional" autocomplete="off" enterkeyhint="next" aria-label="Name, optional"></label>
-        <label class="frow"><span class="flab">Location</span><input data-in="loc" maxlength="40" placeholder="Optional" autocomplete="off" enterkeyhint="done" aria-label="Location, optional"></label>
+        <button class="frow press" data-act="loc"><span class="flab">Location</span><span class="fval"><b data-v="loc"></b>${IC.chev}</span></button>
         ${A ? `<button class="frow press" data-act="ppl" data-rfrow><span class="flab">Rings for</span><span class="fval"><span class="fstack" data-faces></span>${IC.chev}</span></button>`
           : `<div class="frow" data-merow><span class="flab">Ring me too<small>Turn off if you're up early anyway.</small></span>${tg("me", "Ring me too")}</div>`}</div>
       <p class="err" data-err="det" role="alert"></p>
       <div class="sgw"><p class="shd"><span>Sound</span><b data-snd aria-live="polite"></b></p>
-        <div class="sgrid" role="radiogroup" aria-label="Sound">${Object.keys(TILES).filter((k) => k !== "silent").map(tileHTML).join("")}</div>
-        <button class="stile silent" role="radio" aria-checked="false" data-tile="silent"><span class="tic">${TILES.silent[1]}</span><span class="tnm">Silent<small>${esc(word[0].toUpperCase() + word.slice(1))}, no ring</small></span></button></div>
+        ${pagesHTML(quick ? 6 : 9)}${oneDay() ? `<p class="snote">A new sound changes ${esc(shortDay(date))} only.</p>` : ""}</div>
       ${alarm ? `<button class="del press" data-act="del">Delete alarm</button>` : ""}`,
   };
   const sheetHd = (title, act, label) => `<div class="snd-hd"><div class="grab"></div><div class="snd-bar"><span></span><b class="display">${title}</b><button class="done press" data-act="${act}">${label}</button></div></div>`;
@@ -456,7 +514,9 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
   L.innerHTML = (quick
     ? `<div class="qbg" data-act="cancel"></div>
       <div class="qs"><div class="qs-hd"><div class="grab"></div><div class="qs-bar"><span></span><b class="display">Edit alarm</b><button class="qx press" data-act="cancel" aria-label="Close">${IC.x}</button></div></div>
-        <div class="qs-body noscroll">${PAGES.time}<p class="lab">Day</p>${PAGES.day}${PAGES.det}</div>
+        <div class="qs-body noscroll"><div class="grp dbox eb">
+          <button class="frow press" data-act="xal"><span class="flab">Alarm</span><span class="fval"><b data-v="alarm"></b>${IC.chev}</span></button>
+          <button class="frow press" data-act="xda"><span class="flab">Date</span><span class="fval"><b data-v="date"></b>${IC.chev}</span></button></div>${PAGES.det}</div>
         <div class="foot"><button class="btn lime" data-act="next">Save</button></div></div>`
     : `<div class="scr"><div class="smesh" aria-hidden="true"><i></i><b></b></div>
     <header class="tf"><div class="topbar"><button class="back press" data-act="cancel">Cancel</button><span class="step" data-stepn></span></div>
@@ -466,6 +526,11 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
     <div class="foot first"><button class="btn ghost" data-act="prev" tabindex="-1">Back</button><button class="btn lime" data-act="next">Next</button></div></div>
   <div class="donev" aria-live="polite"><div class="check">${IC.bigcheck}</div><p class="display h1">Alarm set</p><p class="lead" data-dones></p><button class="btn lime press" data-act="done">Done</button></div>`) + `
   <div class="scrim" data-act="sclose"></div>
+  ${quick ? `<div class="snd x xal glass" role="dialog" aria-modal="true" aria-label="Alarm" inert>${sheetHd("Alarm", "xclose", "Done")}<div class="xb noscroll">${PAGES.time}</div></div>
+  <div class="snd x xda glass" role="dialog" aria-modal="true" aria-label="Date" inert>${sheetHd("Date", "xclose", "Done")}<div class="xb noscroll">${PAGES.day}</div></div>` : ""}
+  <div class="snd x xlo glass" role="dialog" aria-modal="true" aria-label="Location" inert>${sheetHd("Location", "xclose", "Done")}
+    <div class="xb noscroll"><label class="lfield">${PIN}<input data-in="loc" maxlength="40" placeholder="Search places" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Location"></label>
+      <div class="lsug" data-lsug aria-live="polite"></div></div></div>
   <div class="snd ppl glass" role="dialog" aria-modal="true" aria-label="Rings for" inert>${sheetHd("Rings for", "pclose", "Done")}
     <div class="spn on noscroll" data-plist></div></div>
   <div class="snd osh glass" role="dialog" aria-modal="true" aria-label="Your own sound" inert>${sheetHd("Your own sound", "oclose", "Close")}
@@ -545,7 +610,7 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
     const rel = k === today ? "Today" : k === addDays(today, 1) ? "Tomorrow" : "";
     return rel ? (long ? `${rel}, ${md}` : rel) : shortDay(k);
   };
-  const heroFor = (key) => key === "time" ? "Set alarm" : key === "day" ? dayWord(true) : `${dayWord(false)} at ${CQ.fmtTime(s.h, s.m)}`;
+  const heroFor = (key) => key === "time" ? "Set alarm" : key === "day" ? (s.dates.length || s.days.length ? dayWord(true) : "Pick a day") : `${dayWord(false)} at ${CQ.fmtTime(s.h, s.m)}`;
   function sync() {
     if (!quick) {
       const key = order[s.step];
@@ -568,6 +633,8 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
     $$("[data-tg]", L).forEach((b) => { const on = !!s[b.dataset.tg]; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
     if (A) { faces(); const rf = $("[data-rfrow]", L); rf.disabled = !s.rings; if (!s.rings) $("[data-faces]", L).innerHTML = "<span>No one, it's silent</span>"; }
     else $("[data-merow]", L).hidden = !s.rings;
+    const vSet = (k, t, mut) => { const el = $(`[data-v="${k}"]`, L); if (el) { el.textContent = t; el.classList.toggle("mut", !!mut); } };
+    vSet("alarm", CQ.fmtTime(s.h, s.m)); vSet("date", dayWord(true)); vSet("loc", s.loc.trim() || "Add", !s.loc.trim());
     markTiles();
   }
   // ---------- sound tiles ----------
@@ -607,7 +674,7 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
     if (CQ.RM) return;
     t.animate([{ transform: "scale(1)" }, { transform: "scale(.92)", offset: .18 }, { transform: "scale(1.05)", offset: .55 }, { transform: "scale(1)" }], { duration: 620, easing: "cubic-bezier(.23,1,.32,1)" });
     const ic = $(".tic", t), mv = ICON_MOVE[id] || "hop";
-    ic.animate(mv === "swing" ? [{ transform: "rotate(0)" }, { transform: "rotate(-16deg)" }, { transform: "rotate(12deg)" }, { transform: "rotate(-6deg)" }, { transform: "rotate(0)" }]
+    if (TILES[id][5]) { t.classList.remove("mvp"); void t.offsetWidth; t.classList.add("mvp"); } else ic.animate(mv === "swing" ? [{ transform: "rotate(0)" }, { transform: "rotate(-16deg)" }, { transform: "rotate(12deg)" }, { transform: "rotate(-6deg)" }, { transform: "rotate(0)" }]
       : mv === "pulse" ? [{ transform: "scale(1)" }, { transform: "scale(1.25)" }, { transform: "scale(.95)" }, { transform: "scale(1)" }]
       : [{ transform: "translateY(0)" }, { transform: "translateY(-7px)" }, { transform: "translateY(1px)" }, { transform: "translateY(0)" }], { duration: 700, easing: "ease-out" });
     const ck = $(".tck", t);
@@ -689,6 +756,40 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
     if (on) { s.ringTouched = true; renderPpl(); setTimeout(() => $(".done", ppl).focus({ preventScroll: true }), 50); }
     else $("[data-rfrow]", L)?.focus({ preventScroll: true });
   }
+  // Alarm, Date (edit sheet) and Location drawers
+  let xOpen = null, lt = 0, lq = null;
+  const kb = () => { const v = window.visualViewport; L.style.setProperty("--kb", `${v ? Math.max(0, innerHeight - v.height - v.offsetTop) : 0}px`); };
+  function openX(cls, on) {
+    const el = $(`.${cls}`, L); if (!el) return;
+    showSheet(el, on); xOpen = on ? cls : null;
+    if (cls === "xlo") {
+      const inp = $('[data-in="loc"]', L);
+      if (on) { askGeo(); locSearch(); visualViewport?.addEventListener("resize", kb); visualViewport?.addEventListener("scroll", kb); inp.focus({ preventScroll: true }); } // focus in the tap so the keyboard opens
+      else { clearTimeout(lt); lq?.abort(); visualViewport?.removeEventListener("resize", kb); visualViewport?.removeEventListener("scroll", kb); inp.blur(); L.style.removeProperty("--kb"); }
+    } else if (on) { if (cls === "xal") Object.values(W).forEach((w) => w.draw()); setTimeout(() => $(".done", el).focus({ preventScroll: true }), 50); }
+    if (!on) { sync(); $(`[data-act="${cls === "xlo" ? "loc" : cls}"]`, L)?.focus({ preventScroll: true }); }
+  }
+  const hl = (n, q) => { const i = n.toLowerCase().indexOf(q.toLowerCase()); return i < 0 ? esc(n) : esc(n.slice(0, i)) + `<u>${esc(n.slice(i, i + q.length))}</u>` + esc(n.slice(i + q.length)); };
+  // Photon (photon.komoot.io, no key): after 3 letters and a 0.3 s pause, 4 places. Typed text always works.
+  function locSearch() {
+    const q = $('[data-in="loc"]', L).value.trim(), box = $("[data-lsug]", L);
+    clearTimeout(lt); lq?.abort();
+    if (q.length < 3) { box.innerHTML = `<p class="hint">Type a gym, field or building.</p>`; return; }
+    lt = setTimeout(async () => {
+      const ctl = (lq = new AbortController()), g = geoGet();
+      try {
+        const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=en${g ? `&lat=${g[0]}&lon=${g[1]}` : ""}`, { signal: ctl.signal });
+        if (!r.ok) throw new Error("photon " + r.status);
+        const j = await r.json(); if (ctl !== lq || closing) return;
+        const seen = new Set(), line = (...a) => a.filter(Boolean).join(", ");
+        const rows = (j.features || []).map((x) => x.properties || {})
+          .map((p) => [p.name || line([p.housenumber, p.street].filter(Boolean).join(" ")), line(p.name ? [p.housenumber, p.street].filter(Boolean).join(" ") : "", p.city, p.state)])
+          .filter(([n]) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase())).slice(0, 4);
+        box.innerHTML = rows.length ? rows.map(([n, a], i) => `<button class="sg press" data-loc="${esc(n.slice(0, 40))}" style="animation-delay:${i * 40}ms">${PIN}<span><b>${hl(n, q)}</b>${a ? `<small>${esc(a)}</small>` : ""}</span></button>`).join("")
+          : `<p class="hint">No places found. Tap Done to use “${esc(q)}”.</p>`;
+      } catch (e) { if (e.name !== "AbortError" && ctl === lq) box.innerHTML = `<p class="hint">Suggestions aren't loading. Tap Done to use what you typed.</p>`; }
+    }, 300);
+  }
   function toggleWho(who) {
     if (who === "*") s.ringFor = new Set(people.every((m) => s.ringFor.has(m.id)) ? [] : people.map((m) => m.id));
     else s.ringFor.has(who) ? s.ringFor.delete(who) : s.ringFor.add(who);
@@ -721,6 +822,7 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
   }
   dragDown($(".snd-hd", snd), snd, () => openSound(false));
   dragDown($(".snd-hd", ppl), ppl, () => openPpl(false));
+  ["xal", "xda", "xlo"].forEach((c) => { const el = $(`.${c}`, L); if (el) dragDown($(".snd-hd", el), el, () => openX(c, false)); });
   if (quick) dragDown($(".qs-hd", L), $(".qs", L), () => cancel()); // header only: content drags fight touch scrolling
 
   async function decodeInto(P, blob, errEl, msg) {
@@ -812,7 +914,7 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
         const on = dates.length === 1 ? longDay(dates[0]) : CQ.daysText({ days: [], dates, paused: [] });
         if (await choose("Stop repeating?", `It becomes a one-time alarm on ${on}.`, ["Make one-time"]) < 0) return;
       }
-    }
+    } else if (oneDay() && (s.sound !== alarm.sound || s.rings !== (alarm.rings !== false))) split = true; // r10: a sound picked from a list day changes only that day
     const nx = $('[data-act="next"]', L);
     saving = true; nx.disabled = true; nx.innerHTML = `<span class="spin" aria-hidden="true"></span>${quick ? "Saving" : "Setting alarm"}`;
     const p_team = teamId();
@@ -828,7 +930,7 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
       if (split) {
         // new one-date copy first, then pause the original; undo the copy if the pause fails
         const nid = await CQ.rpc("cc_save_alarm", { ...base, ...(A ? { p_ring_for: ringList } : {}), p_alarm: null, p_days: [], p_dates: [date], p_tz: alarm.tz || tz });
-        try { await CQ.rpc("cc_pause_alarm", { p_team, p_alarm: alarm.id, p_day: date, p_paused: true }); }
+        try { await CQ.rpc("cc_remove_day", { p_team, p_alarm: alarm.id, p_day: date, p_removed: true }); } // the copy takes this day's place
         catch (e) { await CQ.rpc("cc_delete_alarm", { p_team, p_alarm: nid }).catch(() => {}); throw e; }
       } else await CQ.rpc("cc_save_alarm", { ...base, p_alarm: alarm?.id || null, p_days: days, p_dates: dates, p_tz: alarm ? null : tz });
     } catch (e) {
@@ -838,7 +940,7 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
     saving = false; nx.disabled = false; sync();
     stop(); CQ.haptic(); s.saved = true;
     CQ.refresh()?.catch?.(() => {}); // the screen behind is fresh by the time the sheet slides away
-    if (quick) { CQ.toast("Alarm saved"); return close(); }
+    if (quick) { CQ.toast(split ? `Changed for ${shortDay(date)} only` : "Alarm saved"); return close(); }
     $("[data-dones]", L).innerHTML = `<b>${esc(base.p_title)}</b><br>${esc(CQ.fmtTime(s.h, s.m))} · ${esc(CQ.daysText(shown))}`;
     $(".donev", L).classList.add("show"); $(".scr", L).inert = true;
     setTimeout(() => $('[data-act="done"]', L).focus({ preventScroll: true }), 80);
@@ -869,6 +971,7 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
   function onKey(e) {
     if (e.key !== "Escape") return;
     if (L.chooser) return L.chooser(-1);
+    if (xOpen) return openX(xOpen, false);
     if (isOpen(ppl)) return openPpl(false);
     if (isOpen(snd)) return openSound(false);
     if (isOpen($(".osh", L))) return openOwn(false);
@@ -881,9 +984,10 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
   L.addEventListener("input", (e) => {
     const k = e.target.dataset.in; if (!k) return;
     s[k] = e.target.value; if (k === "title" && s.title.trim()) setErr("time", "");
+    if (k === "loc") locSearch();
   });
-  $('[data-in="title"]', L).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $('[data-in="loc"]', L).focus(); } });
-  $('[data-in="loc"]', L).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
+  $('[data-in="title"]', L).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
+  $('[data-in="loc"]', L).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); openX("xlo", false); } });
   L.addEventListener("keydown", (e) => {
     const r = e.target.closest?.(".sr"); if (r && e.target === r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); useRef(r.dataset.pick); }
   });
@@ -897,7 +1001,7 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
     pb.textContent = has ? "Choose a different file" : "Choose audio or video"; pb.classList.toggle("lime", !has); pb.classList.toggle("ghost", has);
   });
   L.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-act],[data-tg],[data-st],[data-ap],[data-rmode],[data-tile],[data-who],[data-date],[data-dow],[data-cm],[data-stab],[data-play],[data-pick]");
+    const t = e.target.closest("[data-act],[data-tg],[data-st],[data-ap],[data-rmode],[data-tile],[data-who],[data-date],[data-dow],[data-cm],[data-stab],[data-play],[data-pick],[data-loc]");
     if (!t || saving) return;
     const d = t.dataset;
     if (d.st) { const [k, n] = d.st.split(":"); return W[k].step(+n); }
@@ -915,13 +1019,17 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
     if (d.dow) { const n = +d.dow; s.days = s.days.includes(n) ? s.days.filter((x) => x !== n) : [...s.days, n]; setErr("day", ""); return sync(); }
     if (d.cm) { s.cm = clamp(s.cm + +d.cm, 0, 11); return sync(); }
     if (d.stab) return setTab(d.stab);
+    if (d.loc) { s.loc = d.loc; $('[data-in="loc"]', L).value = d.loc; CQ.haptic(); return openX("xlo", false); }
     if (d.play) return preview(d.play, t);
     if (d.pick) { useRef(d.pick); if (isOpen($(".osh", L))) openOwn(false); return; }
     switch (d.act) {
       case "sound": return openSound(true);
       case "ppl": return openPpl(true);
       case "pclose": return openPpl(false);
-      case "sclose": return isOpen(ppl) ? openPpl(false) : isOpen($(".osh", L)) ? openOwn(false) : openSound(false);
+      case "xal": case "xda": return openX(d.act, true);
+      case "loc": return openX("xlo", true);
+      case "xclose": return xOpen && openX(xOpen, false);
+      case "sclose": return xOpen ? openX(xOpen, false) : isOpen(ppl) ? openPpl(false) : isOpen($(".osh", L)) ? openOwn(false) : openSound(false);
       case "oclose": return openOwn(false);
       case "orec": openOwn(false); openSound(true); return setTab("rec");
       case "ofile": openOwn(false); openSound(true); setTab("file"); return $("[data-file]", L).click();
@@ -937,7 +1045,8 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
       case "next":
         if (quick) { // one page: show the first problem
           const bad = ["time", "day", "det"].find((k) => !valid(k));
-          if (bad) $(`[data-err="${bad}"]`, L)?.scrollIntoView({ block: "nearest", behavior: CQ.RM ? "auto" : "smooth" });
+          if (bad === "day") openX("xda", true);
+          else if (bad) $(`[data-err="${bad}"]`, L)?.scrollIntoView({ block: "nearest", behavior: CQ.RM ? "auto" : "smooth" });
           return bad || finish();
         }
         if (!valid(order[s.step])) return;
@@ -948,7 +1057,12 @@ function editor({ alarm = null, date = null, onClose } = {}, quick = false) {
     }
   });
 
+  const sp = $(".spages", L), spDots = $$(".sdots i", L);
+  const spIdx = () => Math.round(sp.scrollLeft / sp.clientWidth);
+  const spMark = () => { const i = spIdx(); spDots.forEach((d, j) => d.classList.toggle("on", i === j)); };
+  sp.addEventListener("scroll", spMark, { passive: true });
   sync();
+  { const pg = $(".stile.sel", L)?.closest(".sgrid"); if (pg) sp.scrollLeft = [...sp.children].indexOf(pg) * sp.clientWidth; spMark(); }
   requestAnimationFrame(() => requestAnimationFrame(() => { L.classList.add("show"); $(quick ? ".qx" : '[data-act="cancel"]', L).focus({ preventScroll: true }); }));
   if (String(s.sound).startsWith("custom:")) loadLib().then(() => !closing && sync());
 }

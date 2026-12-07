@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>zz demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="zz.css">
+<style>
+  /* demo-only layout; styles.css centers and locks body for the app shell */
+  body { display: block; overflow: auto; background: var(--bg); }
+  main { max-width: 390px; margin: 0 auto; padding: 32px 20px 60px; }
+  h2 { font: 700 13px var(--body); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 28px 0 8px; }
+  .chips, .stack { display: flex; gap: 22px; align-items: center; padding: 16px 0; }
+  .chips .av { width: 28px; height: 28px; font-size: 10px; }
+  .stack { gap: 0; } .stack .av { width: 28px; height: 28px; font-size: 10px; margin-right: -6px; box-shadow: 0 0 0 2px var(--bg); }
+  button.demo { margin-top: 24px; padding: 12px 18px; border-radius: 22px; background: #222; font: 700 15px var(--display); }
+</style>
+</head>
+<body>
+<main>
+  <h2>List, 36px</h2>
+  <div class="row"><span class="rank">1</span><span class="av up">MK</span><span class="nm">Maya Kim</span><span class="tm first">First up</span></div>
+  <div class="row"><span class="rank">2</span><span class="av up">JR</span><span class="nm">Jon Reyes</span><span class="tm">6:42 AM</span></div>
+  <div class="row asleep" id="toggleRow"><span class="rank"></span><span class="av asleep" id="toggleAv" style="--zz-delay:-.4s">NW<span class="zz" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span></span><span class="nm">Nathan Wituk</span><span class="tm">Asleep</span></div>
+  <div class="row asleep"><span class="rank"></span><span class="av asleep" style="--zz-delay:-1.3s">AL<span class="zz" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span></span><span class="nm">Ava Lee</span><span class="tm">Asleep</span></div>
+  <div class="row asleep"><span class="rank"></span><span class="av asleep" style="--zz-delay:-2.1s">TS<span class="zz" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span></span><span class="nm">Theo Shaw</span><span class="tm">Asleep</span></div>
+
+  <h2>Chips, 28px</h2>
+  <div class="chips">
+    <span class="av up">MK</span>
+    <span class="av asleep" style="--zz-delay:-.7s">AL<span class="zz" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span></span>
+    <span class="av asleep" style="--zz-delay:-1.9s">TS<span class="zz" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span></span>
+  </div>
+
+  <h2>Stack, 28px</h2>
+  <div class="stack">
+    <span class="av up">MK</span><span class="av up">JR</span>
+    <span class="av asleep" style="--zz-delay:-1.1s">TS<span class="zz" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span></span>
+  </div>
+
+  <button class="demo" id="toggle">Wake Nathan</button>
+</main>
+<script>
+  // Flip classes in place so the exit transition is visible (the app re-renders, see .waking in zz.css)
+  const av = document.getElementById("toggleAv"), row = document.getElementById("toggleRow"), b = document.getElementById("toggle");
+  b.onclick = () => {
+    const sleeping = av.classList.toggle("asleep");
+    av.classList.toggle("up", !sleeping); row.classList.toggle("asleep", sleeping);
+    row.querySelector(".tm").textContent = sleeping ? "Asleep" : "6:51 AM";
+    b.textContent = sleeping ? "Wake Nathan" : "Put Nathan to sleep";
+  };
+</script>
+</body>
+</html>

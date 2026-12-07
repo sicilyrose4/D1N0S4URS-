@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Round 6 boards</title>
+<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1760px; padding: 44px 48px 52px; background: #0c0c0c; color: #fff; font-family: -apple-system, system-ui, sans-serif; }
+  h1 { font-family: Fustat, sans-serif; font-size: 40px; font-weight: 800; letter-spacing: -.02em; }
+  .why { margin-top: 8px; color: #a9a9a9; font-size: 19px; max-width: 120ch; line-height: 1.4; }
+  .row { display: flex; gap: 28px; margin-top: 30px; }
+  .col { width: 390px; }
+  .col img { width: 390px; height: 844px; border-radius: 36px; display: block; box-shadow: 0 0 0 6px #1b1b1b, 0 0 0 7px #2e2e2e; }
+  .col h2 { font-family: Fustat, sans-serif; font-size: 24px; font-weight: 800; margin-bottom: 4px; }
+  .col h2 i { font-style: normal; color: #d5f8a0; margin-right: 6px; }
+  .col p { color: #a9a9a9; font-size: 16px; line-height: 1.35; height: 66px; margin-bottom: 14px; }
+  .now h2 { color: #888; } .now img { opacity: .9; }
+</style>
+</head>
+<body>
+<h1 id="t"></h1><p class="why" id="w"></p>
+<div class="row" id="r"></div>
+<script>
+const B = {
+  final: { t: "Final sound picker: morphing gradient, glass pick, Your own", w: "One gradient fills the screen and fades up softly behind Name and Location. Tapping a sound morphs its colors and orbs into the next one. The pick has no stroke: it turns to lit glass, presses and springs, its icon moves, the check pops, and the name slides in. Your own is an outline and opens two choices.",
+    o: [["editor.n.9", "Classic Bell", "Lime and teal rise behind the details box. The tile is lit glass with a check."],
+        ["editor.n.9-5", "Air Horn", "The gradient morphs to pink and yellow, with the brightest orb sitting on the tile."],
+        ["editor.n.10", "Your own", "Opens a sheet: record your voice, or pick a song or video and trim it."]] },
+  cont: { t: "The pick is one gradient that carries on past its tile", w: "The picked tile is a window into one big gradient that fills the bottom of the screen, so its colors keep going behind the other tiles and the buttons. Tap another tile and the whole thing fades to that sound. Your own is a white outline with no gradient.",
+    o: [["editor.n.8", "Classic Bell", "The tile is a window. Lime and teal carry on past its edges."],
+        ["editor.n.8-5", "Air Horn", "Pink and yellow fill the screen from the tile outward."],
+        ["editor.n.8-8", "Your own", "White outline, no gradient. The background goes back to dark."]] },
+  radiate: { t: "Every tile its own gradient, and the pick glows behind everything", w: "Each sound has its own recipe: different orb spots, blur, and linear, radial or conic gradients. The picked sound's colors spread behind the tiles and buttons to the bottom of the screen, and fade smoothly into the next pick when you tap another.",
+    o: [["editor.n.7", "Classic Bell", "Lime and teal glow out from the tile and pool at the bottom."],
+        ["editor.n.7-5", "Air Horn", "Pink rises behind the tiles, yellow pools under the buttons."],
+        ["editor.n.7-2", "Radar Ping", "Cyan and violet. The glow starts from wherever the tile sits."]] },
+  sound: { t: "Set alarm, and 9 sounds on grainy gradients", w: "Step 1's heading is now \"Set alarm\". Step 3: one details box, then 9 sound tiles, each on its own noisy mesh gradient with an icon. The header shows the picked sound, or \"Choose sound\".",
+    o: [["editor.t.5", "Step 1: Set alarm", "Same curved time path and grainy AM / PM band, new heading."],
+        ["editor.n.5", "Step 3: sound picked", "Header says the picked sound. The tile gets a white ring and a check."],
+        ["editor.n.6", "Step 3: nothing picked yet", "Header says \"Choose sound\" in lime until you tap one."]] },
+  flow: { t: "New alarm flow, from your picks", w: "Time on a long curved path with one grainy green-to-blue band and pill AM / PM. Step 2's heading is the day. Step 3 has one box for Name, Location, Rings for, and sounds as half-circle cards.",
+    o: [["editor.t.4", "Step 1: Set the time", "One blended band with grain. The pick gets a white pill."],
+        ["editor.d.1", "Step 2: the day", "The heading is the day it rings. Lime dot on today."],
+        ["editor.n.4", "Step 3: details + sound", "Heading sums it up. One box with arrows. Swipe the sound cards; the next one peeks in."]] },
+  t: { t: "Time screen: long curved path, AM / PM in glows", w: "From your sketch: no Title field, numbers run on a tall curved path, green glow for AM bottom left, blue glow for PM bottom right, white text.",
+    now: ["editor", "Title on top, short wheel, dot-letter AM / PM."],
+    o: [["editor.t.1", "Chosen side glows", "Only the chosen half lights up. The other glow stays faint, so you see AM or PM at a glance."],
+        ["editor.t.2", "Both glow, ring marks it", "Both glows stay full. A white outline marks the one you picked."],
+        ["editor.t.3", "One blended band", "Green fades into blue across the bottom. Stronger oval path. A dot under the pick."]] },
+  d: { t: "Step 2: today's dot, the day in the heading", w: "The heading always says the day it rings. A lime dot marks today on the calendar.",
+    now: ["editor.d.0", "Heading just says \"Day\". Today is only a lime number."],
+    o: [["editor.d.1", "Heading is the day", "\"Tomorrow, Dec 7\" as the heading. Dot under today's number."],
+        ["editor.d.2", "Heading + full date", "\"Rings tomorrow\", then the full date and time under it."],
+        ["editor.d.3", "Short date + legend", "\"Mon, Dec 7\" as the heading, with a small dot legend that says Today."]] },
+  n: { t: "Step 3: the name lives here", w: "The name moved off the time screen. It is optional and comes last.",
+    now: ["editor.n.0", "Heading says \"Details\". The name was back on step 1, required."],
+    o: [["editor.n.1", "Name it, optional", "Heading \"Name it\". The name box is first, with \"7:30 AM alarm\" as the default."],
+        ["editor.n.2", "Heading sums it up", "Heading says \"Tomorrow at 7:30 AM\". Name box first, marked Optional."],
+        ["editor.n.3", "Heading is the name", "Tap the heading to type a name. Below it: \"Optional · Tomorrow at 7:30 AM\"."]] },
+  picks: { t: "Your picks, locked in", w: "Ready to type (hint line removed), Tap to edit, and seconds in the list.",
+    o: [["name.su.4", "Sign-up: ready to type", "Box is selected with a cursor. No extra line."],
+        ["home.ed.3", "Home: tap to edit", "The dial is the edit button. Rings tag is a bell icon."],
+        ["ring.pr.1", "Ring: seconds in the list", "Exact time with seconds, plus how long after the ring."]] },
+  time: { t: "1. AM / PM is hard to find, and the group wanted 24-hour time", w: "On some phones AM / PM sat below the fold, so people saved the wrong half of the day. The military group expected 0 to 24.",
+    now: ["editor", "AM / PM is small dot letters at the very bottom."],
+    o: [["editor.time.1", "Big AM / PM switch", "A large switch right under the Time label, before the numbers. Can't be missed."],
+        ["editor.time.2", "Beside the minutes", "AM / PM sits next to the numbers, like the iPhone clock. Plain text, not dots."],
+        ["editor.time.3", "24-hour clock", "A 12H / 24H switch. 24H shows 00 to 23 and drops AM / PM entirely."]] },
+  name: { t: "2. Nobody wanted to name the alarm", w: "People just wanted to set a time. The name was required and came first, so it slowed everyone down.",
+    now: ["editor", "Title is step one and required (*)."],
+    o: [["editor.name.1", "Time first, name optional", "The time comes first. Name moves below and says Optional."],
+        ["editor.name.2", "Names itself", "No field. It's called \"7:30 AM alarm\" until you tap Rename."],
+        ["editor.name.3", "One page, one button", "Time, then three simple rows (Day, Name, Rings for), then Set alarm. No steps."]] },
+  day: { t: "3. Alarms got set for the wrong day", w: "Testers set an alarm for 1 minute from now and it saved for tomorrow. The day was hidden on step 2, and the calendar needed a scroll nobody saw.",
+    now: ["editor", "No day shown on the time screen. It defaults to tomorrow."],
+    o: [["editor.day.1", "Say it in a sentence", "A line under the time always says when it rings: \"Rings tomorrow · Mon, Dec 7.\" Tap it to change the day."],
+        ["editor.day.2", "Day chips on the same screen", "Today, Tomorrow, Pick, Repeat, right under the time. No second step to find."],
+        ["editor.day.3", "Smart default", "It picks the next time that can ring, today if possible, and counts down: \"Rings in 1 min.\""]] },
+  su: { t: "4. People didn't see they had to type their name", w: "The sample name \"Mary Kate\" looks already filled in, and the field has no box, so people tapped Continue or waited.",
+    now: ["name", "Gray sample name, no box. Looks done."],
+    o: [["name.su.1", "Real input boxes", "Each field is a clear box. The hint says \"Type your first name.\""],
+        ["name.su.2", "Ready to type", "The box is already selected with a blinking cursor and a lime outline, plus one line telling you what to do."],
+        ["name.su.3", "Button tells you", "Big field with a pencil. The button is gray and says \"Type your name to continue\" until you do."]] },
+  ed: { t: "5. The coach couldn't find Edit on the home screen", w: "The pencil next to the title was too small and quiet. Your note: make it bigger, outline it, or change its importance, and shrink the Rings tag to an icon.",
+    now: ["home", "Small gray pencil. \"Rings\" tag with words."],
+    o: [["home.ed.1", "\"Edit alarm\" button", "A labeled, outlined button under the title. Rings tag becomes a bell icon."],
+        ["home.ed.2", "Bigger pencil with a ring", "Same spot, but larger, lime and outlined, so it reads as a button."],
+        ["home.ed.3", "Tap the clock", "The dial itself is the edit button, with a lime \"Tap to edit\" label on it."]] },
+  pr: { t: "6. People tapped a teammate to see when they woke up", w: "Testers tapped profiles expecting the exact wake-up time, down to the second. Right now rows can't be tapped and times have no seconds.",
+    now: ["ring", "Tap the summary to see the list. Times show minutes only."],
+    o: [["ring.pr.1", "Seconds in the list", "Every time shows seconds, plus how long after the ring (+9s)."],
+        ["ring.pr.2", "Tap a row for details", "Tapping a person opens a small card: up at, seconds after ring, place."],
+        ["ring.pr.3", "Tap a face on the clock", "Tap an avatar on the dial to get a bubble with their exact time."]] },
+};
+const b = B[location.hash.slice(1)];
+document.getElementById("t").textContent = b.t; document.getElementById("w").textContent = b.w;
+const col = (img, h, p, cls = "") => `<div class="col ${cls}"><h2>${h}</h2><p>${p}</p><img src="ut6-png/${img}.png"></div>`;
+document.getElementById("r").innerHTML = (b.now ? col(b.now[0], "Now", b.now[1], "now") : "") + b.o.map(([img, h, p], i) => col(img, `<i>${i + 1}</i>${h}`, p)).join("");
+</script>
+</body>
+</html>

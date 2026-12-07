@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clique: Alarm editor, 3 options</title>
+<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<style>
+  html { color-scheme: dark; }
+  [hidden] { display: none !important; }
+  html, body { height: auto; overflow: auto; display: block; background: #0a0a0a; }
+  body { padding: 36px 28px 80px; }
+  .intro h1 { font-family: var(--display); font-size: 34px; letter-spacing: -.02em; }
+  .intro p { color: var(--sub); margin-top: 8px; font-size: 16px; max-width: 72ch; line-height: 1.45; }
+  .row3 { display: flex; gap: 40px; flex-wrap: wrap; margin-top: 30px; }
+  .choice { display: flex; flex-direction: column; gap: 12px; }
+  .choice h2 { font-family: var(--display); font-size: 20px; } .choice h2 span { color: var(--lime); margin-right: 6px; }
+  .choice p.d { color: var(--sub); font-size: 14px; max-width: 375px; line-height: 1.4; min-height: 58px; }
+  .modesw { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .modesw .seg { width: 230px; }
+  .phone { position: relative; width: 375px; height: 760px; border-radius: 44px; overflow: hidden; background: var(--bg); isolation: isolate;
+    box-shadow: 0 0 0 8px #161616, 0 0 0 9px #2c2c2c, 0 24px 60px rgba(0,0,0,.6); }
+  .phone::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgba(255,255,255,.022) 0 1px, transparent 1px 6px); }
+  .scr { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .noscroll { scrollbar-width: none; } .noscroll::-webkit-scrollbar { display: none; }
+
+  /* Segmented control (2 or 3 parts), one thumb that slides */
+  .seg { position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); padding: 3px; border-radius: 12px; background: rgba(255,255,255,.08); height: 36px; }
+  .seg > i { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n)); border-radius: 9px; background: rgba(255,255,255,.17);
+    box-shadow: 0 2px 8px rgba(0,0,0,.25); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .4s var(--spring); }
+  .seg button { position: relative; z-index: 1; font-size: 13px; font-weight: 600; color: var(--sub); transition: color .2s; }
+  .seg button.on { color: #fff; }
+
+  /* Top bar (options 1 and 2) */
+  .bar { display: grid; grid-template-columns: 80px 1fr 80px; align-items: center; min-height: 52px; padding: 10px 14px 0; flex: none; }
+  .bar b { text-align: center; font-family: var(--display); font-size: 17px; }
+  .bar .back { padding-left: 6px; }
+  .bar .stepn { text-align: right; font-family: var(--display); font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--muted); padding-right: 6px; }
+
+  /* Form rows */
+  .grp { border-radius: 18px; background: rgba(255,255,255,.06); padding: 0 16px; margin-top: 12px; }
+  .frow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; min-height: 52px; border-bottom: 1px solid var(--line);
+    width: 100%; text-align: left; transition: opacity .25s, border-color .2s; }
+  .grp .frow:last-child { border-bottom: 0; }
+  .frow input { flex: 1; min-width: 0; text-align: right; font-size: 16px; font-weight: 600; }
+  .frow input::placeholder { color: #5f5f5f; font-weight: 500; }
+  .frow.bad { border-bottom-color: var(--red); }
+  .frow.dis { opacity: .38; pointer-events: none; }
+  .flab { font-size: 16px; font-weight: 600; flex: none; }
+  .flab em { font-style: normal; color: var(--gold); margin-left: 2px; }
+  .flab small { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted); margin-top: 2px; max-width: 220px; line-height: 1.35; }
+  .fval { display: flex; align-items: center; gap: 6px; color: var(--sub); font-size: 15px; font-weight: 600; min-width: 0; }
+  .fval span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+  .err { font-size: 13px; min-height: 0; margin: 6px 4px 0; }
+  .err:empty { display: none; }
+  .sec { font-family: var(--display); font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; margin: 22px 4px 0; }
+  .sec em { font-style: normal; color: var(--gold); }
+
+  /* iOS switch: knob slides with a spring, track fades to lime */
+  .tg { position: relative; width: 51px; height: 31px; border-radius: 16px; background: rgba(255,255,255,.16); flex: none; transition: background .25s; }
+  .tg::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3);
+    transition: transform .35s var(--spring); }
+  .tg.on { background: var(--lime); } .tg.on::after { transform: translateX(20px); }
+
+  /* Repeat */
+  .rp-hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; }
+  .rp-hd .seg { width: 190px; }
+  .pn { display: none; margin-top: 14px; }
+  .pn.on { display: block; animation: rowIn .3s var(--spring) both; }
+  .xpand .pn { display: grid; grid-template-rows: 0fr; margin-top: 0; transition: grid-template-rows .45s var(--spring), margin .45s var(--spring); }
+  .xpand .pn.on { grid-template-rows: 1fr; margin-top: 14px; animation: none; }
+  .pn-in { min-height: 0; overflow: hidden; }
+  .pn .small { margin-top: 10px; }
+  .days .day { width: 42px; height: 42px; }
+  .pop { animation: selpop .4s var(--pop); }
+  @keyframes selpop { 40% { transform: scale(1.14); } }
+  .calhd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .calhd b { font-family: var(--display); font-size: 16px; }
+  .calhd button { width: 36px; height: 36px; border-radius: 18px; display: grid; place-items: center; color: var(--sub); background: rgba(255,255,255,.06); }
+  .calhd button:disabled { opacity: .25; }
+  .wk { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-family: var(--display); font-size: 11px; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
+  .cg { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .cc { height: 42px; display: grid; place-items: center; }
+  .cc b { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-size: 15px; font-weight: 700; color: #e6e6e6;
+    transition: background .2s, color .2s; }
+  .cc.today b { box-shadow: inset 0 0 0 1.5px var(--lime); color: var(--lime); }
+  .cc.on b { background: var(--gold); color: var(--gold-ink); box-shadow: none; }
+  .cc:disabled b { color: #4a4a4a; }
+  .sum { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: rgba(230,209,153,.1); color: var(--gold); font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+  .sum svg { flex: none; }
+  /* One-time: shown only when nothing is picked, so the state can't be missed */
+  .once { display: none; margin-top: 10px; padding: 14px; border-radius: 16px; box-shadow: inset 0 0 0 1.5px rgba(213,248,160,.35); }
+  .once.show { display: block; animation: rowIn .35s var(--spring) both; }
+  .once .kicker { color: var(--lime); }
+  .once .small { margin-top: 4px; }
+  .ostrip { display: flex; gap: 8px; overflow-x: auto; margin: 10px -14px 0; padding: 2px 14px; }
+  .oc { flex: none; min-width: 64px; height: 52px; padding: 0 10px; border-radius: 14px; background: rgba(255,255,255,.06); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-family: var(--display); transition: background .2s, color .2s; }
+  .oc small { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; color: var(--muted); }
+  .oc b { font-size: 16px; font-weight: 800; }
+  .oc.on { background: var(--lime); color: var(--lime-ink); } .oc.on small { color: var(--lime-ink); }
+
+  /* Next up + pause one day */
+  .nx { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); transition: opacity .3s; }
+  .nx:last-child { border-bottom: 0; }
+  .nx-d { flex: 1; font-size: 15px; font-weight: 600; }
+  .nx-d small { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .nxb { height: 32px; padding: 0 12px; border-radius: 10px; background: rgba(255,255,255,.08); font-family: var(--display); font-size: 13px; font-weight: 700; color: var(--sub); }
+  .nx.off .nx-d { color: #6a6a6a; text-decoration: line-through; }
+  .nx.off .nx-d small { text-decoration: none; }
+  .nx.off .nxb { color: var(--lime); }
+
+  /* LED time */
+  .ledwrap { touch-action: none; user-select: none; -webkit-user-select: none; }
+  .tcard { display: flex; align-items: center; justify-content: space-between; padding: 20px 18px; border-radius: 24px; margin-top: 8px; }
+  .hintx { font-size: 12.5px; color: var(--muted); margin: 8px 4px 0; }
+
+  /* Option 1: one scrolling form with a pinned Set alarm */
+  .o1 .fs { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 20px 120px; }
+  .pin { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 20px 26px; background: linear-gradient(transparent, var(--bg) 40%); z-index: 5; }
+
+  /* Option 2: stepped sheet */
+  .bgs { position: absolute; inset: 0; padding: 70px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .bgs .ghostrow { height: 64px; border-radius: 18px; background: rgba(255,255,255,.05); }
+  .phone .shx { position: absolute; left: 0; right: 0; bottom: 0; height: 93%; z-index: 36; border-radius: 30px 30px 0 0; display: flex; flex-direction: column; overflow: hidden;
+    background-color: rgba(28,28,28,.88); transform: translateY(105%); transition: transform .3s cubic-bezier(.4,0,1,1); }
+  .phone .shx.show { transform: none; transition: transform .5s var(--spring); }
+  .prog { display: flex; gap: 6px; padding: 10px 20px 0; flex: none; }
+  .prog i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,.12); transition: background .4s; }
+  .prog i.on { background: var(--lime); }
+  .track { flex: 1; min-height: 0; display: flex; width: 300%; transform: translateX(calc(var(--s) * -33.3333%)); transition: transform .5s var(--spring); }
+  .page { width: 33.3333%; overflow-y: auto; padding: 14px 20px 20px; }
+  .ptitle { font-size: 28px; margin-top: 4px; }
+  .foot { display: flex; gap: 10px; padding: 10px 20px 26px; flex: none; }
+  .foot .btn { padding: 15px; }
+  .foot .btn.ghost { flex: 0 0 110px; }
+  .wheel { position: relative; display: flex; justify-content: center; gap: 4px; height: 200px; margin-top: 10px; border-radius: 22px; background: rgba(255,255,255,.04); overflow: hidden; }
+  .wheel .band { position: absolute; left: 10px; right: 10px; top: 80px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.09); pointer-events: none; }
+  .col { position: relative; width: 78px; height: 200px; overflow-y: auto; scroll-snap-type: y mandatory; padding: 80px 0;
+    -webkit-mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); }
+  .col > div { height: 40px; scroll-snap-align: center; display: grid; place-items: center; font-family: var(--display); font-size: 24px; font-weight: 800; color: #6a6a6a; cursor: pointer; transition: color .15s; }
+  .col > div.sel { color: #fff; }
+  .review { margin-top: 18px; padding: 16px; border-radius: 20px; }
+  .review .rt { font-size: 30px; } .review p { font-size: 14px; color: var(--sub); margin-top: 4px; line-height: 1.4; }
+
+  /* Option 3: LED header like the current app, calendar drops down */
+  .o3 .tf { padding-top: 14px; flex: none; }
+  .o3 .tf .topbar .back { color: #d8d3c8; }
+  .o3 .bdx { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 24px 28px; }
+  .o3 .ampm button { min-height: 40px; }
+  .o3 .btn.gold { margin-top: 24px; }
+
+  /* Sound sheet */
+  .phone .snd { position: absolute; left: 0; right: 0; bottom: 0; height: 88%; z-index: 40; border-radius: 30px 30px 0 0; display: flex; flex-direction: column;
+    background-color: rgba(26,26,26,.94); transform: translateY(105%); transition: transform .3s cubic-bezier(.4,0,1,1); }
+  .phone .snd.show { transform: none; transition: transform .5s var(--spring); }
+  .snd-hd { display: grid; grid-template-columns: 70px 1fr 70px; align-items: center; padding: 10px 16px 6px; }
+  .snd-hd b { text-align: center; font-size: 17px; }
+  .snd-hd .done { font-family: var(--display); font-size: 17px; font-weight: 700; color: var(--lime); min-height: 44px; text-align: right; }
+  .snd .seg { margin: 4px 20px 0; }
+  .spn { display: none; flex: 1; min-height: 0; overflow-y: auto; padding: 6px 20px 28px; }
+  .spn.on { display: block; animation: rowIn .3s var(--spring) both; }
+  .sr { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .grp .sr:last-child { border-bottom: 0; }
+  .play { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.1); display: grid; place-items: center; flex: none; transition: background .2s, transform .2s var(--spring); }
+  .play:active { transform: scale(.9); }
+  .play .ps { display: none; } .play.playing { background: var(--lime); color: var(--lime-ink); } .play.playing .ps { display: block; } .play.playing .pl { display: none; }
+  .sr-n { flex: 1; font-size: 16px; font-weight: 600; } .sr-n small { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted); }
+  .ck { color: var(--lime); opacity: 0; transform: scale(.6); transition: opacity .2s, transform .3s var(--pop); }
+  .sr.on .ck { opacity: 1; transform: none; }
+  .filebtn { margin-top: 16px; cursor: pointer; }
+  .wave { width: 100%; height: 64px; display: block; margin-top: 14px; border-radius: 12px; background: rgba(255,255,255,.04); }
+  .spn audio { width: 100%; margin-top: 10px; height: 40px; }
+  .spn .btn.lime { margin-top: 14px; }
+  .fname { margin-top: 16px; font-weight: 600; font-size: 15px; word-break: break-all; }
+  .meter { display: flex; align-items: center; justify-content: center; gap: 3px; height: 70px; margin-top: 26px; }
+  .meter i { width: 5px; height: var(--h, 4px); min-height: 4px; border-radius: 3px; background: rgba(255,255,255,.18); transition: height .06s linear; }
+  .recon .meter i { background: var(--red); }
+  .rtime { text-align: center; font-family: var(--display); font-size: 28px; font-weight: 800; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .mic { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; margin: 14px auto 0; background: var(--red); color: var(--red-ink);
+    box-shadow: 0 0 0 6px rgba(255,122,107,.15); transition: transform .3s var(--spring), border-radius .3s var(--spring); }
+  .mic:active { transform: scale(.92); }
+  .mic .sq { display: none; } .recon .mic .sq { display: block; } .recon .mic .mc { display: none; }
+  .rhint { text-align: center; }
+
+  /* Sheets of choices + toast */
+  .phone .scrim { z-index: 35; }
+  .phone .scrim.top { z-index: 45; }
+  .as { position: absolute; left: 10px; right: 10px; bottom: 12px; z-index: 50; display: flex; flex-direction: column; gap: 8px;
+    transform: translateY(130%); transition: transform .25s cubic-bezier(.4,0,1,1); }
+  .as.show { transform: none; transition: transform .5s var(--spring); }
+  .as-g { border-radius: 16px; overflow: hidden; background: rgba(44,44,44,.95); }
+  .as-msg { padding: 14px 18px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .as-msg b { display: block; font-size: 14px; font-weight: 600; color: #ddd; margin-bottom: 3px; }
+  .as-b { display: block; width: 100%; padding: 17px; font-size: 18px; color: var(--lime); border-top: 1px solid var(--line); transition: background .15s; }
+  .as-b:active { background: rgba(255,255,255,.08); }
+  .as-cancel { border: 0; border-radius: 16px; background: rgba(44,44,44,.97); font-weight: 700; color: #fff; }
+  .snack { position: absolute; left: 50%; top: 14px; z-index: 60; padding: 11px 18px; border-radius: 22px; background: rgba(44,44,44,.95); font-size: 14.5px; font-weight: 600;
+    white-space: nowrap; box-shadow: 0 10px 30px rgba(0,0,0,.4); transform: translate(-50%, -16px); opacity: 0; pointer-events: none; transition: transform .2s ease-in, opacity .2s; }
+  .snack.show { transform: translate(-50%, 0); opacity: 1; transition: transform .45s var(--spring), opacity .2s; }
+
+  /* Micro-interactions */
+  :root { --out: cubic-bezier(.23, 1, .32, 1); } /* strong ease-out: exits start fast, never ease-in */
+  /* Press feedback on every custom control: quick in (.08s), spring back out */
+  .seg button, .ampm button, .calhd button, .oc, .snd-hd .done { transition: color .2s, background .2s, transform .35s var(--spring); }
+  .frow { transition: opacity .25s, border-color .2s, transform .35s var(--spring); } /* its own list overrode .press */
+  .seg button:active, .ampm button:active, .oc:active, .snd-hd .done:active { transform: scale(.95); transition-duration: .08s; }
+  .calhd button:active:not(:disabled) { transform: scale(.88); transition-duration: .08s; }
+  .day:active { transform: scale(.9); transition-duration: .08s; }
+  .cc b { transition: background .2s, color .2s, transform .35s var(--spring); }
+  .cc:active:not(:disabled) b { transform: scale(.88); transition-duration: .08s; }
+  .sr { transition: opacity .2s; }
+  .sr:active:not(:has(.play:active)) { opacity: .6; transition-duration: .05s; } /* row dims like an iOS list cell; play keeps its own press */
+  /* iOS switch: the knob stretches while held, toward the side it will travel */
+  .tg::after { transition: transform .35s var(--spring), width .2s var(--spring); }
+  .tg:active::after { width: 33px; }
+  .tg.on:active::after { transform: translateX(14px); }
+  /* Mic meter: scale bars instead of animating 28 heights per frame */
+  .meter i { height: 66px; transform: scaleY(var(--s, .06)); transition: transform .06s linear; }
+  /* Exits: faster than the spring entrances, back along the same path */
+  .phone .shx, .phone .snd { transition: transform .28s var(--out); }
+  .as { transition: transform .22s var(--out); }
+  .snack { transition: transform .2s var(--out), opacity .15s; }
+  .shx > .grab, .shx > .bar { touch-action: none; } /* drag-to-dismiss zone */
+  .shx > .grab { cursor: grab; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Alarm editor: 3 options</h1>
+  <p>Every phone works. Fill in a title and time, pick a sound, and try both Repeat tabs. Clear every day and date to see the one-time state. Switch to "Edit existing" to load a repeating alarm, pause a day, and see the "This one only" choice when you tap Set alarm.</p>
+</div>
+<div class="row3">
+  <div class="choice" data-o="1"><h2><span>1</span>One scrolling form</h2>
+    <p class="d">Everything on one page in grouped rows, like iOS Settings. The LED time sits in a glass card at the top. Set alarm stays pinned at the bottom.</p>
+    <div class="phone o1"></div></div>
+  <div class="choice" data-o="2"><h2><span>2</span>Stepped sheet</h2>
+    <p class="d">A sheet with three short steps: what and when, repeat, details. Time uses scroll wheels instead of LED digits. The last step reviews it all.</p>
+    <div class="phone o2"></div></div>
+  <div class="choice" data-o="3"><h2><span>3</span>LED header, calendar drops down</h2>
+    <p class="d">Like the current app: drag the big LED digits in the header. Picking the Calendar tab drops the month open under it.</p>
+    <div class="phone o3"></div></div>
+</div>
+<script>
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.addEventListener("touchstart", () => {}, { passive: true }); // iOS Safari only shows :active press states with a touch listener
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const svg = (d, s = 24, w = 1.9) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+  chev: svg(`<path d="M9 5l7 7-7 7"/>`, 15, 2.2), left: svg(`<path d="M15 5l-7 7 7 7"/>`, 16, 2.2), right: svg(`<path d="M9 5l7 7-7 7"/>`, 16, 2.2),
+  rep: svg(`<path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/>`, 16, 2),
+  play: `<svg class="pl" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg><svg class="ps" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`,
+  check: svg(`<path d="M5 12.5 10 17 19 7"/>`, 20, 2.6),
+  mic: `<svg class="mc" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><svg class="sq" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="3"/></svg>`,
+};
+
+// ---------- dates (yyyymmdd keys) ----------
+const MONS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const kOf = (d) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+const dOf = (k) => new Date(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100);
+const addDays = (k, n) => { const d = dOf(k); d.setDate(d.getDate() + n); return kOf(d); };
+const dayName = (k) => { const d = dOf(k); return `${DOW[d.getDay()]}, ${MONS[d.getMonth()]} ${d.getDate()}`; };
+const TODAY = 20261202, TOMORROW = addDays(TODAY, 1);
+const h12 = (h) => h % 12 || 12;
+const t12 = (h, m) => `${h12(h)}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+const WEEK = [1, 2, 3, 4, 5, 6, 0]; // Monday first, like the calendar
+
+const PRESET = {
+  new: { title: "", h: 7, m: 0, loc: "", rings: true, me: true, tab: "weekly", days: [], dates: [], once: TOMORROW, paused: [], cm: 0, sound: "Radar Ping" },
+  edit: { title: "Wake up", h: 6, m: 0, loc: "Westside gym", rings: true, me: true, tab: "weekly", days: [1, 3, 5], dates: [], once: TOMORROW, paused: [], cm: 0, sound: "Radar Ping" },
+};
+
+// ---------- LED digits (same font as app.js) ----------
+const FONT = { 0: "01110100011001110101110011000101110", 1: "00100011000010000100001000010001110", 2: "01110100010000100010001000100011111",
+  3: "11111000100010000010000011000101110", 4: "00010001100101010010111110001000010", 5: "11111100001111000001000011000101110",
+  6: "00110010001000011110100011000101110", 7: "11111000010001000100010000100001000", 8: "01110100011000101110100011000101110",
+  9: "01110100011000101111000010001001100" };
+const digit = (ch, drag) => `<div class="dig${drag ? " drag" : ""}"${drag ? ` data-drag="${drag}"` : ""} style="${ch === ":" ? "--c:1" : ""}">${[...(ch === ":" ? "0010100" : FONT[ch])].map((b) => `<i class="${b === "1" ? "on" : ""}"></i>`).join("")}</div>`;
+const led = (h, m, d, g) => { const mm = String(m).padStart(2, "0"); return `<div class="led" style="--d:${d}px;--g:${g}px">${[...String(h12(h))].map((c) => digit(c, "h")).join("")}${digit(":")}${digit(mm[0], "m10")}${digit(mm[1], "m1")}</div>`; };
+
+// ---------- sounds: original names, synthesized on the fly ----------
+let AC = null;
+const ac = () => (AC ||= new (window.AudioContext || window.webkitAudioContext)());
+function tone(c, out, t, f, d, type, v) {
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.05);
+}
+const SOUNDS = [
+  ["Classic", "Marimba Bounce", "Warm wooden notes", (c, t, o) => [523, 659, 784, 1047, 784, 659, 784, 1047].forEach((f, i) => { tone(c, o, t + i * 0.15, f, 0.35, "sine", 0.35); tone(c, o, t + i * 0.15, f * 4, 0.06, "sine", 0.04); })],
+  ["Classic", "Radar Ping", "Quick bright beeps", (c, t, o) => { for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) tone(c, o, t + r * 0.9 + i * 0.14, 1320, 0.09, "square", 0.1); }],
+  ["Classic", "Buzzer", "Old school, hard to ignore", (c, t, o) => { for (let i = 0; i < 3; i++) tone(c, o, t + i * 0.55, 180, 0.38, "sawtooth", 0.16); }],
+  ["Hype", "Stadium Horn", "Big and brassy", (c, t, o) => [0, 0.8].forEach((s) => [233, 294, 349].forEach((f) => tone(c, o, t + s, f, 0.62, "sawtooth", 0.08)))],
+  ["Hype", "Air Horn", "Three loud blasts", (c, t, o) => [0, 0.3, 0.6].forEach((s, i) => { const f = i === 2 ? 440 : 466, d = i === 2 ? 0.7 : 0.22; tone(c, o, t + s, f, d, "square", 0.08); tone(c, o, t + s, f * 1.5, d, "square", 0.04); })],
+  ["Chill", "Wind Chimes", "Soft and airy", (c, t, o) => [1568, 1760, 2093, 1319, 1760, 2349, 1568].forEach((f, i) => tone(c, o, t + i * 0.24, f, 1.2, "sine", 0.1))],
+  ["Chill", "Sunrise", "A slow rising glow", (c, t, o) => [262, 330, 392, 523, 659, 784].forEach((f, i) => tone(c, o, t + i * 0.3, f, 0.9, "triangle", 0.15))],
+];
+let cur = null; // the one preview playing on the page
+function stopAll() {
+  if (cur) { const { out, btn } = cur; out.gain.setTargetAtTime(0, AC.currentTime, 0.02); setTimeout(() => out.disconnect(), 150); btn?.classList.remove("playing"); clearTimeout(cur.timer); cur = null; }
+  $$("audio").forEach((a) => a.pause());
+}
+function preview(i, btn) {
+  const was = cur?.btn === btn; stopAll(); if (was) return;
+  const c = ac(); c.resume();
+  const out = c.createGain(); out.connect(c.destination);
+  SOUNDS[i][3](c, c.currentTime + 0.03, out);
+  btn.classList.add("playing");
+  cur = { out, btn, timer: setTimeout(stopAll, 2400) };
+}
+function drawWave(cv, data, played = 0) {
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth * dpr, h = cv.clientHeight * dpr, x = cv.getContext("2d");
+  cv.width = w; cv.height = h;
+  const bars = Math.floor(w / (4 * dpr)), step = Math.max(1, Math.floor(data.length / bars));
+  if (!cv._peaks) { cv._peaks = []; for (let b = 0; b < bars; b++) { let p = 0; for (let j = b * step; j < (b + 1) * step && j < data.length; j += 8) p = Math.max(p, Math.abs(data[j])); cv._peaks.push(p); } }
+  const max = Math.max(0.01, ...cv._peaks);
+  cv._peaks.forEach((p, b) => { const bh = Math.max(2 * dpr, (p / max) * (h - 12 * dpr)); x.fillStyle = b / bars < played ? "#d5f8a0" : "rgba(255,255,255,.3)"; x.fillRect(b * 4 * dpr + dpr, (h - bh) / 2, 2 * dpr, bh); });
+}
+async function loadWave(cv, blob, audio, errEl) {
+  cv._peaks = null; cv.hidden = false;
+  try {
+    const buf = await ac().decodeAudioData(await blob.arrayBuffer());
+    const data = buf.getChannelData(0); drawWave(cv, data);
+    audio.ontimeupdate = () => drawWave(cv, data, audio.duration ? audio.currentTime / audio.duration : 0);
+  } catch { cv.hidden = true; errEl.textContent = "Couldn't draw a waveform for this file, but you can still play it."; }
+}
+
+// ---------- shared pieces ----------
+const seg = (name, opts) => `<div class="seg" data-seg="${name}" style="--n:${opts.length}"><i></i>${opts.map(([v, l]) => `<button data-${name}="${v}">${l}</button>`).join("")}</div>`;
+const setSeg = (el, i) => { el.style.setProperty("--i", i); $$("button", el).forEach((b, j) => b.classList.toggle("on", j === i)); };
+const tg = (k) => `<button class="tg" role="switch" data-tg="${k}" aria-label="${k === "rings" ? "Rings" : "Ring for me"}"></button>`;
+const titleRow = `<label class="frow" data-f="title"><span class="flab">Title<em>*</em></span><input data-in="title" maxlength="40" placeholder="Required" autocomplete="off"></label>`;
+const locRow = `<label class="frow"><span class="flab">Location</span><input data-in="loc" maxlength="40" placeholder="Optional" autocomplete="off"></label>`;
+const ringRows = `<div class="frow"><span class="flab">Rings<small data-ringsub></small></span>${tg("rings")}</div>
+  <div class="frow" data-merow><span class="flab">Ring for me<small>Editors only. Turn off if you're up early anyway.</small></span>${tg("me")}</div>
+  <button class="frow press" data-act="sound" data-soundrow><span class="flab">Sound</span><span class="fval"><span data-soundname></span>${IC.chev}</span></button>`;
+const ledTime = (d, g) => `<div class="ledwrap" data-led data-d="${d}" data-g="${g}" aria-label="Time, drag digits up or down"></div>
+  <div class="ampm"><button data-ap="am">AM</button><button data-ap="pm">PM</button></div>`;
+const repeat = (x) => `<div class="${x ? "xpand" : ""}">
+  <div class="rp-hd"><span class="flab">Repeat</span>${seg("rtab", [["weekly", "Weekly"], ["calendar", "Calendar"]])}</div>
+  <div class="pn" data-pn="weekly"><div class="pn-in"><div class="days">${WEEK.map((d) => `<button class="day" data-dow="${d}" aria-label="${DOW[d]}">${DOW[d][0]}</button>`).join("")}</div>
+    <p class="small">Tap days to repeat every week.</p></div></div>
+  <div class="pn" data-pn="calendar"><div class="pn-in"><div class="calhd"><button data-cm="-1" aria-label="Previous month">${IC.left}</button><b data-cml></b><button data-cm="1" aria-label="Next month">${IC.right}</button></div>
+    <div class="wk">${"MTWTFSS".split("").map((c) => `<span>${c}</span>`).join("")}</div><div class="cg" data-cg></div>
+    <p class="small">Tap specific dates. Pick as many as you want.</p></div></div>
+  <p class="sum">${IC.rep}<span data-sum></span></p>
+  <div class="once" data-oncewrap><p class="kicker">One time</p><p class="small">No days or dates picked, so it rings once. Pick the day:</p>
+    <div class="ostrip noscroll">${[...Array(14)].map((_, i) => { const k = addDays(TOMORROW, i), d = dOf(k); return `<button class="oc" data-once="${k}"><small>${i === 0 ? "TMRW" : DOW[d.getDay()].toUpperCase()}</small><b>${MONS[d.getMonth()]} ${d.getDate()}</b></button>`; }).join("")}</div></div>
+</div>`;
+const nextUp = `<div data-nextwrap><p class="sec">Next up</p><div class="grp" data-next></div><p class="hintx">Pause one day and it grays out. The rest still ring.</p></div>`;
+
+const soundSheet = () => {
+  let g = "";
+  return `<div class="snd glass" role="dialog" aria-label="Sound">
+  <div class="snd-hd"><span></span><b class="display">Sound</b><button class="done" data-act="sclose">Done</button></div>
+  ${seg("stab", [["built", "Built in"], ["file", "Your file"], ["rec", "Record"]])}
+  <div class="spn on noscroll" data-spn="built">${SOUNDS.map(([genre, n, sub], i) => {
+    const head = genre !== g ? `${g ? "</div>" : ""}<p class="sec">${genre}</p><div class="grp">` : ""; g = genre;
+    return `${head}<div class="sr" data-pick="${esc(n)}"><button class="play" data-play="${i}" aria-label="Preview ${esc(n)}">${IC.play}</button><span class="sr-n">${n}<small>${sub}</small></span><span class="ck">${IC.check}</span></div>`;
+  }).join("")}</div></div>
+  <div class="spn noscroll" data-spn="file">
+    <label class="btn ghost filebtn press">Choose audio or video<input type="file" accept="audio/*,video/*" hidden data-file></label>
+    <p class="small" style="margin-top:10px">Any song or clip on your phone. For videos, we keep only the sound.</p>
+    <div data-fprev hidden><p class="fname" data-fname></p><canvas class="wave" data-fwave></canvas><audio controls data-faudio></audio>
+      <button class="btn lime" data-act="usefile">Use this sound</button></div>
+    <p class="err" data-ferr></p></div>
+  <div class="spn noscroll" data-spn="rec">
+    <div class="meter" data-meter>${"<i></i>".repeat(28)}</div>
+    <p class="rtime" data-rtime>0:00</p>
+    <button class="mic" data-act="rec" aria-label="Record">${IC.mic}</button>
+    <p class="small rhint" data-rhint>Tap to record. Up to 30 seconds.</p>
+    <div data-rprev hidden><canvas class="wave" data-rwave></canvas><audio controls data-raudio></audio>
+      <button class="btn lime" data-act="userec">Use this recording</button></div>
+    <p class="err" data-rerr></p></div>
+</div>`;
+};
+const overlays = `<div class="scrim" data-act="sclose"></div>${soundSheet()}<div class="scrim top" data-cf="cancel"></div><div class="as" role="dialog"></div><div class="snack" role="status"></div>`;
+const modeTitle = `<b data-modettl>New alarm</b>`;
+
+// ---------- the three layouts ----------
+const LAYOUT = {
+  1: () => `<div class="scr">
+    <div class="bar"><button class="back press" data-act="cancel">Cancel</button>${modeTitle}<span></span></div>
+    <div class="fs noscroll">
+      <p class="sec">Time<em>*</em></p>
+      <div class="tcard glass">${ledTime(7, 2)}</div><p class="hintx">Drag a number up or down. A scroll wheel works too.</p>
+      <div class="grp">${titleRow}${locRow}</div><p class="err" data-err></p>
+      <div class="grp">${ringRows}</div>
+      ${repeat(false)}${nextUp}
+    </div>
+    <div class="pin"><button class="btn lime" data-act="save">Set alarm</button></div></div>${overlays}`,
+  2: () => `<div class="bgs"><p class="display h1">Schedule</p><div class="ghostrow"></div><div class="ghostrow"></div><div class="ghostrow"></div>
+      <button class="btn lime" data-act="reopen" style="margin-top:auto">Open the editor</button></div>
+    <div class="scrim" data-act="cancel"></div>
+    <div class="shx glass show" role="dialog"><div class="grab" style="margin:8px auto 0"></div>
+      <div class="bar" style="padding-top:2px"><button class="back press" data-act="cancel">Cancel</button>${modeTitle}<span class="stepn" data-stepn></span></div>
+      <div class="prog"><i></i><i></i><i></i></div>
+      <div class="track" style="--s:0">
+        <div class="page noscroll"><p class="display ptitle">What and when</p>
+          <div class="grp">${titleRow}</div><p class="err" data-err></p>
+          <p class="sec">Time<em>*</em></p>
+          <div class="wheel"><div class="band"></div>
+            <div class="col noscroll" data-col="h">${[...Array(12)].map((_, i) => `<div>${i + 1}</div>`).join("")}</div>
+            <div class="col noscroll" data-col="m">${[...Array(60)].map((_, i) => `<div>${String(i).padStart(2, "0")}</div>`).join("")}</div>
+            <div class="col noscroll" data-col="ap"><div>AM</div><div>PM</div></div></div></div>
+        <div class="page noscroll"><p class="display ptitle">Repeat</p>${repeat(false)}${nextUp}</div>
+        <div class="page noscroll"><p class="display ptitle">Details</p>
+          <div class="grp">${locRow}${ringRows}</div>
+          <div class="review glass"><p class="kicker">Review</p><p class="display rt" data-rv-time></p><p data-rv></p></div></div>
+      </div>
+      <div class="foot"><button class="btn ghost" data-act="prev">Back</button><button class="btn lime" data-act="next">Next</button></div>
+    </div>${overlays.replace('data-act="sclose"></div>', 'data-act="sclose" style="z-index:38"></div>')}`,
+  3: () => `<div class="scr">
+    <header class="tf"><div class="topbar"><button class="back press" data-act="cancel">Cancel</button><span class="step" data-modestep>NEW ALARM</span></div>
+      <p class="step">TIME <span style="color:var(--gold)">*</span></p>
+      <div class="picker">${ledTime(8, 2.5)}</div>
+      <p class="hint">Drag a number up or down to change it</p></header>
+    <div class="bdx noscroll">
+      ${titleRow}<p class="err" data-err></p>${locRow}${ringRows}
+      ${repeat(true)}${nextUp}
+      <button class="btn gold" data-act="save">Set alarm</button>
+    </div></div>${overlays}`,
+};
+
+// ---------- state -> screen ----------
+function summary(st) {
+  const dl = WEEK.filter((d) => st.days.includes(d)).map((d) => DOW[d]);
+  const ds = [...st.dates].sort((a, b) => a - b).map((k) => { const d = dOf(k); return `${MONS[d.getMonth()]} ${d.getDate()}`; });
+  let when = dl.length === 7 ? "every day" : dl.length ? `every ${dl.join(", ")}` : "";
+  if (ds.length) when += (when ? ", plus " : "on ") + (ds.length > 3 ? `${ds.length} dates` : ds.join(", "));
+  if (!when) when = `once, on ${dayName(st.once)}`;
+  return `${st.rings ? "Rings" : "Shows on the schedule"} ${when}`;
+}
+const repeating = (st) => st.days.length > 0 || st.dates.length > 1;
+function nextOcc(st) {
+  if (!st.days.length && !st.dates.length) return [st.once];
+  const out = [];
+  for (let k = TOMORROW, i = 0; i < 200 && out.length < 4; i++, k = addDays(k, 1)) if (st.days.includes(dOf(k).getDay()) || st.dates.includes(k)) out.push(k);
+  return out;
+}
+function renderCal(st) {
+  const el = st.el, y = 2026 + Math.floor((11 + st.cm) / 12), mo = (11 + st.cm) % 12;
+  const lead = (new Date(y, mo, 1).getDay() + 6) % 7, n = new Date(y, mo + 1, 0).getDate();
+  $$("[data-cml]", el).forEach((b) => (b.textContent = `${MONTHS[mo]} ${y}`));
+  $$('[data-cm="-1"]', el).forEach((b) => (b.disabled = st.cm <= 0));
+  $$('[data-cm="1"]', el).forEach((b) => (b.disabled = st.cm >= 5));
+  $$("[data-cg]", el).forEach((g) => (g.innerHTML = "<span></span>".repeat(lead) + [...Array(n)].map((_, i) => {
+    const k = y * 10000 + (mo + 1) * 100 + i + 1;
+    return `<button class="cc${k === TODAY ? " today" : ""}${st.dates.includes(k) ? " on" : ""}" data-date="${k}" ${k < TODAY ? "disabled" : ""} aria-label="${dayName(k)}"><b>${i + 1}</b></button>`;
+  }).join("")));
+}
+function sync(st) {
+  const el = st.el;
+  $$("[data-led]", el).forEach((w) => (w.innerHTML = led(st.h, st.m, +w.dataset.d, +w.dataset.g)));
+  $$("[data-ap]", el).forEach((b) => b.classList.toggle("on", (b.dataset.ap === "pm") === st.h >= 12));
+  $$("[data-tg]", el).forEach((b) => { const on = st[b.dataset.tg]; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+  $$("[data-merow]", el).forEach((r) => r.classList.toggle("dis", !st.rings));
+  $$("[data-ringsub]", el).forEach((s) => (s.textContent = st.rings ? "Wakes the team." : "Info only: on the schedule, no ring."));
+  $$("[data-soundrow]", el).forEach((r) => r.classList.toggle("dis", !st.rings));
+  $$("[data-soundname]", el).forEach((s) => (s.textContent = st.sound));
+  $$('[data-seg="rtab"]', el).forEach((s) => setSeg(s, st.tab === "calendar" ? 1 : 0));
+  $$("[data-pn]", el).forEach((p) => p.classList.toggle("on", p.dataset.pn === st.tab));
+  $$("[data-dow]", el).forEach((b) => b.classList.toggle("on", st.days.includes(+b.dataset.dow)));
+  $$("[data-date]", el).forEach((b) => b.classList.toggle("on", st.dates.includes(+b.dataset.date)));
+  const none = !st.days.length && !st.dates.length;
+  $$("[data-oncewrap]", el).forEach((w) => w.classList.toggle("show", none));
+  $$("[data-once]", el).forEach((b) => b.classList.toggle("on", +b.dataset.once === st.once));
+  $$("[data-sum]", el).forEach((s) => (s.textContent = summary(st)));
+  $$("[data-modettl]", el).forEach((b) => (b.textContent = st.edit ? "Edit alarm" : "New alarm"));
+  $$("[data-modestep]", el).forEach((b) => (b.textContent = st.edit ? "EDIT ALARM" : "NEW ALARM"));
+  $$("[data-nextwrap]", el).forEach((w) => (w.hidden = !st.edit));
+  const occ = nextOcc(st), sig = occ.join() + st.h + ":" + st.m;
+  if (st.edit && sig !== st.sig) {
+    st.sig = sig;
+    $$("[data-next]", el).forEach((g) => (g.innerHTML = occ.map((k) => { const off = st.paused.includes(k); return `<div class="nx${off ? " off" : ""}">
+      <span class="nx-d">${dayName(k)}<small>${t12(st.h, st.m)}${off ? " · Paused" : ""}</small></span><button class="nxb press" data-pause="${k}">${off ? "Resume" : "Pause this day"}</button></div>`; }).join("")));
+  }
+  $$("[data-rv-time]", el).forEach((p) => (p.textContent = t12(st.h, st.m)));
+  $$("[data-rv]", el).forEach((p) => (p.textContent = `${st.title.trim() || "No title yet"}${st.loc.trim() ? " at " + st.loc.trim() : ""}. ${summary(st)}.${st.rings ? ` Sound: ${st.sound}.${st.me ? "" : " Not ringing for you."}` : ""}`));
+  if (st.o === 2) {
+    $(".track", el).style.setProperty("--s", st.step);
+    $$(".prog i", el).forEach((i, j) => i.classList.toggle("on", j <= st.step));
+    $("[data-stepn]", el).textContent = `STEP ${st.step + 1} OF 3`;
+    $('[data-act="prev"]', el).style.visibility = st.step ? "visible" : "hidden";
+    $('[data-act="next"]', el).textContent = st.step === 2 ? "Set alarm" : "Next";
+  }
+}
+function fill(st, mode) {
+  Object.assign(st, JSON.parse(JSON.stringify(PRESET[mode])), { edit: mode === "edit", step: 0, sig: "" });
+  $$("[data-in]", st.el).forEach((i) => (i.value = st[i.dataset.in]));
+  $$("[data-err]", st.el).forEach((e) => (e.textContent = ""));
+  $$(".frow.bad", st.el).forEach((r) => r.classList.remove("bad"));
+  renderCal(st); sync(st); setWheels(st);
+}
+
+// ---------- time: LED drag (options 1 and 3) ----------
+function nudge(st, key, steps) {
+  const pm = st.h >= 12; let h = h12(st.h), m = st.m;
+  if (key === "h") h = (((h - 1 + steps) % 12) + 12) % 12 + 1;
+  if (key === "m10") m = ((((Math.floor(m / 10) + steps) % 6) + 6) % 6) * 10 + (m % 10);
+  if (key === "m1") m = Math.floor(m / 10) * 10 + ((((m % 10) + steps) % 10) + 10) % 10;
+  st.h = (h % 12) + (pm ? 12 : 0); st.m = m; sync(st);
+}
+function mountLed(st) {
+  $$("[data-led]", st.el).forEach((wrap) => {
+    let key = null, y0 = 0;
+    wrap.addEventListener("pointerdown", (e) => { key = e.target.closest("[data-drag]")?.dataset.drag; if (key) { wrap.setPointerCapture(e.pointerId); y0 = e.clientY; } });
+    wrap.addEventListener("pointermove", (e) => {
+      if (!key) return; const steps = Math.trunc((y0 - e.clientY) / 22); if (!steps) return; y0 -= steps * 22; nudge(st, key, steps);
+    });
+    const end = () => (key = null); wrap.addEventListener("pointerup", end); wrap.addEventListener("pointercancel", end);
+    wrap.addEventListener("wheel", (e) => { const k = e.target.closest("[data-drag]")?.dataset.drag; if (!k) return; e.preventDefault(); nudge(st, k, e.deltaY < 0 ? 1 : -1); }, { passive: false });
+  });
+}
+// ---------- time: scroll wheels (option 2) ----------
+const IH = 40;
+function setWheels(st) {
+  const cols = $$("[data-col]", st.el); if (!cols.length) return;
+  const idx = { h: h12(st.h) - 1, m: st.m, ap: st.h >= 12 ? 1 : 0 };
+  cols.forEach((c) => { c.scrollTop = idx[c.dataset.col] * IH; mark(c); });
+}
+const mark = (c) => { const i = Math.round(c.scrollTop / IH); [...c.children].forEach((d, j) => d.classList.toggle("sel", j === i)); return i; };
+function mountWheels(st) {
+  $$("[data-col]", st.el).forEach((c) => {
+    let t = 0;
+    c.addEventListener("scroll", () => {
+      const i = mark(c); clearTimeout(t);
+      t = setTimeout(() => {
+        if (c.dataset.col === "h") st.h = ((i + 1) % 12) + (st.h >= 12 ? 12 : 0);
+        if (c.dataset.col === "m") st.m = Math.min(59, i);
+        if (c.dataset.col === "ap") st.h = (st.h % 12) + (i ? 12 : 0);
+        sync(st);
+      }, 90);
+    });
+    c.addEventListener("click", (e) => { const d = e.target.closest(".col > div"); if (d) c.scrollTo({ top: [...c.children].indexOf(d) * IH, behavior: RM ? "auto" : "smooth" }); });
+  });
+}
+
+// ---------- sound sheet ----------
+function openSound(st, on) {
+  $(".snd", st.el).classList.toggle("show", on);
+  $('.scrim[data-act="sclose"]', st.el).classList.toggle("show", on);
+  if (on) $$("[data-pick]", st.el).forEach((r) => r.classList.toggle("on", r.dataset.pick === st.sound));
+  else { stopAll(); if (st.rec?.state === "recording") st.rec.stop(); }
+}
+function mountFile(st) {
+  const el = st.el, input = $("[data-file]", el), audio = $("[data-faudio]", el), err = $("[data-ferr]", el);
+  input.addEventListener("change", () => {
+    const f = input.files[0]; if (!f) return;
+    err.textContent = ""; stopAll();
+    if (st.furl) URL.revokeObjectURL(st.furl);
+    st.furl = URL.createObjectURL(f); st.fname = f.name.replace(/\.[^.]+$/, "").slice(0, 28) || "Your sound";
+    audio.src = st.furl; $("[data-fname]", el).textContent = f.name; $("[data-fprev]", el).hidden = false;
+    loadWave($("[data-fwave]", el), f, audio, err);
+  });
+  audio.addEventListener("error", () => (err.textContent = "This file's sound can't play here. Try another file."));
+}
+async function toggleRec(st) {
+  const el = st.el, pane = $('[data-spn="rec"]', el), err = $("[data-rerr]", el), hint = $("[data-rhint]", el);
+  if (st.rec?.state === "recording") return st.rec.stop();
+  err.textContent = "";
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { err.textContent = "Recording isn't supported in this browser."; return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { err.textContent = "Microphone access was blocked. Allow it in your browser, then try again."; return; }
+  stopAll();
+  const c = ac(); c.resume();
+  const src = c.createMediaStreamSource(stream), an = c.createAnalyser(); an.fftSize = 512; src.connect(an);
+  const buf = new Uint8Array(an.fftSize), bars = $$("[data-meter] i", el), lv = Array(bars.length).fill(0), chunks = [];
+  const rec = new MediaRecorder(stream); st.rec = rec;
+  let raf = 0, last = 0; const t0 = performance.now();
+  const loop = (t) => {
+    an.getByteTimeDomainData(buf);
+    let s = 0; for (const v of buf) s += ((v - 128) / 128) ** 2;
+    if (t - last > 60) { last = t; lv.shift(); lv.push(Math.min(1, Math.sqrt(s / buf.length) * 4)); bars.forEach((b, i) => b.style.setProperty("--s", ((4 + lv[i] * 62) / 66).toFixed(3))); }
+    const sec = Math.floor((t - t0) / 1000); $("[data-rtime]", el).textContent = `0:${String(sec).padStart(2, "0")}`;
+    if (sec >= 30) rec.stop(); else raf = requestAnimationFrame(loop);
+  };
+  rec.ondataavailable = (e) => chunks.push(e.data);
+  rec.onstop = () => {
+    cancelAnimationFrame(raf); stream.getTracks().forEach((t) => t.stop()); src.disconnect();
+    pane.classList.remove("recon"); hint.textContent = "Tap to record again."; bars.forEach((b) => b.style.removeProperty("--s"));
+    const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" }), audio = $("[data-raudio]", el);
+    if (st.rurl) URL.revokeObjectURL(st.rurl);
+    st.rurl = URL.createObjectURL(blob); audio.src = st.rurl; $("[data-rprev]", el).hidden = false;
+    loadWave($("[data-rwave]", el), blob, audio, err);
+  };
+  rec.start(); pane.classList.add("recon"); hint.textContent = "Recording. Tap to stop."; $("[data-rprev]", el).hidden = true;
+  raf = requestAnimationFrame(loop);
+}
+
+// ---------- sheets ----------
+function snack(st, msg) {
+  const s = $(".snack", st.el); s.textContent = msg; s.classList.add("show");
+  clearTimeout(st.timer); st.timer = setTimeout(() => s.classList.remove("show"), 2400);
+}
+function choice(st, on) {
+  $(".scrim.top", st.el).classList.toggle("show", on); $(".as", st.el).classList.toggle("show", on);
+  if (on) $(".as", st.el).innerHTML = `<div class="as-g"><p class="as-msg"><b>“${esc(st.title.trim())}” repeats</b>Save your changes for just the next one, or for every one from now on.</p>
+    <button class="as-b" data-cf="one">This one only</button><button class="as-b" data-cf="all">All future ones</button></div>
+    <button class="as-b as-cancel" data-cf="cancel">Cancel</button>`;
+}
+function badTitle(st) {
+  if (st.o === 2 && st.step) { st.step = 0; sync(st); }
+  const row = $('[data-f="title"]', st.el); row.classList.add("bad");
+  $("[data-err]", st.el).textContent = "Add a title. It's required.";
+  if (!RM) { row.classList.remove("shake"); void row.offsetWidth; row.classList.add("shake"); }
+  setTimeout(() => $("input", row).focus({ preventScroll: true }), st.o === 2 ? 450 : 0);
+}
+function saved(st, msg) {
+  snack(st, msg);
+  if (st.o === 2) setTimeout(() => sheet2(st, false), 500);
+}
+function sheet2(st, on) {
+  $(".shx", st.el).classList.toggle("show", on);
+  $('.scrim[data-act="cancel"]', st.el).classList.toggle("show", on);
+}
+
+// Drag a sheet down by its grabber or top bar. Grabs from where it is on screen (even mid-animation),
+// follows 1:1, rubber-bands upward, closes past 110 px or on a flick, else springs back via its own CSS transition.
+function dragDismiss(sh, close) {
+  let g = null;
+  sh.addEventListener("pointerdown", (e) => {
+    if (e.button || !sh.classList.contains("show") || !e.target.closest(".shx > .grab, .shx > .bar") || e.target.closest("button")) return;
+    const y = new DOMMatrix(getComputedStyle(sh).transform).m42;
+    g = { y0: e.clientY - y, dy: y, ly: e.clientY, lt: e.timeStamp, v: 0, id: e.pointerId };
+    sh.setPointerCapture(e.pointerId); sh.style.transition = "none"; sh.style.transform = `translateY(${y}px)`;
+  });
+  sh.addEventListener("pointermove", (e) => {
+    if (!g || e.pointerId !== g.id) return; g.dy = e.clientY - g.y0;
+    g.v = (e.clientY - g.ly) / Math.max(1, e.timeStamp - g.lt); g.ly = e.clientY; g.lt = e.timeStamp;
+    sh.style.transform = `translateY(${g.dy < 0 ? g.dy / 4 : g.dy}px)`;
+  });
+  const end = (e) => {
+    if (!g || e.pointerId !== g.id) return; const { dy, v } = g; g = null;
+    sh.style.transition = ""; sh.style.transform = ""; if (dy > 110 || v > 0.6) close();
+  };
+  sh.addEventListener("pointerup", end); sh.addEventListener("pointercancel", end);
+}
+
+// ---------- boot ----------
+$$(".choice").forEach((ch) => {
+  const o = +ch.dataset.o, el = $(".phone", ch), st = { o, el };
+  ch.querySelector("p.d").insertAdjacentHTML("afterend", `<div class="modesw">Try it as ${seg("mode", [["new", "New alarm"], ["edit", "Edit existing"]])}</div>`);
+  setSeg($('[data-seg="mode"]', ch), 0);
+  el.innerHTML = LAYOUT[o]();
+  mountLed(st); mountWheels(st); mountFile(st);
+  if (o === 2) { $('.scrim[data-act="cancel"]', el).classList.add("show"); dragDismiss($(".shx", el), () => sheet2(st, false)); }
+  fill(st, "new");
+
+  el.addEventListener("input", (e) => {
+    const k = e.target.dataset.in; if (!k) return;
+    st[k] = e.target.value;
+    if (k === "title" && st.title.trim()) { e.target.closest(".frow").classList.remove("bad"); $("[data-err]", el).textContent = ""; }
+    sync(st);
+  });
+
+  ch.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-mode],[data-tg],[data-ap],[data-rtab],[data-dow],[data-date],[data-cm],[data-once],[data-pause],[data-stab],[data-play],[data-pick],[data-cf],[data-act]");
+    if (!t) return;
+    const d = t.dataset, pop = () => { if (!RM) { t.classList.remove("pop"); void t.offsetWidth; t.classList.add("pop"); } };
+    if (d.mode) { setSeg($('[data-seg="mode"]', ch), d.mode === "edit" ? 1 : 0); fill(st, d.mode); if (o === 2) sheet2(st, true); return; }
+    if (d.tg) { st[d.tg] = !st[d.tg]; return sync(st); }
+    if (d.ap) { st.h = (st.h % 12) + (d.ap === "pm" ? 12 : 0); return sync(st); }
+    if (d.rtab) { st.tab = d.rtab; return sync(st); }
+    if (d.dow) { const v = +d.dow; st.days = st.days.includes(v) ? st.days.filter((x) => x !== v) : [...st.days, v]; pop(); return sync(st); }
+    if (d.date) { const v = +d.date; st.dates = st.dates.includes(v) ? st.dates.filter((x) => x !== v) : [...st.dates, v]; pop(); return sync(st); }
+    if (d.cm) {
+      const was = st.cm; st.cm = Math.max(0, Math.min(5, st.cm + +d.cm)); renderCal(st);
+      if (!RM && st.cm !== was) $$("[data-cg]", el).forEach((g) => { g.getAnimations().forEach((a) => a.cancel()); // rapid taps restart cleanly, no queue
+        g.animate([{ opacity: 0, transform: `translateX(${+d.cm * 14}px)` }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(.23,1,.32,1)" }); });
+      return;
+    }
+    if (d.once) { st.once = +d.once; pop(); return sync(st); }
+    if (d.pause) { // gray it out in place so the change animates
+      const k = +d.pause, off = !st.paused.includes(k);
+      st.paused = off ? [...st.paused, k] : st.paused.filter((x) => x !== k);
+      const row = t.closest(".nx"); row.classList.toggle("off", off); t.textContent = off ? "Resume" : "Pause this day";
+      $("small", row).textContent = t12(st.h, st.m) + (off ? " · Paused" : "");
+      return snack(st, off ? `${dayName(k)} paused` : `${dayName(k)} back on`);
+    }
+    if (d.stab) { const i = ["built", "file", "rec"].indexOf(d.stab); setSeg($('[data-seg="stab"]', el), i); $$("[data-spn]", el).forEach((p) => p.classList.toggle("on", p.dataset.spn === d.stab)); stopAll(); return; }
+    if (d.play) return preview(+d.play, t);
+    if (d.pick) { st.sound = d.pick; $$("[data-pick]", el).forEach((r) => r.classList.toggle("on", r === t)); return sync(st); }
+    if (d.cf) { choice(st, false); if (d.cf !== "cancel") saved(st, d.cf === "one" ? "Saved for the next one only" : "Saved for all future ones"); return; }
+    switch (d.act) {
+      case "sound": return openSound(st, true);
+      case "sclose": return openSound(st, false);
+      case "usefile": st.sound = st.fname; sync(st); openSound(st, false); return snack(st, `Sound set to “${st.fname}”`);
+      case "userec": st.sound = "Your voice memo"; sync(st); openSound(st, false); return snack(st, "Sound set to your voice memo");
+      case "rec": return toggleRec(st);
+      case "cancel":
+        if (o === 2) return sheet2(st, false);
+        fill(st, st.edit ? "edit" : "new"); return snack(st, "Changes discarded");
+      case "reopen": fill(st, st.edit ? "edit" : "new"); return sheet2(st, true);
+      case "prev": st.step = Math.max(0, st.step - 1); return sync(st);
+      case "next": if (st.step < 2) { if (st.step === 0 && !st.title.trim()) return badTitle(st); st.step++; return sync(st); } // falls through to save on the last step
+      case "save":
+        if (!st.title.trim()) return badTitle(st);
+        if (st.edit && repeating(st)) return choice(st, true);
+        return saved(st, st.edit ? "Changes saved" : "Alarm set. Your team can see it.");
+    }
+  });
+});
+</script>
+</body>
+</html>

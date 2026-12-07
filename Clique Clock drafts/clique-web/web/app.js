@@ -86,7 +86,7 @@ const MONS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oc
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const parseYmd = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const isPaused = (a, day) => (a.paused || []).includes(day);
-const occursOn = (a, day) => (a.dates || []).includes(day) || (a.days || []).includes(parseYmd(day).getDay()); // scheduled that day; check isPaused separately
+const occursOn = (a, day) => !(a.removed || []).includes(day) && ((a.dates || []).includes(day) || (a.days || []).includes(parseYmd(day).getDay())); // scheduled that day (a removed day is not); check isPaused separately
 function daysText(a) {
   const d = [...(a.days || [])].sort();
   if (d.length) {
@@ -149,7 +149,7 @@ const I = {
   home: svg(24, '<path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"/>'),
   cal: svg(24, '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
   gear: svg(22, '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', 1.8),
-  plus: svg(26, '<path d="M12 5v14M5 12h14"/>', 2.6),
+  plus: svg(26, '<path d="M12 5v14M5 12h14"/>', 2.6), plusBig: svg(74, '<path d="M12 5v14M5 12h14"/>', 2.2), plusS: svg(16, '<path d="M12 5v14M5 12h14"/>', 2.6),
   joinCode: svg(22, '<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.5a2.5 2.5 0 0 0 0-5z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>', 2),
   newTeam: svg(22, '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5a6.5 6.5 0 0 1 13 0M18.5 8v6M15.5 11h6"/>', 2),
   pencil: svg(18, '<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/>'),
@@ -347,15 +347,26 @@ function homeHTML() {
       : `<div class="empty"><div class="dial live sm">${bulbRing(246, 117)}<div class="face glass"><div class="center"><div id="liveled">${led(liveTime().t, 5, 2)}</div><span class="kicker" id="livedate">${liveTime().date}</span></div></div></div>
           <p class="lead c">No alarms yet.</p><p class="small c">When your team sets one, it shows up here.</p></div>`;
   }
-  homePos = Math.min(homePos, A.length - 1);
+  const add = canEdit(), N = A.length + (add ? 1 : 0); // r10: editors get an "Add Alarm" page after the last alarm
+  homePos = Math.min(homePos, N - 1);
   return `<div class="vp" id="vp"><div class="htrack" id="track">${A.map((a, i) => `
     <section class="hpg" data-id="${a.id}" aria-label="${esc(a.title)}" ${i === homePos ? "" : 'aria-hidden="true"'}>
       <p class="meta2">${tag(a)}<span data-when="${a.id}"></span></p>
       <div class="titlerow"><h2 class="atitle">${esc(a.title)}</h2></div>
       <div class="dial${a.rings ? "" : " info"}${canEdit() ? " tapedit" : ""}" data-dial="${a.id}"${canEdit() ? ` data-act="editAlarm" data-v="${a.id}"` : ""}>${bulbRing(300, 140)}<div class="face glass"><div class="center">${led(hm(a.hour, a.minute), 5, 2)}<span class="kicker" data-cap="${a.id}"></span></div></div><div class="chips"></div>${canEdit() ? `<button class="dedit press" data-act="editAlarm" data-v="${a.id}" aria-label="Edit ${esc(a.title)}">${I.pencil}Tap to edit</button>` : ""}</div>
       <div class="pgfoot" data-foot="${a.id}"></div>
-    </section>`).join("")}</div></div>
-    ${A.length > 1 ? `<div class="pdots" id="pdots" tabindex="0" role="slider" aria-label="Alarms" aria-valuemin="1" aria-valuemax="${A.length}" aria-valuenow="${homePos + 1}" aria-valuetext="${esc(A[homePos].title)}">${A.map(() => `<i></i>`).join("")}<span class="bub glass"></span></div>` : ""}`;
+    </section>`).join("")}${add ? addPageHTML(A.length === homePos) : ""}</div></div>
+    ${N > 1 ? `<div class="pdots" id="pdots" tabindex="0" role="slider" aria-label="Alarms" aria-valuemin="1" aria-valuemax="${N}" aria-valuenow="${homePos + 1}" aria-valuetext="${esc(A[homePos]?.title || "Add alarm")}">${"<i></i>".repeat(N)}<span class="bub glass"></span></div>` : ""}`;
+}
+// The Add Alarm page: glass face, a lime light sweeping the bulb ring, "Next in the chain", an "Add Alarm" pill.
+function addPageHTML(on) {
+  let k = 0; const ring = bulbRing(300, 140).replace(/class="bulb" style="/g, () => `class="bulb" style="--k:${k++};`);
+  return `<section class="hpg addp" aria-label="Add alarm" ${on ? "" : 'aria-hidden="true"'}>
+      <p class="meta2"><span>Next in the chain</span></p><div class="titlerow"><h2 class="atitle" aria-hidden="true">&nbsp;</h2></div>
+      <div class="dial tapedit" data-act="newAlarm">${ring}<div class="face glass plus"><div class="center">${I.plusBig}</div></div>
+        <button class="addpill press" data-act="newAlarm">${I.plusS}Add Alarm</button></div>
+      <div class="pgfoot"></div>
+    </section>`;
 }
 let pager = null, lastHomeSig = "";
 const PEEK = 118; // px the next page's dial slides in, so a sliver shows at the edge
@@ -364,7 +375,7 @@ function mountHome(page) {
   if (pager?.raf) cancelAnimationFrame(pager.raf);
   pager = null;
   const vp = $("#vp", page); if (!vp) return;
-  const A = homeAlarms(), N = A.length;
+  const A = homeAlarms(), N = A.length + (canEdit() ? 1 : 0);
   const W = () => vp.clientWidth;
   const renderP = (p) => {
     $("#track", page).style.transform = `translate3d(${-p * W()}px,0,0)`;
@@ -388,7 +399,7 @@ function mountHome(page) {
   s.set = (p) => { s.pos = p; renderP(p); };
   s.to = (t, v, bouncy) => {
     t = Math.max(0, Math.min(N - 1, t));
-    if (t !== s.target) { haptic(); homePos = t; $$(".hpg", page).forEach((pg, i) => { pg.toggleAttribute("aria-hidden", i !== t); pg.inert = i !== t; }); const pd = $("#pdots", page); if (pd) { pd.setAttribute("aria-valuenow", t + 1); pd.setAttribute("aria-valuetext", `${A[t].title}, ${fmtTime(A[t].hour, A[t].minute)}`); } }
+    if (t !== s.target) { haptic(); homePos = t; $$(".hpg", page).forEach((pg, i) => { pg.toggleAttribute("aria-hidden", i !== t); pg.inert = i !== t; }); const pd = $("#pdots", page); if (pd) { pd.setAttribute("aria-valuenow", t + 1); pd.setAttribute("aria-valuetext", A[t] ? `${A[t].title}, ${fmtTime(A[t].hour, A[t].minute)}` : "Add alarm"); } }
     s.target = t; if (v != null) s.v = v; s.ratio = bouncy ? 0.8 : 1;
     if (RM) { s.grab(); s.set(t); return; }
     if (!s.raf) { s.last = 0; s.raf = requestAnimationFrame(step); }
@@ -429,7 +440,7 @@ function mountHome(page) {
       const ds = $$("i", wrap), r = wrap.getBoundingClientRect();
       let best = 0, bd = 1e9; ds.forEach((d, i) => { const b = d.getBoundingClientRect(), dd = Math.abs(b.left + b.width / 2 - x); if (dd < bd) { bd = dd; best = i; } });
       if (best !== s.target) s.to(best);
-      bub.innerHTML = `${esc(A[best].title)}<small>${fmtTime(A[best].hour, A[best].minute)}</small>`;
+      bub.innerHTML = A[best] ? `${esc(A[best].title)}<small>${fmtTime(A[best].hour, A[best].minute)}</small>` : "Add alarm";
       bub.style.left = `${Math.max(0, Math.min(r.width, x - r.left))}px`;
     };
     const enter = () => { if (!h) return; h.scrub = true; wrap.classList.add("scrub"); pick(h.lx); };
@@ -791,13 +802,14 @@ function openSwitcher() {
   sw.inert = false;
   fill.style.setProperty("--openh", `${Math.min(app.clientHeight - 40, sw.offsetTop + sw.scrollHeight + 14)}px`);
   setTimeout(() => $(".item.cur", sw)?.focus({ preventScroll: true }), 80);
-  requestAnimationFrame(() => { fill.classList.add("open"); sw.classList.add("show"); $("#scrim", el).classList.add("show"); const p = $("#pill", el); p.classList.add("open"); p.setAttribute("aria-expanded", "true"); });
+  el.style.setProperty("--push", `${Math.max(0, parseFloat(fill.style.getPropertyValue("--openh")) - 70)}px`);
+  requestAnimationFrame(() => { el.classList.add("push"); fill.classList.add("open"); sw.classList.add("show"); $("#scrim", el).classList.add("show"); const p = $("#pill", el); p.classList.add("open"); p.setAttribute("aria-expanded", "true"); });
   haptic();
 }
 function closeOverlays() {
   const el = $(".screen.main:not(.leaving)"); if (!el) return;
   ["#switcher", "#scrim"].forEach((s) => $(s, el)?.classList.remove("show"));
-  $("#topfill", el)?.classList.remove("open");
+  $("#topfill", el)?.classList.remove("open"); el.classList.remove("push");
   const sw = $("#switcher", el); if (sw) sw.inert = true;
   const p = $("#pill", el); p?.classList.remove("open"); p?.setAttribute("aria-expanded", "false");
 }
@@ -1175,12 +1187,17 @@ function haptic() { try { hapLabel.click(); } catch {} try { navigator.vibrate?.
 // The alarm is a looping <audio> element. iPhone mutes Web Audio when the ringer switch is on silent,
 // but media playback still plays. It has to be unlocked by a tap first.
 const ringAudio = new Audio("ring.wav"); ringAudio.loop = true; ringAudio.preload = "auto";
-let audioUnlocked = false, wantSound = false, soundRef = "default:bell";
+const SILENT = "data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
+let unlocking = false, audioUnlocked = false, wantSound = false, soundRef = "default:bell";
 function unlockAudio() {
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
-  if (audioUnlocked) return;
-  ringAudio.muted = true;
-  ringAudio.play().then(() => { if (!wantSound) ringAudio.pause(); ringAudio.muted = false; audioUnlocked = true; if (wantSound) ringAudio.play(); }).catch(() => { ringAudio.muted = false; });
+  if (audioUnlocked || unlocking) return;
+  if (wantSound) { ringAudio.play().then(() => { audioUnlocked = true; }).catch(() => {}); return; }
+  // unlock with a silent clip so a tap never makes a sound; then put the ring sound back
+  unlocking = true; const real = ringAudio.src; ringAudio.src = SILENT;
+  ringAudio.play().then(() => { audioUnlocked = true; }).catch(() => {}).finally(() => {
+    unlocking = false; ringAudio.pause(); if (ringAudio.src === SILENT) ringAudio.src = real; if (wantSound) startSound();
+  });
 }
 async function setRingSound(a) {
   if (a.sound === soundRef) return;

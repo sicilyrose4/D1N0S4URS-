@@ -1,0 +1,188 @@
+/* Clique: Schedule tab (option 3 "Agenda first") + day overlay (round 3 "Hold for options").
+   Everything is prefixed sc- so it can't collide with styles.css. Only transform / opacity animate. */
+:root { --sc-out: cubic-bezier(.23, 1, .32, 1); } /* strong ease-out: exits start fast */
+
+.sc { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.sc-tt { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.sc-tt h1 { font-size: 30px; }
+
+/* Week / Month: one thumb that slides (same control as the options page) */
+.sc-seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 184px; height: 40px; padding: 3px; border-radius: 13px; background: rgba(255,255,255,.08); flex: none; }
+.sc-seg > i { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 10px; background: rgba(255,255,255,.17);
+  box-shadow: 0 2px 8px rgba(0,0,0,.25); transition: transform .4s var(--spring); }
+.sc-seg[data-i="1"] > i { transform: translateX(100%); }
+.sc-seg button { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--sub); transition: color .2s, transform .35s var(--spring); }
+.sc-seg button[aria-pressed="true"] { color: #fff; }
+
+/* Calendar header: label, Today (only when off screen), arrows */
+.sc-cal { flex: none; margin-top: 12px; touch-action: pan-y; }
+.sc-mh { display: flex; align-items: center; gap: 4px; margin: 0 -8px 4px 2px; }
+.sc-ml { flex: 1; font-size: 17px; font-weight: 800; }
+.sc-today { min-height: 44px; padding: 0 10px; font-family: var(--display); font-size: 14px; font-weight: 700; color: var(--lime); }
+.sc-ar { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: var(--sub); }
+.sc-wk { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-family: var(--display); font-size: 11px; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
+.sc-mg { display: grid; grid-template-columns: repeat(7, 1fr); }
+.sc-mg.slide { animation: scSlide .35s var(--sc-out) both; } /* new week/month slides in from the side you swiped toward */
+@keyframes scSlide { from { opacity: 0; transform: translateX(calc(var(--dir) * 28px)); } }
+.sc-c { height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.sc-c b { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-size: 16px; font-weight: 700;
+  color: rgba(255,255,255,.9); transition: background .2s, color .2s, transform .35s var(--spring); }
+.sc-c:active b { transform: scale(.92); transition-duration: .08s; }
+.sc-c i { width: 5px; height: 5px; border-radius: 50%; }
+.sc-c.has i { background: var(--gold); }
+.sc-c.past.has i { background: var(--muted); }
+.sc-c.past b, .sc-c.out b { color: rgba(255,255,255,.55); } /* 6.2:1, still reads as past */
+.sc-c.today b { color: var(--lime); }
+.sc-c.sel b { background: #fff; color: var(--bg); }
+.sc-c.sel.today b { background: var(--lime); color: var(--lime-ink); }
+
+/* Agenda: scrolls on its own under the calendar; bottom padding clears the ~92px nav */
+.sc-ag { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-top: 8px; padding: 12px 0 112px;
+  border-top: 1px solid var(--line); scrollbar-width: none; }
+.sc-ag::-webkit-scrollbar { display: none; }
+.sc-g { margin-bottom: 8px; animation: rowIn .3s var(--spring) both; }
+.sc-gb { width: 100%; display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 20px; background: rgba(255,255,255,.05); text-align: left; }
+.sc-gd { width: 40px; flex: none; display: flex; flex-direction: column; align-items: center; }
+.sc-gd b { font-family: var(--display); font-size: 24px; font-weight: 800; line-height: 1; }
+.sc-gd small { font-family: var(--display); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; color: var(--muted); margin-top: 4px; }
+.sc-g.today .sc-gd b, .sc-g.today .sc-gd small { color: var(--lime); }
+.sc-g.past .sc-gd b, .sc-g.past .sc-lt, .sc-g.past .sc-lti { color: var(--muted); } /* gray text, not opacity, so it keeps contrast */
+.sc-items { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; padding-top: 2px; }
+.sc-li { display: flex; align-items: flex-start; gap: 10px; }
+.sc-lt { width: 66px; flex: none; font-family: var(--display); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sc-ln { flex: 1; min-width: 0; }
+.sc-lti { display: block; font-size: 15px; color: rgba(255,255,255,.88); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-ln small { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 12.5px; color: var(--muted); overflow: hidden; white-space: nowrap; }
+.sc-ln small svg { flex: none; }
+.sc-ln small span { overflow: hidden; text-overflow: ellipsis; }
+.sc-li.info .sc-lt, .sc-li.info .sc-lti, .sc-li.paused .sc-lt, .sc-li.paused .sc-lti { color: var(--muted); }
+.sc-li.paused .sc-lti { text-decoration: line-through; }
+.sc-empty { padding: 18px 2px 14px; color: var(--sub); font-size: 15px; line-height: 1.45; }
+.sc-first { margin-top: 6px; color: var(--lime-ink); } /* one big lime button, per the group: no stacked containers */
+.sc-first svg { color: #000; }
+
+/* Tags */
+.sc-tag { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: 12px; font-family: var(--display); font-size: 12px; font-weight: 700; white-space: nowrap; flex: none; }
+.sc-tag.ring { background: var(--lime); color: var(--lime-ink); }
+.sc-tag.info { box-shadow: inset 0 0 0 1.2px rgba(255,255,255,.25); color: var(--sub); }
+.sc-tag.pause { background: rgba(230,209,153,.16); color: var(--gold); }
+.sc-tag.sm { height: 20px; padding: 0 7px; font-size: 11px; gap: 4px; }
+
+/* ---------- Day overlay: darker backdrop, gradient glass card ---------- */
+.sc-ov { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; padding: 14px; pointer-events: none; }
+.sc-ov.show { pointer-events: auto; }
+.sc-scrim { position: absolute; inset: 0; background: rgba(0,0,0,.62); opacity: 0; transition: opacity .2s var(--sc-out); }
+.sc-ov.show .sc-scrim { opacity: 1; transition-duration: .3s; }
+.sc-card { position: relative; width: 100%; max-height: 76%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border-radius: 28px; padding: 10px 18px 12px;
+  background: linear-gradient(165deg, rgba(213,248,160,.2), rgba(213,248,160,.04) 38%, rgba(22,22,22,.94) 70%);
+  opacity: 0; transform: scale(.96); transition: transform .2s var(--sc-out), opacity .2s var(--sc-out); outline: none; }
+.sc-card::-webkit-scrollbar { display: none; }
+.sc-ov.show .sc-card { opacity: 1; transform: none; transition: transform .3s var(--sc-out), opacity .3s var(--sc-out); }
+.sc-hd { padding-bottom: 4px; touch-action: none; }
+.sc-grab { display: block; width: 36px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.22); margin: 0 auto 10px; }
+.sc-hd .kicker.lime { color: var(--lime); }
+.sc-day { font-size: 22px; margin-top: 3px; }
+.sc-hr { display: block; width: 100%; text-align: left; margin-top: 10px; padding: 14px 16px; border-radius: 18px; background: rgba(0,0,0,.28);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+  transition: transform .35s var(--spring); }
+.sc-hr:active { transform: scale(.97); transition-duration: .3s; } /* slow press = the hold reads as "something is coming" */
+.sc-top { display: flex; align-items: center; gap: 8px; }
+.sc-time { font-size: 30px; font-variant-numeric: tabular-nums; margin-right: auto; }
+.sc-ti { display: block; font-size: 17px; font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
+.sc-hr.info .sc-time, .sc-hr.paused .sc-time { color: var(--sub); font-weight: 700; }
+.sc-hr.paused .sc-ti { color: var(--muted); text-decoration: line-through; }
+.sc-hint { font-size: 12.5px; color: var(--muted); text-align: center; padding: 10px 0 0; }
+.sc-addrow { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 10px 0 4px; border-radius: 16px;
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.14); color: var(--sub); font-family: var(--display); font-size: 15px; font-weight: 700; }
+.sc-card .sc-empty { padding: 14px 0 8px; }
+
+/* Past days: "7 of 9 up" opens who got up and when */
+.sc-who { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 2px 0 -10px; font-size: 14px; font-weight: 600; color: var(--lime); }
+.sc-who svg { transition: transform .35s var(--spring); }
+.sc-who[aria-expanded="true"] svg { transform: rotate(180deg); }
+.sc-wl0 { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.sc-wl0.loading { animation: scPulse 1.2s ease-in-out infinite alternate; }
+@keyframes scPulse { to { opacity: .45; } }
+.sc-wl { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--line); }
+.sc-wr { display: flex; align-items: center; gap: 12px; padding: 5px 0; animation: rowIn .3s var(--spring) both; }
+.sc-wr .av { width: 28px; height: 28px; font-size: 10.5px; }
+.sc-wr .n { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-wr .t { font-size: 14px; color: var(--sub); font-variant-numeric: tabular-nums; }
+.sc-wr .t.first { color: var(--lime); } .sc-wr .t.last { color: var(--red); }
+.sc-wr.out .n, .sc-wr.out .t { color: var(--muted); }
+
+/* Hold menu: the card blurs, the alarm lifts, the menu grows from it */
+.sc-blur { position: absolute; inset: 0; z-index: 2; background: rgba(0,0,0,.35); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: scFade .25s var(--sc-out) both; }
+@keyframes scFade { from { opacity: 0; } }
+.sc-lift { position: absolute; z-index: 3; margin: 0; background: rgba(46,46,46,.98); box-shadow: 0 24px 60px rgba(0,0,0,.55); pointer-events: none; animation: scLift .4s var(--pop) both; }
+@keyframes scLift { from { transform: scale(.97); } to { transform: scale(1.03); } }
+.sc-menu { position: absolute; z-index: 3; width: 240px; border-radius: 16px; overflow: hidden; background: rgba(58,58,58,.96); transform-origin: 30px 0; animation: scMenu .35s var(--pop) both; }
+.sc-menu.up { transform-origin: 30px 100%; }
+@keyframes scMenu { from { transform: scale(.4); opacity: 0; } }
+.sc-menu button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 0 16px; font-size: 16px; border-top: 1px solid rgba(255,255,255,.08); }
+.sc-menu button:first-child { border-top: 0; }
+.sc-menu button:active { background: rgba(255,255,255,.08); }
+.sc-menu .red { color: var(--red); }
+
+/* Keyboard focus */
+.sc button:focus-visible, .sc-ov button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.sc-c:focus-visible { outline: none; } .sc-c:focus-visible b { box-shadow: 0 0 0 2px var(--lime); }
+.sc-menu button:focus-visible { outline-offset: -2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-card, .sc-ov.show .sc-card { transform: none; }
+  .sc-mg.slide, .sc-lift, .sc-menu, .sc-g, .sc-wr { animation: none; }
+}
+
+/* One press scale across the tab: .97 for buttons, rows and cards; .92 for small icon-only targets */
+.sc .press:active, .sc-ov .press:active, .sc .btn:active { transform: scale(.97); }
+.sc .sc-ar:active { transform: scale(.92); }
+
+/* round 5: a pencil on each editable alarm in the day card */
+.sc-hr.sc-edit { position: relative; padding-right: 60px; }
+.sc-pen { position: absolute; right: 12px; top: 50%; width: 36px; height: 36px; margin-top: -18px; border-radius: 18px; display: grid; place-items: center;
+  background: var(--surface-2, #232323); color: #fff; transition: transform .3s var(--spring); }
+.sc-edit:active .sc-pen { transform: scale(.92); transition-duration: .08s; }
+
+/* r10 list: day headings, then one card per alarm in its sound's colours (style B "sound color") */
+.sc-dh { display: flex; align-items: baseline; gap: 8px; width: 100%; min-height: 44px; margin: 10px 0 2px; padding: 0 4px; font-family: var(--display); font-size: 12px; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--sub); text-align: left; }
+.sc-dh b { font-size: 16px; letter-spacing: -.01em; text-transform: none; color: #fff; }
+.sc-g.today .sc-dh b { color: var(--lime); }
+.sc-g.past .sc-dh b { color: var(--muted); }
+.sc-xc { position: relative; margin-bottom: 10px; border-radius: 20px; overflow: hidden; isolation: isolate; touch-action: pan-y; background: #3a1414; }
+.sc-xin { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 84px; padding: 14px 16px; border-radius: inherit; text-align: left; color: #fff;
+  background: linear-gradient(90deg, rgba(10,10,10,.82) 0%, rgba(10,10,10,.55) 55%, rgba(10,10,10,.1) 100%), var(--g); }
+.sc-xin::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit; background: var(--grain); background-size: var(--grain-size, 128px); mix-blend-mode: soft-light; opacity: .5; }
+.sc-xin > * { position: relative; z-index: 1; }
+.sc-xt { min-width: 112px; font-size: 40px; font-weight: 800; line-height: .9; letter-spacing: -.03em; text-shadow: 0 2px 14px rgba(0,0,0,.4); }
+.sc-xt small { margin-left: 3px; font-size: .38em; letter-spacing: 0; color: var(--lime); }
+.sc-xm { flex: 1; min-width: 0; }
+.sc-xn { display: block; font-size: 15.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-xs { display: flex; gap: 10px; margin-top: 3px; overflow: hidden; font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,.75); }
+.sc-xs > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; min-width: 0; }
+.sc-xs > span > span { overflow: hidden; text-overflow: ellipsis; }
+.sc-xs svg { flex: none; }
+.sc-chip { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.18); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.sc-xc.info .sc-chip, .sc-xc.paused .sc-chip { color: var(--muted); }
+.sc-xc.paused .sc-xin { filter: saturate(.35); }
+.sc-xc.paused .sc-xn { text-decoration: line-through; }
+.sc-g.past .sc-xin { filter: saturate(.25) brightness(.8); }
+/* swipe left: red shows behind with a trash that goes hot past the line */
+.sc-xc::before { content: ""; position: absolute; right: 24px; top: 50%; width: 46px; height: 46px; margin-top: -23px; border-radius: 50%; z-index: -1; opacity: 0;
+  background: rgba(255,69,58,.35) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 7V4.5h4V7M6.5 7l1 13h9l1-13'/%3E%3C/svg%3E") center no-repeat;
+  transition: background-color .15s, transform .2s cubic-bezier(.3,1.6,.5,1); }
+.sc-xc.swiping::before { opacity: 1; }
+.sc-xc.hot { background: #ff453a; }
+.sc-xc.hot::before { background-color: rgba(0,0,0,.18); transform: scale(1.15); }
+.sc-undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; margin-bottom: 10px; padding: 0 8px 0 18px; border-radius: 16px;
+  background: #2a1515; color: #ffb4ae; font-weight: 700; font-size: 14.5px; animation: rowIn .3s var(--spring) both; }
+.sc-undo span { display: grid; min-width: 0; }
+.sc-undo b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-undo small { font-size: 12.5px; font-weight: 600; opacity: .75; }
+.sc-undo button { min-height: 44px; padding: 0 12px; color: #fff; font-weight: 800; }
+.sc-lhint { padding: 8px 4px 0; font-size: 12.5px; color: var(--muted); text-align: center; }
+/* hold menu from the list covers the whole screen */
+.sc-blur.inl { z-index: 30; }
+.sc-lift.inl { position: absolute; z-index: 31; border-radius: 20px; overflow: hidden; background: transparent; }
+.sc-menu.inl { z-index: 31; }

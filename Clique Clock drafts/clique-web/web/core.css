@@ -293,3 +293,20 @@ button:focus-visible, [tabindex]:focus-visible, label:focus-visible { outline: 2
 /* Ring list: wake time to the second, and how long after the ring */
 .row .tm.two { display: grid; justify-items: end; line-height: 1.2; }
 .row .tm.two small { color: var(--muted); font-size: 12px; font-weight: 500; }
+
+/* ---------- r10 (Dec 7) ---------- */
+/* Team dropdown: home slides down under the list and dims; softer lime and blue glows */
+.topfill.open .tfbg { background: radial-gradient(62% 52% at 25% 100%, rgba(213,248,160,0.85) 0%, rgba(213,248,160,0.74) 12%, rgba(213,248,160,0.6) 24%, rgba(213,248,160,0.45) 36%, rgba(213,248,160,0.3) 48%, rgba(213,248,160,0.18) 60%, rgba(213,248,160,0.08) 72%, rgba(213,248,160,0.02) 84%, rgba(213,248,160,0) 100%), radial-gradient(62% 52% at 75% 100%, rgba(124,214,255,0.85) 0%, rgba(124,214,255,0.74) 12%, rgba(124,214,255,0.6) 24%, rgba(124,214,255,0.45) 36%, rgba(124,214,255,0.3) 48%, rgba(124,214,255,0.18) 60%, rgba(124,214,255,0.08) 72%, rgba(124,214,255,0.02) 84%, rgba(124,214,255,0) 100%), linear-gradient(#1b1a17 0%, #22221f 55%, #2a2f26); }
+.screen.main .tabpage { transition: transform .55s cubic-bezier(.2,.9,.25,1.05); }
+.screen.main.push .tabpage { transform: translateY(var(--push, 0px)); }
+.screen.main.push #scrim.show { background: rgba(0,0,0,.55); }
+@media (prefers-reduced-motion: reduce) { .screen.main .tabpage { transition: none; } }
+/* Home: the "Add Alarm" page after the last alarm. A lime light sweeps the bulb ring. */
+.hpg.addp .face.plus { color: var(--lime); }
+.hpg.addp .face.plus .center { display: grid; place-items: center; }
+.hpg.addp .bulb { animation: addSweep 2.4s linear infinite; animation-delay: calc(var(--k, 0) * 40ms); }
+@keyframes addSweep { 0%, 70%, 100% { background: rgba(255,255,255,.18); box-shadow: none; } 8% { background: #d5f8a0; box-shadow: 0 0 8px #d5f8a0; } }
+.hpg.addp .addpill { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 18px;
+  border-radius: 22px; background: var(--lime); color: #111; font-family: var(--display); font-weight: 800; font-size: 15px; white-space: nowrap; }
+.hpg.addp .addpill:active { transform: translateX(-50%) scale(.96); }
+@media (prefers-reduced-motion: reduce) { .hpg.addp .bulb { animation: none; } }
