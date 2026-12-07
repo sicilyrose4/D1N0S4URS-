@@ -159,10 +159,51 @@ Build order, smallest and safest first. Each step is checked in the phone previe
 6. **Success animation** (11), once one option is picked.
 7. **Icons** (12): swap icons screen by screen. Good candidate for a later update.
 
+---
+
+## Round 2 review (Dec 7, later the same day)
+
+### Decisions
+
+| Item | Decision |
+|---|---|
+| New AM / PM tint (2) | Approved |
+| No default day (4) | Approved |
+| Dial glide (3) | Approved |
+| Team dropdown push (9) | Approved, with the page behind dimmed |
+| Success animation (11) | **B, bulb burst**, with no words |
+| Sound tiles (5) | Not yet. Page 2 needs its own icons with small animations and its own gradients. Silent was the wrong height. Also try a 3 across x 2 down grid with 3 pages |
+| Edit drawer (6) | Not yet. Use 2 boxes (Alarm, Date / Name, Location, Rings for), then the sound tiles as a 3 x 2 grid that shows the picked sound |
+| Location (7) | Not yet. Open a drawer that slides up (like Rings for), with room for the iPhone keyboard |
+| Hold menu (8) | Works, but the background is too blurry. Show 4 new list card styles, with the time as the biggest thing. Add swipe left to delete (3 options) |
+| Add alarm page (10) | Not yet. After your last alarm, always have an "Add Alarm" page to swipe to, with the bulb ring like every alarm. 3 options |
+
+### Round 2 pictures and videos
+
+All in [round2/](round2). They use the real app on a 390 x 844 phone screen, with fake data and the changes applied in the preview only.
+
+- **Sound tiles:** [3 x 3](round2/r2-01-sound-3x3.png), [3 x 2](round2/r2-02-sound-3x2.png), [video of both, left 3 x 3, right 3 x 2](round2/tiles.mp4). Silent is now the same size as every tile. 8 new sounds (Rooster, Drumline, Whistle, Gong, Trumpet, Coach Call, Lo-fi, Birdsong), each with its own gradient and an icon that moves when its page opens and when it's tapped.
+- **Edit alarm:** [screens](round2/r2-03-edit.png), [video from home: tap edit, change time, date, name, location, rings for and sound, then save](round2/edit.mp4).
+- **Location drawer:** [screens](round2/r2-04-location.png), [video](round2/location.mp4). The field is on top, suggestions in the middle, and the dashed area at the bottom is where the iPhone keyboard goes (336 pt). The keyboard itself isn't mocked.
+- **List cards:** [4 styles](round2/r2-05-cards.png): A big time, B sound color, C timeline, D LED. [Hold menu with less blur](round2/r2-06-hold.png) (blur 12 to 3).
+- **Swipe to delete:** [video, left to right](round2/swipe.mp4): 1 reveal a Delete button and tap it (like iPhone Mail), 2 full swipe, the trash grows and turns red past halfway, 3 swipe away and an Undo row stays for a moment.
+- **Add Alarm page:** [3 looks](round2/r2-07-add-alarm.png), [video of all 3](round2/add-alarm.mp4): 1 lime button, 2 glass face with a lime sweep and an "Add Alarm" pill, 3 a plus in the clock's dot font. In the video you swipe from your only alarm to the Add Alarm page and tap it. Built into the real home swiper, so the swipe, dots and peek are real.
+- **Team dropdown, dimmed:** [screen](round2/r2-08-dropdown-photo.png), [video](round2/switch-dim.mp4).
+- **Team photo burst:** [video in Settings: Team logo, choose a photo, move and zoom, Choose, then the burst](round2/photo-burst.mp4). The existing "Logo updated" toast is hidden here to keep it wordless.
+
+### Analytics (done Dec 7)
+
+- Vercel Web Analytics and Speed Insights now load on the live app (`index.html`). The project was already switched on in Vercel (Pro plan); the page just wasn't loading the script.
+- Every tap on an app button sends a custom event named after the action (for example `newAlarm`, `tab:schedule`, `sound:bell`, `menu:delete`) with the screen it happened on. No names, titles or ids are sent.
+- Checked on the live link: a page view and a tap event both reached Vercel. See them under Analytics, Events in the Vercel dashboard.
+
 ## Open questions
 
-1. Success animation: A, B or C? And which other places should use it?
-2. Sound page 2: which new sounds go there?
+1. Burst (B) is picked. Which other places should use it (alarm set, joined a team, "I'm up")?
+2. Sound tiles: 3 x 3 or 3 x 2? Are the 8 new sound names right?
+7. List cards: A, B, C or D?
+8. Swipe to delete: 1, 2 or 3?
+9. Add Alarm page: 1, 2 or 3?
 3. Icons: is a small "Animated icons by Lordicon.com" line in Settings OK?
 4. Location: OK to ask for the phone's location once, so suggestions are nearby?
 5. Beep: does it happen as soon as the page opens, or on the first tap?
