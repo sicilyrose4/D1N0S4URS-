@@ -38,6 +38,19 @@ How the 89 adds up: 5 interviews + 7 people from the two early prototype tests +
 - The final round used the Clique web app (clique-clock.vercel.app), which the github.io counter doesn't track, so those 18 people aren't in the 59. The biggest group was 4, so the Nov 26 session (6) is still the largest live session.
 - Added up day by day the counter shows 67 visitors (including 1 on Dec 1); the unique total is 59 because people who came back on another day count once in the total.
 
+## Links we've tested with
+
+We've tested on several different links, and the analytics counter only tracks one of them. That's why the counter's numbers are lower than the people we've actually reached. Counts for the other links come from our own session notes (people in the room) instead.
+
+| Link | What it is | Used for | Counted by analytics? |
+|---|---|---|---|
+| sicilyrose4.github.io/team-alarm-tasks | Team Alarm web prototype | Nov 26 live session, Instagram posts (Nov 24–30) | Yes, since Nov 22 (the 59 unique users) |
+| github.io links with `?team=` | Test links that put people straight into one team | Our own testing | No, the counter skips them on purpose |
+| Claude artifact (first team alarm) | Sicily's first prototype | Round 1 (Nov 8–9) | No, before the counter existed |
+| Figma prototype (Ask / Answer) | Quin's Round 1 concept | Round 1 (Nov 8–9) | No |
+| Clique Clock iPhone app (TestFlight) | Nathan's iPhone app | Round 2 (Nov 16) | No |
+| clique-clock.vercel.app (plus the A and B test links) | Clique web app | Round 4 (Dec 6), final round (Dec 7) | No. Vercel stats were set up after these tests, so there's no data for them |
+
 ## What counts
 
 - **Reached:** someone who saw, responded to, or engaged with the project (survey, post, conversation, test).
