@@ -57,6 +57,7 @@ Teens/young adult athletes who are part of a team, and the coaches that lead the
 | 12-06 | Round 4 testing: two real groups used the live Clique web app. 6 changes found, each with 3 options built on the real app, then picks and a new alarm flow ([`User testing/Round 4/`](User%20testing/Round%204)) | Nathan, team |
 | 12-06 | Round 4 picks built into the Clique web app: long curved time path with an AM / PM band, optional name, the day as the heading, 9 sound tiles plus Silent with a morphing backdrop, tap the dial to edit, wake times to the second ([`clique-web/`](Clique%20Clock%20drafts/clique-web), video [`sound-live.mp4`](User%20testing/Round%204/sound-live.mp4)) | Nathan |
 | 12-07 | Nathan's notes on the round 4 build: 13 changes with before and after pictures, 3 short videos and a build plan ([`Crit notes/Nathan-NotesDec7/`](Crit%20notes/Nathan-NotesDec7/Nathan-NotesDec7.md)) | Nathan |
+| 12-07 | Final round of user testing: 17 photos and 9 videos of groups using the Clique web app, with a summary of the feedback and what to change next ([`User testing/Final round of user testing/`](User%20testing/Final%20round%20of%20user%20testing)) | Saj |
 
 ## What we've learned
 
