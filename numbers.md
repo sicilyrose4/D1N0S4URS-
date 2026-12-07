@@ -8,11 +8,11 @@ Running tally. Update every week.
 
 | | Count | Goal | Progress |
 |---|---|---|---|
-| People reached | 86 | 100 | 86% |
+| People reached | 89 | 100 | 89% |
 | Most people in one live session | 6 (Nov 26) | 5+ | Done |
-| People tested or interviewed in person | 33 | | |
+| People tested or interviewed in person | 36 | | |
 
-How the 86 adds up: 5 interviews + 7 people from the two early prototype tests + 59 unique users the app's counter has logged since Nov 22 + 15 people from the final round of user testing. The 59 includes the 6 people from the Nov 26 live session and the ~49 from the Instagram posts.
+How the 89 adds up: 5 interviews + 7 people from the two early prototype tests + 59 unique users the app's counter has logged since Nov 22 + 18 people from the final round of user testing. The 59 includes the 6 people from the Nov 26 live session and the ~49 from the Instagram posts.
 
 ## Session log
 
@@ -27,7 +27,7 @@ How the 86 adds up: 5 interviews + 7 people from the two early prototype tests +
 | 2026-11-26 | Sicily | Live multiplayer session, all at the same time | 6 | In class, live on their own phones | (add photos/video) |
 | 2026-11-29 | 3 teammates | Instagram posts with the app link | 22 | Instagram | Screenshots of the posts |
 | 2026-11-30 | (same posts) | Visits from the same Instagram posts | 27 | Instagram | `analytics/latest.md` |
-| 2026-12-07 | Saj | Final round of user testing: 5 groups used the Clique web app together on their own phones (groups of 2, 3, 4, 4 and 2) | 15 | In person | [`User testing/Final round of user testing/`](User%20testing/Final%20round%20of%20user%20testing) (17 photos, 9 videos) |
+| 2026-12-07 | Saj | Final round of user testing: 6 groups used the Clique web app together on their own phones (groups of 2, 3, 4, 4, 2 and 3) | 18 | In person | [`User testing/Final round of user testing/`](User%20testing/Final%20round%20of%20user%20testing) (17 photos, 9 videos) |
 
 ## Notes on the counts
 
@@ -35,7 +35,7 @@ How the 86 adds up: 5 interviews + 7 people from the two early prototype tests +
 - The 6 people from Nov 26 showed up in the counter on Nov 29 and were moved back to Nov 26 by hand.
 - The Nov 10 and Nov 16 tests happened before the counter existed, so those 7 people aren't in the 59.
 - The team's own phones are included in the counter.
-- The final round used the Clique web app (clique-clock.vercel.app), which the github.io counter doesn't track, so those 15 people aren't in the 59. The biggest group was 4, so the Nov 26 session (6) is still the largest live session.
+- The final round used the Clique web app (clique-clock.vercel.app), which the github.io counter doesn't track, so those 18 people aren't in the 59. The biggest group was 4, so the Nov 26 session (6) is still the largest live session.
 - Added up day by day the counter shows 67 visitors (including 1 on Dec 1); the unique total is 59 because people who came back on another day count once in the total.
 
 ## What counts
