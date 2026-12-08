@@ -8,11 +8,11 @@ Running tally. Update every week.
 
 | | Count | Goal | Progress |
 |---|---|---|---|
-| People reached | 89 | 100 | 89% |
+| People reached | 108 | 100 | Done (108%) |
 | Most people in one live session | 6 (Nov 26) | 5+ | Done |
 | People tested or interviewed in person | 36 | | |
 
-How the 89 adds up: 5 interviews + 7 people from the two early prototype tests + 59 unique users the app's counter has logged since Nov 22 + 18 people from the final round of user testing. The 59 includes the 6 people from the Nov 26 live session and the ~49 from the Instagram posts.
+How the 108 adds up: 5 interviews + 7 people from the two early prototype tests + 59 unique users the github.io counter has logged since Nov 22 + 18 people from the final round of user testing + 19 visits to the Clique web app logged by Vercel on Dec 7 and 8. The 59 includes the 6 people from the Nov 26 live session and the ~49 from the Instagram posts.
 
 ## Session log
 
@@ -66,7 +66,7 @@ Vercel Web Analytics on clique-clock.vercel.app, from Dec 7 (when it was turned 
 - **What people did** (visitors who did it at least once): opened Schedule 9, typed their name 9, joined a team 6, created a team 5, made a new alarm 6, tried a ringtone 3, edited an alarm 3, rang an alarm 1.
 - Vercel resets its visitor count each day, so someone who came back on Dec 8 counts on both days. The 19 is a count of daily visits, not 19 different people.
 - The team's own phones and laptops are included.
-- These 19 are not added to "People reached" yet.
+- These 19 are added to "People reached". Because of the daily reset and the team's own devices, some of them may be repeats.
 
 ## What counts
 
