@@ -49,7 +49,24 @@ We've tested on several different links, and the analytics counter only tracks o
 | Claude artifact (first team alarm) | Sicily's first prototype | Round 1 (Nov 8–9) | No, before the counter existed |
 | Figma prototype (Ask / Answer) | Quin's Round 1 concept | Round 1 (Nov 8–9) | No |
 | Clique Clock iPhone app (TestFlight) | Nathan's iPhone app | Round 2 (Nov 16) | No |
-| clique-clock.vercel.app (plus the A and B test links) | Clique web app | Round 4 (Dec 6), final round (Dec 7) | No. Vercel stats were set up after these tests, so there's no data for them |
+| clique-clock.vercel.app (plus the A and B test links) | Clique web app | Round 4 (Dec 6), final round (Dec 7) | Yes, since Dec 7 (Vercel Web Analytics). Round 4 and the final round came before it, so they aren't in it |
+
+## Clique web app analytics (Vercel)
+
+Vercel Web Analytics on clique-clock.vercel.app, from Dec 7 (when it was turned on) through Dec 8. Pulled Dec 8. Days are in UTC.
+
+| Day | Visitors | Page views |
+|---|---|---|
+| 2026-12-07 | 7 | 17 |
+| 2026-12-08 | 12 | 18 |
+| **Total** | **19** | **35** |
+
+- **Devices:** 13 on phones, 6 on computers (12 iPhone, 1 Android, 5 Mac, 1 Windows).
+- **Taps:** every button tap is logged with no names. 273 taps from 13 visitors.
+- **What people did** (visitors who did it at least once): opened Schedule 9, typed their name 9, joined a team 6, created a team 5, made a new alarm 6, tried a ringtone 3, edited an alarm 3, rang an alarm 1.
+- Vercel resets its visitor count each day, so someone who came back on Dec 8 counts on both days. The 19 is a count of daily visits, not 19 different people.
+- The team's own phones and laptops are included.
+- These 19 are not added to "People reached" yet.
 
 ## What counts
 
