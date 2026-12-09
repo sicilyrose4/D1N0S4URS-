@@ -18,8 +18,8 @@ How the 108 adds up: 5 interviews + 7 people from the two early prototype tests 
 
 | Date | Who ran it | What | People | How we reached them | Evidence |
 |---|---|---|---|---|---|
-| 2026-11-03 | Sicily | Concept interviews (shaped the project concept) | 3 | In person | `interviews/` |
-| 2026-11-03 to 11-04 | Quin | Interviews: Tate (phone), Braedon | 2 | Phone / in person | `interviews/` |
+| 2026-11-03 | Sicily | Concept interviews (shaped the project concept) | 3 | In person | `notes/` |
+| 2026-11-03 to 11-04 | Quin | Interviews: Tate (phone), Braedon | 2 | Phone / in person | `notes/` |
 | 2026-11-10 | Sicily | Prototype test, team alarm v1 | 4 | Classmates, live on their own phones | (add link) |
 | 2026-11-16 | Sicily | Prototype test, initial prototype | 3 | In person | (add link) |
 | 2026-11-22 | | Analytics counter added to the live app | | | `analytics/` |
@@ -71,4 +71,4 @@ Vercel Web Analytics on clique-clock.vercel.app, from Dec 7 (when it was turned 
 ## What counts
 
 - **Reached:** someone who saw, responded to, or engaged with the project (survey, post, conversation, test).
-- **Live interaction:** a real-time test or conversation (in person or video). The goal is 5+ people in one session at the same time. Each session gets notes in `interviews/` or a testing folder.
+- **Live interaction:** a real-time test or conversation (in person or video). The goal is 5+ people in one session at the same time. Each session gets notes in `notes/` or a testing folder.

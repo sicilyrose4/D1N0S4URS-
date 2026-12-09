@@ -1,8 +1,8 @@
 # D1N0S4URS
 
-> Rewrite this file every time the project changes. Last updated: 2026-12-02
+> Rewrite this file every time the project changes. Last updated: 2026-12-09
 
-Most up-to-date live prototype: https://sicilyrose4.github.io/team-alarm-tasks/
+Most up-to-date live prototype: https://clique-clock.vercel.app (the Clique web app)
 
 - **Live analytics dashboard:** https://sicilyrose4.github.io/team-alarm-tasks/stats.html
 - **Latest analytics snapshot:** [`analytics/latest.md`](analytics/latest.md)
@@ -21,11 +21,11 @@ Teens/young adult athletes who are part of a team, and the coaches that lead the
 
 ## Where we are right now
 
-- The live prototype is a web app that runs on any phone. Players and coaches sign up, make or join a team, set alarms, and see each other wake up in real time.
-- It counts anonymous usage (unique users, sign-ups, teams, alarms, wake-ups, excuses). This is our main way of measuring the test.
-- On 2026-11-24 we started a public test: Quin posted a reel on Instagram pointing people to the live prototype. The numbers just before the reel went up (2026-11-24, 2:53 pm CST) were 3 unique users, 36 app opens, 5 teams, 3 alarms created, and 1 alarm that rang. Anything above these came after the reel.
-- As of 2026-12-02, 6:03 am CST: 59 unique users, 130 app opens, 13 sign-ups (7 players, 6 coaches), 12 teams, 6 joins, 6 alarms created, 5 that rang, 5 "I'm up" taps, 3 snoozes, and 1 excuse request (denied). Most of the growth came on 11-29 (28 users) and 11-30 (27 users), after teammates posted the link on Instagram. The counts also include our own testing over break, so not all of them are outside users. Full numbers: [`analytics/latest.md`](analytics/latest.md).
-- Class goals: 71 of 100 people reached so far, and 6 people in one live session on 11-26 (goal: 5+). Details: [`numbers.md`](numbers.md).
+- **Clique is our newest app.** It's a live web app (https://clique-clock.vercel.app) and an iPhone app (SwiftUI) on the same server. The iPhone app rings through silent mode. Version r11 went live on 2026-12-07.
+- **Final round of user testing (12-07):** 18 people in 6 groups used the web app together on their own phones. Joining and ringing together worked; alarms saving for tomorrow, a hard-to-find AM / PM and muted phones were the main problems. r11 fixes the day, adds a sound check and a name filter, and warns the new owner when a team is handed over. Details: [`User testing/Final round of user testing/`](User%20testing/Final%20round%20of%20user%20testing).
+- **Class goals:** 108 of 100 people reached, and 6 people in one live session on 11-26 (goal: 5+). Details: [`numbers.md`](numbers.md).
+- **The earlier prototype** (sicilyrose4.github.io/team-alarm-tasks) counted anonymous usage: 59 unique users by 12-02, most of them from teammates' Instagram posts on 11-29 and 11-30. Full numbers: [`analytics/latest.md`](analytics/latest.md).
+- **Now:** preparing the final presentation (the deck, an intro video of the ringing dial, and a before and after loop of the new success screen). Open tasks are in [`todo.md`](todo.md).
 
 ## How we got here
 
@@ -33,7 +33,7 @@ Teens/young adult athletes who are part of a team, and the coaches that lead the
 |---|---|---|
 | 11-02 – 11-03 | Set up the repo, team pages, interview template, and numbers tracker | Sicily, Saj |
 | 11-03 – 11-09 | Each of us used 3 multiplayer apps and wrote down what made other people feel present ([`3 multiplayer notes/`](3%20multiplayer%20notes)) | Everyone |
-| 11-04 | 7 interviews with college students about their days, their groups, and what gets in the way of connecting ([`interviews/`](interviews)) | Sicily (3), Quin (2), Saj (2) |
+| 11-04 | 7 interviews with college students about their days, their groups, and what gets in the way of connecting ([`notes/`](notes)) | Sicily (3), Quin (2), Saj (2) |
 | 11-08 – 11-09 | Round 1 testing: a Figma question-and-answer app, and the first team alarm prototype ([`User testing/Round 1/`](User%20testing/Round%201)) | Quin, Sicily |
 | 11-09 | *Who's the Bot?*, a live phone party game we explored as a multiplayer prototype ([live](https://whos-the-bot.vercel.app)) | Nathan |
 | 11-10 | *Track clock*: a 3D running-track view of who woke up when ([`track-clock/`](Clique%20Clock%20drafts/track-clock)) | Nathan |
@@ -137,10 +137,11 @@ Earlier explorations, before we settled on the alarm:
 ## What's in this repo
 
 - `README.md`: this file
-- `log.md`: weekly work journal
+- `log.md`: weekly work journal (what we tested, with whom, what happened, what surprised us) and the full timeline
+- `todo.md`: shared to-do list with owners and due dates
 - `numbers.md`: tally toward 100 people reached and 5+ people in one live session
 - `3 multiplayer notes/`: each person's notes on 3 multiplayer apps
-- `interviews/`: one file per interview
+- `notes/`: one file per interview (`_template.md` to start a new one)
 - `User testing/`: notes and takeaways from every round of prototype testing (`Round 1/` to `Round 4/`)
 - `Crit notes/`: feedback from class critique
 - `team-alarm-risks.md`: risks and guardrails
